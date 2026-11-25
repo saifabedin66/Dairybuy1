@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { type ProductCategory } from "@/lib/services/catalogue-service";
-import { loadStorefrontCatalogueByCategory } from "@/lib/services/storefront-server";
+import { loadPublicCatalogueByCategory } from "@/lib/services/storefront-server";
 
 const VALID_CATEGORIES = new Set<ProductCategory>([
   "all", "milk", "canteen-milk", "ghee", "butter", "cheese", "doi", "sweets",
@@ -22,8 +22,8 @@ export async function GET(request: Request) {
       success: true,
       data: {
         categories: catalogue.categories,
-        products: publicProducts,
-        totalCount: publicProducts.length,
+        products: catalogue.products,
+        totalCount: catalogue.totalCount,
       },
     }, { headers: { "Cache-Control": PUBLIC_CACHE_CONTROL } });
   } catch (error) {
