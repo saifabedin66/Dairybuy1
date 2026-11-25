@@ -117,7 +117,7 @@ const DISCOVERY_CATEGORIES: readonly DiscoveryCategory[] = [
     id: "firni-sweets",
     name: "Firni & Sweets",
     image: "/images/Firni_sweets.webp",
-    href: "/products?category=doi",
+    href: "/products?category=sweets",
     surface: "bg-[#FFF5F8]",
     check: (ids) => ids.has("sweet-firni"),
   },
@@ -128,7 +128,7 @@ const WHY_DAIRYBUY_POINTS = [
     icon: Milk,
     title: "Vetted local milk sourcing",
     description:
-      "Daily cow and buffalo milk collected directly from approved local dairy centres.",
+      "Daily cow and buffalo milk collected directly from local dairy centres.",
   },
   {
     icon: ShieldCheck,
