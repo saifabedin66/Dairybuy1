@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [import/dairybuy-source-audit]
+    branches: [main]
     paths:
       - "src/app/**"
       - "src/lib/services/storefront-server.ts"
