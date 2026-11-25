@@ -91,12 +91,13 @@ Vendor: Canteen Milk Centre
 ### Pricing rules and validation
 
 - 7-day total = customer price per delivery × 7.
-- 30-day total = customer price per delivery × 30.
+- 30-day base plan price = customer price per delivery × 30; apply the existing ₹60 promotion at subscription checkout (₹2 per delivery in the generated delivery ledger).
 - Keep Cow and Buffalo prices distinct even when values happen to match.
 - Preserve vendor IDs; do not create duplicate vendor records.
 - Canteen Milk Centre is the only canteen milk vendor.
 - Purchase price and margin are internal values; customer-facing price is ₹29 / ₹50 per delivery.
 - Do not add another delivery fee on top of these customer-per-delivery rates.
+- The screenshot's 30-day plan price is the undiscounted base amount; preserve the existing ₹60 off promotion shown on the subscription banner.
 - The 500 ml and 1 L screenshot rates are the base prices for all supported 500 ml increments up to 10 L. Larger selections must use the same pack-based formula as the authoritative order and subscription quote RPCs: whole litres × 1 L price, plus the 500 ml price for a half-litre remainder.
 - Audit existing pricing tables, CSV imports, quote APIs, subscription checkout and admin screens before designing migrations.
 - Seed/migration must be idempotent and tested against a non-production database first.
@@ -130,7 +131,7 @@ Base: `import/dairybuy-source-audit` (not production)
 - Cancellation deadline is now shown only beside the cancellation action; general delivery information shows delivery windows and order cutoff only.
 - Cart uses final catalogue prices as line prices, no extra delivery fee, and shows subtotal, FREE delivery and total payable. Checkout and order confirmation label a zero delivery fee as FREE.
 - Updated 14 vendor/milk-type/pack customer price rows in the application source. Canteen public catalogue prices updated to ₹29 / ₹50.
-- Added a forward-only migration that preserves prior vendor-price rows, inserts the 14 new rows, updates Canteen catalogue prices, sets the general delivery fee to zero, updates slot times, and removes the previous 30-day discount so plan totals match the supplied updated price sheet.
+- Added a forward-only migration that preserves prior vendor-price rows, inserts the 14 new rows, updates Canteen catalogue prices, sets the general delivery fee to zero, updates slot times, and preserves the existing ₹60 30-day subscription promotion shown on the banner; the updated sheet's 30-day prices remain the undiscounted base totals.
 - Added unit tests for updated vendor pricing, cart totals, delivery cutoffs, password visibility, and a pgTAP database contract test.
 
 ### Still open
