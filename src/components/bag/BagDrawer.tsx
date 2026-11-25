@@ -199,7 +199,7 @@ export function BagDrawer() {
                 <div className="flex items-start justify-between gap-4">
                   <dt className="text-[#4D596B]">Delivery fee</dt>
                   <dd className="text-right font-semibold text-[#141923]">
-                    Highest applicable fee, charged once at checkout
+                    FREE
                   </dd>
                 </div>
               </dl>
