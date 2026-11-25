@@ -23,10 +23,10 @@ export type VendorMilkPriceRecord = {
   milkType: MilkType;
   packSize: MilkPackSize;
   unitQuantityLitres: 0.5 | 1.0;
-  pricePerDeliveryPaise: number; // CSV milk selling price excluding its delivery component
+  pricePerDeliveryPaise: number; // Final customer price per delivery; no additional delivery fee
   plan7DayPaise: number;
   plan30DayPaise: number;
-  deliveryFeePaise: number; // CSV delivery component for this selected pack
+  deliveryFeePaise: number; // Additional fee; zero for the current free-delivery price sheet
   totalCustomerPerDeliveryPaise: number;
 };
 
@@ -44,7 +44,7 @@ export type VendorDetails = {
 };
 
 /**
- * Confirmed Approved Milk Vendors:
+ * Confirmed Milk Vendors:
  * 1. Healthy Haryana Milk Centre
  * 2. VIP Pure Milk
  * 3. Ghosh Dairy
@@ -61,7 +61,7 @@ export const APPROVED_VENDORS: readonly VendorDetails[] = [
     suppliesCow: true,
     suppliesBuffalo: true,
     pricingStatus: 'confirmed',
-    description: 'Approved Dairybuy milk vendor. Complete workbook pricing confirmed. Cow & buffalo prices are intentionally equal.',
+    description: 'Dairybuy milk vendor. Cow & buffalo customer prices are equal.',
   },
   {
     id: 'vip-pure',
@@ -73,7 +73,7 @@ export const APPROVED_VENDORS: readonly VendorDetails[] = [
     suppliesCow: true,
     suppliesBuffalo: true,
     pricingStatus: 'confirmed',
-    description: 'Approved Dairybuy milk vendor. Complete workbook pricing confirmed. Buffalo prices differ from cow.',
+    description: 'Dairybuy milk vendor. Updated customer prices are confirmed.',
   },
   {
     id: 'ghosh-dairy',
@@ -97,7 +97,7 @@ export const APPROVED_VENDORS: readonly VendorDetails[] = [
     suppliesCow: false,
     suppliesBuffalo: false,
     pricingStatus: 'confirmed',
-    description: 'Special single-vendor canteen milk arrangement. Budget pricing confirmed.',
+    description: 'Single-vendor canteen milk arrangement with confirmed customer pricing.',
   },
 ] as const;
 
