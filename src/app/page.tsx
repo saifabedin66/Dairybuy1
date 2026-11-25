@@ -286,10 +286,7 @@ export default async function Home() {
       >
         <Container>
           <div className="mb-6 max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-[#9D174D] uppercase">
-              Select Quantity
-            </p>
-            <h2 id="milk-configurator-heading" className="mt-1.5 text-[#141923]">
+  <h2 id="milk-configurator-heading" className="mt-1.5 text-[#141923]">
               Order cow, buffalo, or canteen milk
             </h2>
             <p className="mt-1.5 text-sm text-[#4D596B] sm:text-base">
