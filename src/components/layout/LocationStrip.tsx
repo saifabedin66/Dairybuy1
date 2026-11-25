@@ -86,7 +86,7 @@ export function LocationStrip() {
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="font-semibold text-[#0284C7] underline-offset-2 hover:underline sm:hidden"
+            className="inline-flex min-h-11 items-center px-2 font-semibold text-[#0284C7] underline-offset-2 hover:underline sm:hidden"
             aria-expanded={expanded}
           >
             {expanded ? "Hide" : "Check pincode"}
@@ -108,12 +108,12 @@ export function LocationStrip() {
             value={pincode}
             onChange={(event) => setPincode(event.target.value.replace(/\D/g, ""))}
             placeholder="Pincode (e.g. 700046)"
-            className="min-h-8 w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs text-[#141923] placeholder:text-[#4D596B] focus:border-[#0284C7] focus:outline-none sm:w-36"
+            className="min-h-11 w-full rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs text-[#141923] placeholder:text-[#4D596B] focus:border-[#0284C7] focus:outline-none sm:w-36"
           />
           <button
             type="submit"
             disabled={state.status === "loading"}
-            className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg bg-[#0284C7] px-2.5 py-1 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#0369A1] disabled:opacity-60"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-[#0284C7] px-3 py-2 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#0369A1] disabled:opacity-60"
           >
             <Search className="h-3 w-3" aria-hidden="true" />
             <span>{state.status === "loading" ? "Checking…" : "Check"}</span>
