@@ -299,6 +299,9 @@ jobs:
       - name: Run customer authentication and checkout browser tests
         run: npx playwright test --grep-invert "Customer subscription checkout"
 
+      - name: Run mobile touch and navigation smoke tests
+        run: npx playwright test e2e/mobile-touch-smoke.spec.ts
+
       - name: Install PostgreSQL client for isolated database assertions
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
 
