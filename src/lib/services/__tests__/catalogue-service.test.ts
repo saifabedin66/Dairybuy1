@@ -124,15 +124,15 @@ describe('Catalogue Service - 16 Non-Milk Variants & Confirmed Pricing', () => {
   });
 
 
-  it('keeps the static Canteen reference variants aligned with the current CSV', () => {
+  it('uses the updated Canteen customer prices without an extra delivery component', () => {
     const half = findVariantById('milk-canteen-500ml');
     const one = findVariantById('milk-canteen-1l');
     expect(half?.purchasePricePaise).toBe(2900);
-    expect(half?.sheetDeliveryComponentPaise).toBe(900);
-    expect(half?.finalPricePaise).toBe(3800);
-    expect(one?.purchasePricePaise).toBe(5200);
-    expect(one?.sheetDeliveryComponentPaise).toBe(800);
-    expect(one?.finalPricePaise).toBe(6000);
+    expect(half?.sheetDeliveryComponentPaise).toBe(0);
+    expect(half?.finalPricePaise).toBe(2900);
+    expect(one?.purchasePricePaise).toBe(5000);
+    expect(one?.sheetDeliveryComponentPaise).toBe(0);
+    expect(one?.finalPricePaise).toBe(5000);
   });
 
   it('filters products by category correctly', () => {
