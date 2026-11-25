@@ -93,7 +93,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await page.getByLabel('Password').fill('Definitely-Wrong-Password-2026!');
     await page.getByRole('button', { name: 'Login' }).click();
 
-    await expect(page.getByText('Email ya password galat hai.', { exact: true })).toBeVisible();
+    await expect(page.getByText('The email or password is incorrect.', { exact: true })).toBeVisible();
     await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
   });
 
