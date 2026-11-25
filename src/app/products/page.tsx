@@ -7,7 +7,7 @@ import { buttonClasses } from "@/components/ui/button";
 import type { ProductCategory } from "@/lib/catalogue";
 import { loadStorefrontCatalogueServer } from "@/lib/services/storefront-server";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 15;
 
 export const metadata: Metadata = {
   title: "Product Catalogue — Dairybuy",
