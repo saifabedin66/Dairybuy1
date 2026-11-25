@@ -149,4 +149,26 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await expect(signupPassword).toHaveValue('Private-Test-Password-2026!');
   });
 
+  test('mobile touch opens the selection bag, adds milk, and navigates', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+
+    const addToBag = page.getByRole('button', { name: /Add to Bag/i });
+    await expect(addToBag).toBeVisible();
+    await expect(addToBag).toBeEnabled({ timeout: 20000 });
+    await addToBag.tap();
+
+    const bag = page.getByRole('dialog', { name: 'Selection Bag' });
+    await expect(bag).toBeVisible();
+    await expect(bag.getByText('Subtotal')).toBeVisible();
+    await expect(bag.getByText('Delivery fee')).toBeVisible();
+    await expect(bag.getByText('FREE')).toBeVisible();
+    await bag.getByRole('button', { name: 'Close selection bag' }).tap();
+
+    await page.getByRole('button', { name: 'Open navigation menu' }).tap();
+    const mobileNav = page.getByRole('navigation', { name: 'Mobile navigation' });
+    await expect(mobileNav).toBeVisible();
+    await mobileNav.getByRole('link', { name: 'Milk' }).tap();
+    await expect(page).toHaveURL(/\/milk$/);
+  });
 });
