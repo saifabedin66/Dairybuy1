@@ -8,11 +8,11 @@ import { MilkVendorSelector } from "@/components/milk/MilkVendorSelector";
 export const metadata: Metadata = {
   title: "Fresh Milk Vendors — Dairybuy",
   description:
-    "Cow and buffalo milk from approved Dairybuy vendors in 500 ml to 10 L delivery quantities.",
+    "Cow and buffalo milk from local Dairybuy vendors in 500 ml to 10 L delivery quantities.",
   openGraph: {
     title: "Fresh Milk Vendors — Dairybuy",
     description:
-      "Cow and buffalo milk from approved Dairybuy vendors, plus separate Canteen Milk Centre pricing.",
+      "Cow and buffalo milk from local Dairybuy vendors, plus separate Canteen Milk Centre pricing.",
     type: "website",
   },
 };
@@ -47,7 +47,7 @@ export default function MilkPage() {
             </p>
             <h1 className="mt-1 text-[#141923]">Choose Your Milk Vendor</h1>
             <p className="mt-2 text-base text-[#4D596B]">
-              Cow and buffalo milk comes from approved Dairybuy vendors in flexible 500 ml to 10 L quantities per delivery. Canteen Milk Centre operates as a separate single-vendor option below.
+              Cow and buffalo milk comes from local Dairybuy vendors in flexible 500 ml to 10 L quantities per delivery. Canteen Milk Centre operates as a separate single-vendor option below.
             </p>
             <Link href="/account/subscriptions/new" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#141923] px-4 py-2.5 text-sm font-semibold text-white no-underline hover:bg-[#273244]">
               Build a 7 / 30-day subscription
