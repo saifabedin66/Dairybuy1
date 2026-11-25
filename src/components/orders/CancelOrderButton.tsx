@@ -3,7 +3,21 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export function CancelOrderButton({ orderId }: { orderId: string }) {
+function formatTime(value: string): string {
+  const [hourText, minuteText] = value.split(":");
+  const hour = Number(hourText);
+  const suffix = hour >= 12 ? "PM" : "AM";
+  const displayHour = hour % 12 || 12;
+  return minuteText === "00" ? displayHour + " " + suffix : displayHour + ":" + minuteText + " " + suffix;
+}
+
+export function CancelOrderButton({
+  orderId,
+  cancellationDeadlineTime,
+}: {
+  orderId: string;
+  cancellationDeadlineTime?: string;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -13,7 +27,7 @@ export function CancelOrderButton({ orderId }: { orderId: string }) {
     setBusy(true);
     setMessage("");
     try {
-      const response = await fetch(`/api/orders/${encodeURIComponent(orderId)}/cancel`, {
+      const response = await fetch("/api/orders/" + encodeURIComponent(orderId) + "/cancel", {
         method: "POST",
         cache: "no-store",
       });
@@ -33,6 +47,11 @@ export function CancelOrderButton({ orderId }: { orderId: string }) {
 
   return (
     <div>
+      {cancellationDeadlineTime ? (
+        <p className="mb-1 text-xs text-[#4D596B]">
+          Cancel by {formatTime(cancellationDeadlineTime)} IST
+        </p>
+      ) : null}
       <button
         type="button"
         onClick={cancelOrder}
