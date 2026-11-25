@@ -105,7 +105,7 @@ SELECT extensions.throws_ok(
   'RPC rejects quantities above 100'
 );
 SELECT extensions.throws_ok(
-  'SELECT public.sync_active_cart((SELECT jsonb_agg(jsonb_build_object(''product_variant_id'', ''ghee-red-cow-200ml'', ''vendor_id'', NULL, ''milk_type'', NULL, ''quantity'', 1, ''unit_price_paise'', 17000, ''delivery_fee_paise'', 900)) FROM generate_series(1,51)))',
+  'SELECT public.sync_active_cart((SELECT jsonb_agg(jsonb_build_object(''product_variant_id'', ''ghee-red-cow-200ml'', ''vendor_id'', NULL, ''milk_type'', NULL, ''quantity'', 1, ''unit_price_paise'', 17900, ''delivery_fee_paise'', 0)) FROM generate_series(1,51)))',
   '22023',
   NULL,
   'RPC rejects snapshots containing more than 50 cart lines'

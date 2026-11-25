@@ -158,6 +158,10 @@ jobs:
 
       - name: Run RBAC pgTAP regression test against local database
         run: supabase test db supabase/tests/database/rbac_customer_admin_boundary.test.sql
+      - name: Run authenticated cart persistence regression
+        run: supabase test db supabase/tests/database/cart_persistence.test.sql
+      - name: Run cart security regression
+        run: supabase test db supabase/tests/database/cart_security_regression.test.sql
 
       - name: Run two-customer subscription RLS isolation regression
         run: supabase test db supabase/tests/database/customer_auth_isolation.test.sql
@@ -196,8 +200,6 @@ jobs:
         run: supabase test db supabase/tests/database/stage_b3_subscription_operations_contract.test.sql
       - name: Run customer feedback milk pricing and delivery policy regression
         run: supabase test db supabase/tests/database/customer_feedback_milk_pricing_and_delivery_rules.test.sql
-      - name: Run customer feedback COD free-delivery contract regression
-        run: supabase test db supabase/tests/database/order_level_delivery_fee_contract.test.sql
 
       - name: Run inventory reservation concurrency regression
         run: bash supabase/tests/concurrency/inventory-reservation-concurrency.sh

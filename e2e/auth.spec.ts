@@ -179,5 +179,5 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     } finally {
       await page.close();
     }
-  });;
+  });
 });
