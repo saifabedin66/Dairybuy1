@@ -118,10 +118,15 @@ Branch: `feat/customer-feedback-corrections`
 Review PR: https://github.com/aryankhanstudent19-a11y/Dairybuy1/pull/2
 Base: `import/dairybuy-source-audit` (not production)
 
-### Implemented in source; CI verification passed (2026-11-25)
+### Implemented and merged; CI verification passed (2026-11-25)
 
-- Verified commit: `24c411e09f0357f8b0e7aad17c3dd4e5df648ce1`.
-- GitHub Actions: `verify` passed (lint, TypeScript, build, 40 test files / 295 unit tests); `database-rbac` passed (28/28 steps); `auth-e2e` passed (21/21 executed steps, including 10 customer auth/checkout tests and 2 subscription journeys).
+- PR #2 was marked ready and squash-merged into `import/dairybuy-source-audit`.
+- Merge commit: `6d7e3e3fd21d06e1833d199585160e1647e9a62e`.
+- Reviewed head: `c212ae0ec73ce8f353f7c24f25ab6f28d8f7c346`.
+- GitHub Actions run #62: `verify`, `database-rbac`, and `auth-e2e` all completed successfully.
+- Verification included lint, TypeScript, unit tests, production build, disposable local Supabase/RBAC/concurrency regressions, customer authentication/checkout journeys, subscription journeys and mobile touch smoke tests.
+- The malformed Playwright URL regex in `e2e/auth.spec.ts:187` was corrected in commit `c212ae0`; the corrected commit passed lint and TypeScript.
+- All implementation notes and feature changes below are now merged into the source-import branch, not production.
 
 - Homepage announcement copy says FREE delivery and COD; location strip says Kolkata, West Bengal and retains the configured pincode lookup.
 - Fresh Picks copy updated; the redundant pink configurator intro and red Product Catalogue intro were removed while retaining the main headings.
