@@ -142,7 +142,7 @@ export function ProductCard({
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setSelectedVariantId(variant.id)}
-                  className={`rounded-lg border px-2 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  className={`min-h-11 rounded-lg border px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
                     isSelected
                       ? "border-[#0284C7] bg-[#F0F9FF] text-[#0284C7]"
                       : "border-[#E2E8F0] bg-white text-[#4D596B] hover:border-[#0284C7]/60 hover:text-[#141923]"
@@ -171,7 +171,7 @@ export function ProductCard({
           <button
             type="button"
             onClick={handleDirectAdd}
-            className="mt-2.5 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-2 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#0369A1] sm:min-h-11 sm:text-sm"
+            className="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-2 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#0369A1] sm:text-sm"
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Add to Bag</span>
@@ -179,7 +179,7 @@ export function ProductCard({
         ) : (
           <Link
             href={href}
-            className="mt-2.5 inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-3 py-2 text-xs font-semibold text-[#0284C7] whitespace-nowrap no-underline transition-colors hover:bg-[#0284C7] hover:text-white sm:min-h-11 sm:text-sm"
+            className="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-3 py-2 text-xs font-semibold text-[#0284C7] whitespace-nowrap no-underline transition-colors hover:bg-[#0284C7] hover:text-white sm:text-sm"
           >
             <span>{isMilk ? "Configure Milk" : "View Options"}</span>
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
