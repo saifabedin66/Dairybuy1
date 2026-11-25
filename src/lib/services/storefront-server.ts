@@ -51,9 +51,11 @@ function requireDatabaseConfiguration() {
   }
 }
 
-export async function loadStorefrontCatalogueServer(): Promise<StorefrontCatalogue> {
+export async function loadStorefrontCatalogueByCategory(
+  category: ProductCategory = "all",
+): Promise<StorefrontCatalogue> {
   requireDatabaseConfiguration();
-  const result = await getCachedCatalogue("all");
+  const result = await getCachedCatalogue(category);
   const publicProducts = result.products.map(toPublicCatalogueProduct);
   return mapApiCatalogue({
     success: true,
@@ -63,6 +65,15 @@ export async function loadStorefrontCatalogueServer(): Promise<StorefrontCatalog
       totalCount: publicProducts.length,
     },
   });
+}
+
+export async function loadStorefrontCatalogueServer(): Promise<StorefrontCatalogue> {
+  return loadStorefrontCatalogueByCategory("all");
+}
+
+export async function loadStorefrontMilkCatalogue() {
+  requireDatabaseConfiguration();
+  return getCachedMilkCatalogue();
 }
 
 export async function loadStorefrontHomeData(): Promise<StorefrontHomeData> {
