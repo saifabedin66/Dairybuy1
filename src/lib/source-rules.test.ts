@@ -92,9 +92,12 @@ describe("fee and slots come from shared business config only", () => {
     }
   });
 
-  it("explains that the highest applicable delivery fee is charged once per order", () => {
+  it("shows a clear subtotal, free delivery and total payable breakdown", () => {
     const bag = readFileSync(join(root, "src/components/bag/BagDrawer.tsx"), "utf8");
-    expect(bag).toContain("Highest applicable fee, charged once at checkout");
+    expect(bag).toContain("Subtotal");
+    expect(bag).toContain("Delivery fee");
+    expect(bag).toContain("Total payable");
+    expect(bag).toContain("FREE");
   });
 
   it("offers no slot picker (slots are informational only)", () => {
