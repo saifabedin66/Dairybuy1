@@ -29,5 +29,5 @@ export function formatInr(amount: number): string {
 
 /** Delivery components from the approved CSV are already included in each displayed final price. */
 export function deliveryFeeLabel(): string {
-  return "Included in displayed prices";
+  return "FREE";
 }
