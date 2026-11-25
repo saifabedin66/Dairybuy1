@@ -310,7 +310,7 @@ export function HomeMilkConfigurator({
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold tracking-wider text-[#0284C7] uppercase">
-                Step 2 · Pack Volume (500 ml to 10 L)
+                Step 2 · Select Quantity (500 ml to 10 L)
               </p>
               <span className="text-xs font-medium text-[#4D596B]">
                 Selected: <strong className="text-[#141923]">{selectedLabel}</strong>
