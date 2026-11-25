@@ -4,7 +4,6 @@ import { ArrowRight } from "lucide-react";
 import { Container } from "@/components/brand/Container";
 import { CatalogueBrowser } from "@/components/catalogue/CatalogueBrowser";
 import { buttonClasses } from "@/components/ui/button";
-import { deliveryFeeLabel } from "@/lib/business";
 import type { ProductCategory } from "@/lib/catalogue";
 import { loadStorefrontCatalogueServer } from "@/lib/services/storefront-server";
 
