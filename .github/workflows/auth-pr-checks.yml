@@ -22,7 +22,7 @@ on:
       - ".github/workflows/auth-pr-checks.yml"
       - ".github/workflows/production-health-verification.yml"
   push:
-    branches: ["main", "feature/supabase-auth-flow"]
+    branches: ["main", "feature/supabase-auth-flow", "feat/customer-feedback-corrections"]
 
 # This workflow is verification-only. It must never push commits to a PR branch.
 permissions:
