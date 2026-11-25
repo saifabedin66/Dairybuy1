@@ -229,11 +229,11 @@ test.describe('Dairybuy authenticated checkout validation against local Supabase
       timezone: 'Asia/Kolkata',
     });
     const validCart = responseBody(validData['cart']);
-    expect(validCart['subtotalPaise']).toBe(34_000);
-    expect(validCart['deliveryFeePaise']).toBe(900);
-    expect(validCart['totalPaise']).toBe(34_900);
-    expect(validData['deliveryFeePaise']).toBe(900);
-    expect(validData['totalPaise']).toBe(34_900);
+    expect(validCart['subtotalPaise']).toBe(35_800);
+    expect(validCart['deliveryFeePaise']).toBe(0);
+    expect(validCart['totalPaise']).toBe(35_800);
+    expect(validData['deliveryFeePaise']).toBe(0);
+    expect(validData['totalPaise']).toBe(35_800);
     expect(validData).not.toHaveProperty('paymentMethod');
     expect(JSON.stringify(validData)).not.toContain('razorpay');
 

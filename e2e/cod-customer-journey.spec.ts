@@ -247,7 +247,8 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       });
       expect((order?.delivery_address_snapshot as JsonRecord)["recipient_name"]).toBe("COD E2E Recipient");
       expect(order?.total_paise).toBe(order?.subtotal_paise + order?.delivery_fee_paise);
-      await expect(page.getByRole("definition").filter({ hasText: formatInr(order!.total_paise) })).toBeVisible();
+      const totalPayable = page.getByText("Total to pay on delivery", { exact: true }).locator("..").getByRole("definition");
+      await expect(totalPayable).toHaveText(formatInr(order!.total_paise));
 
       const { data: orderItems, error: itemsError } = await service
         .from("order_items")
