@@ -18,7 +18,7 @@ describe('CSV-authoritative cart calculation', () => {
     expect(result.totalPaise).toBe(36300);
   });
 
-  it('calculates custom volume with the 1 L delivery component applied once', () => {
+  it('calculates custom volume from the 1 L final per-delivery price', () => {
     const result = validateAndCalculateCart([{
       key:'healthy-cow-15', productVariantId:'milk-cow-1l',
       vendorId:'healthy-haryana', milkType:'cow', litres:1.5, quantity:1,
