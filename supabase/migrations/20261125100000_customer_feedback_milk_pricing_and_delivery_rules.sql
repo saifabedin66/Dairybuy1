@@ -33,6 +33,20 @@ INSERT INTO public.vendor_prices (
   ('canteen-milk-centre','milk-canteen-500ml','canteen',2900,20300,87000,0,2900,pg_catalog.now(),NULL,TRUE),
   ('canteen-milk-centre','milk-canteen-1l','canteen',5000,35000,150000,0,5000,pg_catalog.now(),NULL,TRUE);
 
+-- Keep the public catalogue cards aligned with the single-vendor canteen rates.
+-- The ₹6 / ₹5 difference from purchase price is the vendor margin, not a delivery fee.
+UPDATE public.product_variants
+SET purchase_price_paise = 2300,
+    sheet_delivery_component_paise = 0,
+    final_price_paise = 2900
+WHERE id = 'milk-canteen-500ml';
+
+UPDATE public.product_variants
+SET purchase_price_paise = 4500,
+    sheet_delivery_component_paise = 0,
+    final_price_paise = 5000
+WHERE id = 'milk-canteen-1l';
+
 -- Free delivery is reflected in both settings and the database delivery slots.
 UPDATE public.app_settings
 SET value = '0'::jsonb,
