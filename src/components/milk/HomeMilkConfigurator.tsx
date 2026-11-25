@@ -466,7 +466,7 @@ export function HomeMilkConfigurator({
                   type="button"
                   onClick={chooseComplimentaryMilk}
                   disabled={!activeVendor || offerSaving || !activeVendor.orderingEnabled}
-                  className="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-[#E11D48] bg-white px-3 py-2 text-sm font-bold text-[#BE123C] disabled:opacity-55"
+                  className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-[#E11D48] bg-white px-3 py-2 text-sm font-bold text-[#BE123C] disabled:opacity-55"
                 >
                   {offerSaving ? "Saving selection…" : offerSaved ? "Gift selection saved" : "Choose this free 250 ml"}
                 </button>
