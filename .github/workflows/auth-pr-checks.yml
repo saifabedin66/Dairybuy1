@@ -125,6 +125,7 @@ jobs:
           src/app/milk/page.tsx
           src/components/subscriptions/SubscriptionCheckoutClient.tsx
           e2e/subscription-checkout.spec.ts
+          e2e/mobile-touch-smoke.spec.ts
 
       - name: Run TypeScript checks
         run: npm run typecheck
