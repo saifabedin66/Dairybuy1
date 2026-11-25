@@ -143,12 +143,18 @@ Base: `import/dairybuy-source-audit` (not production)
 - Added a forward-only migration that preserves prior vendor-price rows, inserts the 14 new rows, updates Canteen catalogue prices, sets the general delivery fee to zero, updates slot times, and preserves the existing ₹60 30-day subscription promotion shown on the banner; the updated sheet's 30-day prices remain the undiscounted base totals.
 - Added unit tests for updated vendor pricing, cart totals, delivery cutoffs, password visibility, and a pgTAP database contract test.
 
-### Still open
+### Still open after PR #2 merge
 
-- Remove the actual Dairybuy logo/name from the subscription banner image artwork. The pixel-retouch attempt was not committed because it left visible patch artifacts; preserve the original layout, products, headline and ₹60 offer.
-- Complete the remaining full mobile touch/CTA navigation audit. Database-backed two-customer RLS isolation, cart persistence/security, inventory reservation races, COD order idempotency/concurrency and concurrent cancellation regressions passed in the disposable local Supabase CI job.
-- Full required CI suite passed on 2026-11-25: lint, TypeScript, 295 unit tests, production build, 28 database/RBAC workflow steps, and all executed auth/checkout/subscription browser journeys.
-- Migration chain was exercised by the disposable local Supabase CI stack and database regression suite. Hosted dev/production migration remains unperformed and requires explicit approval.
-- PR #2 remains a draft against `import/dairybuy-source-audit`; no merge, hosted migration or production deployment has been performed.
+1. **Subscription banner artwork:** remove only the standalone Dairybuy logo/name from `public/images/banners/Subscription_banner.webp`. The prior retouch was rejected because it introduced visible patch artifacts. Keep the milk products, packaging labels, splash, headline, ₹60 offer, dimensions and overall composition unchanged. This is an asset-level binary replacement, not an alt-text change.
+2. **Remaining manual mobile CTA audit:** CI mobile touch smoke tests passed, including hero controls, mobile menu, pincode toggle, configurator quantity, bag quantity/removal and catalogue navigation. The wider manual pass across every homepage CTA and authenticated checkout path is still outstanding; do not equate the smoke suite with exhaustive device QA.
+3. **Hosted database release:** hosted dev/production migration remains unperformed. First audit target environment, migration parity, backups and forward-only SQL against hosted dev; do not touch production without a separate explicit approval.
+4. **Production deployment and health verification:** not performed. The PR was merged only into `import/dairybuy-source-audit`, not the production branch. Confirm production branch strategy, Hostinger/Vercel deployment target, secrets, DNS and rollback plan before any release.
 
-Checklist boxes remain open for a final human review of the source requirements and the still-open artwork/mobile audit items; passing CI does not imply production readiness.
+### Release evidence
+
+- PR #2: https://github.com/aryankhanstudent19-a11y/Dairybuy1/pull/2 — merged.
+- Squash merge commit: `6d7e3e3fd21d06e1833d199585160e1647e9a62e`.
+- CI run #62: https://github.com/aryankhanstudent19-a11y/Dairybuy1/actions/runs/45626383904 — `verify`, `database-rbac` and `auth-e2e` all successful.
+- Checklist status update commit: `711743e8cfa1d7a3c780e593f2dad631ae21f7ce`.
+- Hosted migrations and production deployment were not executed.
+
