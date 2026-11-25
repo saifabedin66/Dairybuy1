@@ -186,7 +186,7 @@ export default async function Home() {
               </div>
               <Link
                 href="/products"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0284C7] no-underline hover:underline"
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#0284C7] no-underline hover:underline"
               >
                 <span>View full catalogue</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -292,7 +292,7 @@ export default async function Home() {
                 <p className="text-xs font-semibold tracking-wider text-[#0284C7] uppercase">Fresh Milk</p>
                 <h2 id="fresh-milk-products-heading" className="mt-1.5 text-[#141923]">Choose your everyday milk</h2>
               </div>
-              <Link href="/milk" className="text-sm font-semibold text-[#0284C7] no-underline hover:underline">Compare milk options <ArrowRight className="inline h-4 w-4" aria-hidden="true" /></Link>
+              <Link href="/milk" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#0284C7] no-underline hover:underline">Compare milk options <ArrowRight className="inline h-4 w-4" aria-hidden="true" /></Link>
             </div>
             <div className="mt-6 flex snap-x snap-mandatory scroll-smooth gap-3.5 overflow-x-auto overscroll-x-contain pb-3 sm:gap-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="region" tabIndex={0} aria-label="Fresh milk products">
               {freshMilkProducts.map((product) => (
