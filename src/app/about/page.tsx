@@ -63,13 +63,13 @@ export default function AboutPage() {
               About Dairybuy · Kolkata
             </p>
             <h1 className="mt-2 text-[#141923]">
-              Pure neighbourhood dairy, without the queue.
+              Your local dairy, just a tap away
             </h1>
             <p className="mt-5 text-base leading-relaxed text-[#141923] sm:text-lg">
               Dairybuy started with a straightforward conviction: every Kolkata home deserves fresh, dependable milk and dairy without standing in morning queues or guessing about quality.
             </p>
             <p className="mt-4 text-base leading-relaxed text-[#4D596B]">
-              From daily cow and buffalo milk from approved vendors to traditional Misti Doi, Firni, curd, pure ghee, and breakfast staples, Dairybuy collects milk from approved vendors and delivers it to your doorstep in morning and evening windows.
+              Dairybuy collects buffalo and cow milk from vendors and deliver it to your doorstep in morning and evening window. Dairybuy also brings firni, traditional misti doi, pure ghee, butter and other breakfast items to your table.
             </p>
 
             <div className="mt-7 flex flex-wrap gap-3">
