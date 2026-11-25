@@ -207,7 +207,7 @@ export default async function CustomerOrderHistoryPage() {
                       View order details
                     </Link>
                     {canCancel(order, slot) ? (
-                      <CancelOrderButton orderId={order.id} />
+                      <CancelOrderButton orderId={order.id} cancellationDeadlineTime={slot?.cancellation_deadline_time} />
                     ) : null}
                   </div>
 
