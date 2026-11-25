@@ -4,12 +4,12 @@ import { Container } from "@/components/brand/Container";
 
 export function SubscriptionBanner() {
   return (
-    <section aria-label="Dairybuy milk subscription plans" className="bg-white py-6 sm:py-10">
+    <section aria-label="Milk subscription plans" className="bg-white py-6 sm:py-10">
       <Container>
         <Link
           href="/account/subscriptions/new"
           className="group relative block overflow-hidden rounded-2xl outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-[#0284C7]"
-          aria-label="Explore Dairybuy 7-day and 30-day milk subscription plans"
+          aria-label="Explore 7-day and 30-day milk subscription plans"
         >
           <Image
             src="/images/banners/Subscription_banner.webp"
