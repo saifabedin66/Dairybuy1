@@ -133,23 +133,23 @@ describe('CSV-backed pricing service', () => {
     expect(checked).toBe(70);
   });
 
-  it('keeps 30-day subscription totals equal to 30 per-delivery amounts', () => {
-    expect(SUBSCRIPTION_30_DAY_DISCOUNT_PAISE).toBe(0);
+  it('applies the ₹60 promotion to the undiscounted 30-day plan price', () => {
+    expect(SUBSCRIPTION_30_DAY_DISCOUNT_PAISE).toBe(6000);
     const basket = calculateSubscriptionBasketTotals([
       { pricePerDeliveryPaise: 7600, deliveryFeePaise: 0, quantity: 1 },
       { pricePerDeliveryPaise: 3000, deliveryFeePaise: 0, quantity: 1 }, 
     ], 30);
     expect(basket).toEqual({
-      subtotalPaise: 318000, deliveryFeePaise: 0, discountPaise: 0, grandTotalPaise: 318000,
+      subtotalPaise: 318000, deliveryFeePaise: 0, discountPaise: 6000, grandTotalPaise: 312000,
     });
   });
 
-  it('does not apply an extra discount to 7-day or 30-day plan totals', () => {
+  it('does not discount 7-day plans and applies the ₹60 promotion to 30-day plans', () => {
     expect(calculateSubscriptionBasketTotals([{ pricePerDeliveryPaise: 5000, deliveryFeePaise: 0, quantity: 1 }], 7)).toEqual({
       subtotalPaise: 35000, deliveryFeePaise: 0, discountPaise: 0, grandTotalPaise: 35000,
     });
     expect(calculateSubscriptionBasketTotals([{ pricePerDeliveryPaise: 5000, deliveryFeePaise: 0, quantity: 1 }], 30)).toEqual({
-      subtotalPaise: 150000, deliveryFeePaise: 0, discountPaise: 0, grandTotalPaise: 150000,
+      subtotalPaise: 150000, deliveryFeePaise: 0, discountPaise: 6000, grandTotalPaise: 144000,
     });
   });
 });
