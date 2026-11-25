@@ -66,3 +66,25 @@ Vercel project `dairybuy` is linked to GitHub repository `saif2345955/DairyBuy`,
 - The performance changes authored in this Dairybuy1 source-import branch do not automatically deploy to the Vercel-linked original repository.
 
 Before release, reconcile the original `saif2345955/DairyBuy` source with this audit branch and port only missing fixes. Do not assume the new branch is deployed or replace the linked Git repository as part of a performance patch.
+
+
+## Live Hostinger domain probe (2026-11-25)
+
+The actual custom domain `dairybuy.com` is currently served by Hostinger HCDN (`server: hcdn`, `platform: hostinger`), not by the Vercel preview. One read-only request per route returned:
+
+| Route | HTTP | HCDN upstream time | Cache-Control | HCDN cache |
+|---|---:|---:|---|---|
+| `/` | 200 | 624 ms | `private, no-cache, no-store` | DYNAMIC |
+| `/products` | 200 | 345 ms | `private, no-cache, no-store` | DYNAMIC |
+| `/milk` | 200 | 250 ms | `s-maxage=31536000` | DYNAMIC |
+| `/api/catalogue` | 200 | 320 ms | `no-store` | DYNAMIC |
+| `/api/vendors/milk` | 200 | 694 ms | `no-store` | DYNAMIC |
+
+These are single-request origin/upstream timings, not a load test or full browser Core Web Vitals. Homepage HTML was about 226 KB and the products page about 87 KB in the fetched response.
+
+The live Hostinger API also confirms the known pricing drift:
+- Public catalogue still returns Canteen Milk ₹38 / ₹60, instead of ₹29 / ₹50.
+- Milk vendor API still adds delivery components (e.g. Healthy Haryana 500 ml ₹50 display + ₹9 delivery; 1 L ₹85 + ₹7 delivery) instead of the approved final customer prices ₹41 / ₹78 with free delivery.
+- The public API responses are marked `no-store`, so every visitor can trigger a fresh dynamic backend read.
+
+This is the concrete current performance/pricing fault: public pages and public catalogue APIs are not being served from a shared cache on the live Hostinger domain. The source branch fixes authored in `Dairybuy1` do not affect Hostinger until they are ported into the actual Hostinger-linked source and deployed there. Do not run a 100-user test against production while the cache/price mismatch remains unresolved; use the isolated CI load test first.
