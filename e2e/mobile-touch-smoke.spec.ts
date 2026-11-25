@@ -85,6 +85,16 @@ test.describe("mobile storefront touch targets", () => {
     expect(variant).toHaveProperty("packUnit");
     expect(variant).toHaveProperty("unitQuantity");
     expect(variant).toHaveProperty("formattedFinalPrice");
+
+    const milkResponse = await page.request.get("/api/vendors/milk");
+    expect(milkResponse.status()).toBe(200);
+    expect(milkResponse.headers()["cache-control"]).toContain("s-maxage=15");
+    const milkPayload = await milkResponse.json() as {
+      success: boolean;
+      data?: { vendors: unknown[] };
+    };
+    expect(milkPayload.success).toBe(true);
+    expect(milkPayload.data?.vendors.length).toBeGreaterThan(0);
   });
 
 });
