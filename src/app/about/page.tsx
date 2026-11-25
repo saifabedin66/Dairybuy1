@@ -9,11 +9,11 @@ import { buttonClasses } from "@/components/ui/button";
 export const metadata: Metadata = {
   title: "About Us — Dairybuy",
   description:
-    "Meet Dairybuy: a centrally managed dairy business in Kolkata that collects milk from approved vendors and delivers dairy essentials in morning and evening windows.",
+    "Meet Dairybuy: a centrally managed dairy business in Kolkata that collects milk from local vendors and delivers dairy essentials in morning and evening windows.",
   openGraph: {
     title: "About Dairybuy",
     description:
-      "A centrally managed dairy business: approved milk vendors, Misti Doi, Tok Doi, ghee, butter, cheese and Firni in Kolkata.",
+      "A centrally managed dairy business: local milk vendors, Misti Doi, Tok Doi, ghee, butter, cheese and Firni in Kolkata.",
     type: "website",
   },
 };
@@ -21,8 +21,8 @@ export const metadata: Metadata = {
 const commitments = [
   {
     step: "01. Managed Sourcing",
-    title: "Milk collected from approved vendors",
-    body: "Dairybuy staff collect milk from approved vendors. For cow and buffalo milk you can choose the vendor; every other product comes from Dairybuy's own central catalogue.",
+    title: "Milk collected from local vendors",
+    body: "Dairybuy staff collect milk from local vendors. For cow and buffalo milk you can choose the vendor; every other product comes from Dairybuy's own central catalogue.",
   },
   {
     step: "02. Twice-Daily Freshness",
@@ -131,7 +131,7 @@ export default function AboutPage() {
                 One business, managed end to end
               </h2>
               <p className="mt-3 max-w-xl text-base leading-relaxed text-[#4D596B]">
-                Dairybuy is a single, centrally managed dairy business. Our staff collect milk from approved vendors and manage orders and delivery.
+                Dairybuy is a single, centrally managed dairy business. Our staff collect milk from local vendors and manage orders and delivery.
               </p>
               <ul className="mt-5 max-w-xl space-y-2.5 text-sm leading-relaxed text-[#141923]">
                 {[
