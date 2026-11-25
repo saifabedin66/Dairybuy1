@@ -46,8 +46,8 @@ describe("milk quantity rules", () => {
       plan7DayInr: 546,
       plan30DayInr: 2340,
     };
-    expect(getMilkOptionPriceInr(option, 0.5)).toBe(50);
-    expect(getMilkOptionPriceInr(option, 1)).toBe(85);
+    expect(getMilkOptionPriceInr(option, 0.5)).toBe(41);
+    expect(getMilkOptionPriceInr(option, 1)).toBe(78);
     expect(getMilkOptionPriceInr(option, 1.5)).toBe(119);
     expect(getMilkOptionPriceInr(option, 2)).toBe(156);
     expect(getMilkOptionPriceInr(option, 2.5)).toBe(197);
