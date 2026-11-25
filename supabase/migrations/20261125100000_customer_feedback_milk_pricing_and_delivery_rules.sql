@@ -61,16 +61,16 @@ UPDATE public.delivery_slots
 SET label = 'Morning (8 AM - 11 AM)',
     start_time = TIME '08:00',
     end_time = TIME '11:00',
-    order_cutoff_time = TIME '00:00',
-    cancellation_deadline_time = TIME '07:00'
+    order_cutoff_time = TIME '07:00',
+    cancellation_deadline_time = TIME '07:30'
 WHERE slot_code = 'morning_slot';
 
 UPDATE public.delivery_slots
 SET label = 'Evening (5 PM - 9 PM)',
     start_time = TIME '17:00',
     end_time = TIME '21:00',
-    order_cutoff_time = TIME '15:00',
-    cancellation_deadline_time = TIME '16:00'
+    order_cutoff_time = TIME '16:00',
+    cancellation_deadline_time = TIME '16:30'
 WHERE slot_code = 'evening_slot';
 
 
@@ -87,8 +87,13 @@ BEGIN
     'private.create_cod_order(uuid,uuid,date,uuid,text)'::pg_catalog.regprocedure
   ) INTO v_definition;
 
-  v_old := '    v_delivery_total:=greatest(v_delivery_total,v_fee);';
-  v_new := '    v_delivery_total:=0;';
+  -- The function has had a schema-qualified GREATEST in one environment.
+  -- Accept either exact source form, but fail closed if neither is present.
+  v_old := 'v_delivery_total:=pg_catalog.greatest(v_delivery_total,v_fee);';
+  v_new := 'v_delivery_total:=0;';
+  IF pg_catalog.strpos(v_definition,v_old)=0 THEN
+    v_old := 'v_delivery_total:=greatest(v_delivery_total,v_fee);';
+  END IF;
   IF pg_catalog.strpos(v_definition,v_old)=0 THEN
     RAISE EXCEPTION 'COD free-delivery calculation anchor missing; migration aborted';
   END IF;
@@ -120,10 +125,10 @@ BEGIN
   IF (SELECT count(*) FROM public.delivery_slots
       WHERE is_active AND (
         (slot_code='morning_slot' AND start_time=TIME '08:00' AND end_time=TIME '11:00'
-          AND order_cutoff_time=TIME '00:00' AND cancellation_deadline_time=TIME '07:00')
+          AND order_cutoff_time=TIME '07:00' AND cancellation_deadline_time=TIME '07:30')
         OR
         (slot_code='evening_slot' AND start_time=TIME '17:00' AND end_time=TIME '21:00'
-          AND order_cutoff_time=TIME '15:00' AND cancellation_deadline_time=TIME '16:00')
+          AND order_cutoff_time=TIME '16:00' AND cancellation_deadline_time=TIME '16:30')
       )) <> 2 THEN
     RAISE EXCEPTION 'Delivery windows or cutoffs do not match customer-approved rules';
   END IF;
