@@ -67,26 +67,28 @@ SELECT is(
 );
 
 SELECT ok(
-  pg_catalog.position(
-    'v_discount:=6000' IN pg_catalog.pg_get_functiondef(
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef(
       'private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure
-    )
+    ),
+    'v_discount:=6000'
   ) = 0,
   'subscription quote no longer applies the old 30-day ₹60 discount'
 );
 
 SELECT ok(
-  pg_catalog.position(
-    'THEN 200 ELSE 0' IN pg_catalog.pg_get_functiondef(
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef(
       'private.generate_subscription_deliveries(date)'::regprocedure
-    )
+    ),
+    'THEN 200 ELSE 0'
   ) = 0,
   'generated subscription deliveries do not apply a hidden per-day discount'
 );
 
 SELECT is(
-  (SELECT value FROM public.app_settings WHERE key='delivery_fee_paise'),
-  '0'::jsonb,
+  (SELECT value::text FROM public.app_settings WHERE key='delivery_fee_paise'),
+  '0',
   'generic delivery fee setting is zero'
 );
 
