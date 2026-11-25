@@ -42,7 +42,7 @@ function inr(paise: number | null): number | null {
 function vendorSummary(vendor: VendorRow): string {
   return vendor.vendor_type === "canteen_vendor"
     ? "Separate single-vendor canteen milk arrangement."
-    : "Approved Dairybuy milk vendor.";
+    : "Dairybuy milk vendor.";
 }
 
 export function mapMilkVendorRows(
