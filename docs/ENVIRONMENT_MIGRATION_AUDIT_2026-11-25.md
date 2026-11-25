@@ -86,3 +86,25 @@ Do not blindly add permissive RLS policies or revoke transaction RPC execution. 
 - GitHub Actions run #69: verify, database-rbac, auth-e2e all passed for that source-branch head.
 - PR #3 was closed because its proposed changes were already present on the base branch; it was not merged.
 - The open PR #1 targets `main`; it has not been merged by this audit.
+
+## Regression evidence from isolated CI run #69
+
+Commit under test: `a91b317875d10d7b1bcd95ce0be7b08dd3f270d2`.
+
+The workflow starts a disposable local Supabase stack with no hosted project ref, remote flag, or production credentials. The customer-feedback pricing pgTAP suite ran against `127.0.0.1:54322` and passed all 14 assertions:
+- Exactly 14 current milk price rows.
+- All rows use zero extra delivery fee and exact 7-/30-day arithmetic.
+- Representative Healthy Haryana, VIP Pure, Ghosh Dairy and Canteen rates.
+- Canteen public catalogue final prices ₹29 and ₹50.
+- Both delivery windows, order cutoffs and cancellation deadlines.
+- ₹60 monthly subscription promotion and ₹2/day delivery discount.
+- COD final-price snapshots and cart snapshot trigger contract.
+
+The suite is transactional and ends with `ROLLBACK`; the disposable local stack was stopped after the job. This validates the repository migration chain and expected pricing contract in isolation; it does not apply those migrations to hosted Dev or Production.
+
+Mobile Playwright regression passed twice in the same isolated local-stack workflow:
+- Full authenticated journey suite: 18 tests passed, including all mobile touch tests.
+- Dedicated `e2e/mobile-touch-smoke.spec.ts`: 7 tests passed, including 44px hero/menu/bag/milk controls, tap behavior, and homepage catalogue/milk/vendor navigation.
+- Subscription checkout: 2 tests passed.
+
+The full run #69 jobs `verify`, `database-rbac`, and `auth-e2e` all concluded successfully. Run #69 was executed for commit `a91b317...`; this audit document was committed afterward, so the documentation-only follow-up commit itself has not been re-run through CI.
