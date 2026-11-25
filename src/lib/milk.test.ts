@@ -34,7 +34,7 @@ describe("milk quantity rules", () => {
       Array.from({ length: 20 }, (_, index) => (index + 1) * 0.5),
     );
   });
-  it("calculates customer display prices from approved database components", () => {
+  it("calculates customer display prices from verified database components", () => {
     const option = {
       type: "cow" as const,
       price500mlInr: 41,
