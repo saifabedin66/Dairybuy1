@@ -47,6 +47,25 @@ test.describe("mobile storefront touch targets", () => {
     await selectors.nth(2).tap();
     await expect(page.locator('[aria-live="polite"]')).toHaveText("Slide 3 of 4");
   });
+
+  test("mobile taps update visible UI within the interaction budget", async ({ page }) => {
+    await page.goto("/");
+
+    const next = page.getByRole("button", { name: "Next slide" });
+    const slideStatus = page.locator('[aria-live="polite"]').filter({ hasText: /Slide \\d of 4/ });
+    let started = Date.now();
+    await next.tap();
+    await expect(slideStatus).toHaveText("Slide 2 of 4");
+    expect(Date.now() - started, "hero tap-to-render should stay under 500ms").toBeLessThan(500);
+
+    const configurator = page.locator("#milk-configurator");
+    const increase = configurator.getByRole("button", { name: "Increase milk quantity" });
+    started = Date.now();
+    await increase.tap();
+    await expect(configurator.getByText("2", { exact: true })).toBeVisible();
+    expect(Date.now() - started, "milk quantity tap-to-render should stay under 500ms").toBeLessThan(500);
+  });
+
 });
 
 
