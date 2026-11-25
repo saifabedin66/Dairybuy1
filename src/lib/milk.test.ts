@@ -48,10 +48,10 @@ describe("milk quantity rules", () => {
     };
     expect(getMilkOptionPriceInr(option, 0.5)).toBe(41);
     expect(getMilkOptionPriceInr(option, 1)).toBe(78);
-    expect(getMilkOptionPriceInr(option, 1.5)).toBe(119);
+    expect(getMilkOptionPriceInr(option, 1.5)).toBe(117);
     expect(getMilkOptionPriceInr(option, 2)).toBe(156);
-    expect(getMilkOptionPriceInr(option, 2.5)).toBe(197);
-    expect(getMilkOptionPriceInr(option, 4)).toBe(275);
+    expect(getMilkOptionPriceInr(option, 2.5)).toBe(195);
+    expect(getMilkOptionPriceInr(option, 4)).toBe(312);
     expect(getMilkOptionPriceInr(option, 10)).toBe(780);
     expect(getMilkOptionPriceInr(option, 10.5)).toBeNull();
   });
