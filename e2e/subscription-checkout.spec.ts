@@ -12,7 +12,7 @@ async function signupAndConfirm(page: Page, request: APIRequestContext) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("status")).toContainText("confirmation link");
+  await expect(page.getByRole("status")).toContainText("confirm your email address");
   let link: string | undefined;
   await expect.poll(async () => {
     const list = await request.get(`${mailpitApi}/api/v1/messages?limit=50`);

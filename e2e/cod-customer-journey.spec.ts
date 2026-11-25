@@ -61,7 +61,7 @@ async function signupAndConfirm(page: Page, request: APIRequestContext) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("status")).toContainText("confirmation link");
+  await expect(page.getByRole("status")).toContainText("confirm your email address");
   await page.goto(await confirmationLink(request, email));
   await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === "/account");
   await expect(page.getByRole("heading", { name: /Hello, Dairybuy COD E2E Customer/i })).toBeVisible();
