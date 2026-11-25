@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(10);
+SELECT plan(12);
 
 SELECT is(
   (SELECT count(*)::integer FROM public.vendor_prices
@@ -51,6 +51,18 @@ SELECT is(
      AND milk_type='canteen' AND is_current AND effective_to IS NULL),
   5000,
   'Canteen Milk Centre 1 L is ₹50 per delivery'
+);
+
+SELECT is(
+  (SELECT final_price_paise FROM public.product_variants WHERE id='milk-canteen-500ml'),
+  2900,
+  'public catalogue canteen 500 ml card displays ₹29'
+);
+
+SELECT is(
+  (SELECT final_price_paise FROM public.product_variants WHERE id='milk-canteen-1l'),
+  5000,
+  'public catalogue canteen 1 L card displays ₹50'
 );
 
 SELECT is(
