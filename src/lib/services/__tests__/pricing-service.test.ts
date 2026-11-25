@@ -71,7 +71,7 @@ describe('CSV-backed pricing service', () => {
     });
   });
 
-  it('calculates Healthy Haryana cow volume with one delivery component', () => {
+  it('calculates Healthy Haryana cow volume from final per-delivery prices', () => {
     const base = { price500mlPaise: 4100, delivery500mlPaise: 0, price1lPaise: 7800, delivery1lPaise: 0 };
     expect(calculateMilkDeliveryPricePaise({ litres: 0.5, ...base })).toBe(4100);
     expect(calculateMilkDeliveryPricePaise({ litres: 1, ...base })).toBe(7800);
@@ -81,7 +81,7 @@ describe('CSV-backed pricing service', () => {
     expect(calculateMilkDeliveryPricePaise({ litres: 10, ...base })).toBe(78000);
   });
 
-  it('calculates Canteen using its own CSV component values', () => {
+  it('calculates Canteen using its final per-delivery prices', () => {
     const base = { price500mlPaise: 2900, delivery500mlPaise: 0, price1lPaise: 5000, delivery1lPaise: 0 };
     expect(calculateMilkDeliveryPricePaise({ litres: 0.5, ...base })).toBe(2900);
     expect(calculateMilkDeliveryPricePaise({ litres: 1, ...base })).toBe(5000);
@@ -133,7 +133,7 @@ describe('CSV-backed pricing service', () => {
     expect(checked).toBe(70);
   });
 
-  it('applies ₹60 once to a complete 30-day subscription basket, never per line', () => {
+  it('keeps 30-day subscription totals equal to 30 per-delivery amounts', () => {
     expect(SUBSCRIPTION_30_DAY_DISCOUNT_PAISE).toBe(0);
     const basket = calculateSubscriptionBasketTotals([
       { pricePerDeliveryPaise: 7600, deliveryFeePaise: 0, quantity: 1 },
@@ -144,7 +144,7 @@ describe('CSV-backed pricing service', () => {
     });
   });
 
-  it('does not discount a 7-day basket and applies one discount to a 30-day basket', () => {
+  it('does not apply an extra discount to 7-day or 30-day plan totals', () => {
     expect(calculateSubscriptionBasketTotals([{ pricePerDeliveryPaise: 5000, deliveryFeePaise: 0, quantity: 1 }], 7)).toEqual({
       subtotalPaise: 35000, deliveryFeePaise: 0, discountPaise: 0, grandTotalPaise: 35000,
     });
