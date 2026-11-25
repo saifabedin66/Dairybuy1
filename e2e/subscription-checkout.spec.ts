@@ -10,7 +10,7 @@ async function signupAndConfirm(page: Page, request: APIRequestContext) {
   await page.goto("/signup");
   await page.getByLabel("Full name").fill("Dairybuy Subscription E2E");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("status")).toContainText("confirm your email address");
   let link: string | undefined;
