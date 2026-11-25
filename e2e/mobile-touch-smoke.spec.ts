@@ -66,6 +66,27 @@ test.describe("mobile storefront touch targets", () => {
     expect(Date.now() - started, "milk quantity tap-to-render should stay under 500ms").toBeLessThan(500);
   });
 
+
+  test("public catalogue API keeps price fields and safe shared-cache headers", async ({ page }) => {
+    await page.goto("/");
+    const response = await page.request.get("/api/catalogue");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["cache-control"]).toContain("public");
+    expect(response.headers()["cache-control"]).toContain("s-maxage=15");
+
+    const payload = await response.json() as {
+      success: boolean;
+      data?: { products: Array<{ variants: Array<Record<string, unknown>> }> };
+    };
+    expect(payload.success).toBe(true);
+    expect(payload.data?.products.length).toBeGreaterThan(0);
+    const variant = payload.data?.products.flatMap((product) => product.variants)[0];
+    expect(variant).toBeDefined();
+    expect(variant).toHaveProperty("packUnit");
+    expect(variant).toHaveProperty("unitQuantity");
+    expect(variant).toHaveProperty("formattedFinalPrice");
+  });
+
 });
 
 
