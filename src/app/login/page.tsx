@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { signInAction, type AuthState } from "@/app/auth/actions";
 import { Container } from "@/components/brand/Container";
 import { buttonClasses } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { buttonClasses } from "@/components/ui/button";
 const initial: AuthState = {};
 
 export default function LoginPage() {
+  const [showPassword, setShowPassword] = useState(false);
   const [state, action, pending] = useActionState(signInAction, initial);
 
   return (
@@ -34,8 +36,18 @@ export default function LoginPage() {
                 type="email"
                 autoComplete="email"
                 required
-                className="min-h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4"
-              />
+                  className="min-h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 pr-12"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  className="absolute inset-y-0 right-2 inline-flex w-10 items-center justify-center rounded-lg text-[#64748B] hover:bg-[#F0F9FF] hover:text-[#0284C7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
+                >
+                  {showPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+                </button>
+              </div>
             </div>
 
             <div>
@@ -45,11 +57,12 @@ export default function LoginPage() {
               >
                 Password
               </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
+              <div className="relative">
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                 required
                 className="min-h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4"
               />
