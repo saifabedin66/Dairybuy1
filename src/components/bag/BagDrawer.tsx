@@ -168,7 +168,7 @@ export function BagDrawer() {
                       type="button"
                       onClick={() => removeItem(item.key)}
                       aria-label={`Remove ${item.name} from bag`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#4D596B] transition-colors hover:bg-[#FFF5F8] hover:text-[#9D174D]"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#4D596B] transition-colors hover:bg-[#FFF5F8] hover:text-[#9D174D]"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -178,7 +178,7 @@ export function BagDrawer() {
                         type="button"
                         onClick={() => decrementItem(item.key)}
                         aria-label={`Decrease quantity of ${item.name}`}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#141923] transition-colors hover:bg-[#F0F9FF]"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#141923] transition-colors hover:bg-[#F0F9FF]"
                       >
                         <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -189,7 +189,7 @@ export function BagDrawer() {
                         type="button"
                         onClick={() => incrementItem(item.key)}
                         aria-label={`Increase quantity of ${item.name}`}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#141923] transition-colors hover:bg-[#F0F9FF]"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#141923] transition-colors hover:bg-[#F0F9FF]"
                       >
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
