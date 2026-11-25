@@ -32,16 +32,16 @@ export type MilkVendor = {
 
 const confirmed: Record<string, { name: string; summary: string; cow: [number,number,number,number] ; buffalo: [number,number,number,number] }> = {
   "healthy-haryana": {
-    name: "Healthy Haryana Milk Centre", summary: "Approved Dairybuy vendor. Cow & buffalo milk prices confirmed equal.",
-    cow: [50,85,350,595], buffalo: [50,85,350,595],
+    name: "Healthy Haryana Milk Centre", summary: "Cow & buffalo milk prices confirmed equal.",
+    cow: [41,78,287,1230], buffalo: [41,78,287,1230],
   },
   "vip-pure": {
-    name: "VIP Pure Milk", summary: "Approved Dairybuy vendor. Verified cow and buffalo milk batches.",
-    cow: [57,99,399,693], buffalo: [65,115,455,805],
+    name: "VIP Pure Milk", summary: "Updated customer prices confirmed for cow and buffalo milk.",
+    cow: [48,92,336,1440], buffalo: [48,92,336,1440],
   },
   "ghosh-dairy": {
-    name: "Ghosh Dairy", summary: "Approved Dairybuy vendor. Traditional local dairy supply.",
-    cow: [70,120,490,840], buffalo: [70,125,490,875],
+    name: "Ghosh Dairy", summary: "Updated customer prices confirmed for cow and buffalo milk.",
+    cow: [53,100,371,1590], buffalo: [58,113,406,3390],
   },
 };
 
@@ -78,8 +78,8 @@ export const canteenMilkVendor = {
   vendorChoiceShown: false,
   orderable: true,
   pricing: [
-    { size: "500 ml", litres: 0.5, milkPriceInr: 29, deliveryFeeInr: 9, totalPerDeliveryInr: 38, plan7DayInr: 266, plan30DayInr: 1140 },
-    { size: "1 L", litres: 1, milkPriceInr: 52, deliveryFeeInr: 8, totalPerDeliveryInr: 60, plan7DayInr: 420, plan30DayInr: 1800 },
+    { size: "500 ml", litres: 0.5, milkPriceInr: 29, deliveryFeeInr: 0, totalPerDeliveryInr: 29, plan7DayInr: 203, plan30DayInr: 870 },
+    { size: "1 L", litres: 1, milkPriceInr: 50, deliveryFeeInr: 0, totalPerDeliveryInr: 50, plan7DayInr: 350, plan30DayInr: 1500 },
   ],
 } as const;
 
