@@ -157,23 +157,6 @@ export default async function Home() {
   const freshMilkProducts = products.filter((product) =>
     product.category === "milk" || product.category === "canteen-milk",
   );
-  const everydayDairyProducts = products.filter((product) =>
-    ["doi", "ghee", "butter", "cheese"].includes(product.category),
-  );
-
-  const bengaliFavourites = ["doi-misti", "doi-tok", "sweet-firni", "ghee-red-cow"]
-    .map((id) => products.find((product) => product.id === id))
-    .filter((item): item is NonNullable<typeof item> => Boolean(item));
-
-  const breakfastEssentials = [
-    "butter-amul",
-    "butter-delicious",
-    "cheese-amul-slices",
-    "milk-cow",
-  ]
-    .map((id) => products.find((product) => product.id === id))
-    .filter((item): item is NonNullable<typeof item> => Boolean(item));
-
   return (
     <main className="db-page">
       {/* 1. Compact delivery announcement strip */}
@@ -315,100 +298,6 @@ export default async function Home() {
               {freshMilkProducts.map((product) => (
                 <div key={product.id} className="w-[58%] shrink-0 snap-start sm:w-[32%] lg:w-[24%]">
                   <ProductCard product={product} milkHref="/#milk-configurator" />
-                </div>
-              ))}
-            </div>
-          </Container>
-        </section>
-      ) : null}
-      {/* 8. Bengali Dairy Favourites */}
-      {bengaliFavourites.length > 0 ? (
-        <section
-          id="bengali-favourites"
-          aria-labelledby="bengali-favourites-heading"
-          className="border-t border-[#E2E8F0] bg-[#FFF5F8]/65 py-10 sm:py-14"
-        >
-          <Container>
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs font-semibold tracking-wider text-[#9D174D] uppercase">
-                  Bengali Dairy Favourites
-                </p>
-                <h2 id="bengali-favourites-heading" className="mt-1.5 text-[#141923]">
-                  Traditional Kolkata classics
-                </h2>
-              </div>
-              <Link
-                href="/products?category=doi"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#9D174D] no-underline hover:underline"
-              >
-                <span>Shop all Bengali classics</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="mt-6 flex snap-x snap-mandatory scroll-smooth gap-3.5 overflow-x-auto overscroll-x-contain pb-3 sm:gap-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="region" tabIndex={0} aria-label="Bengali dairy favourites">
-              {bengaliFavourites.map((product) => (
-                <div key={product.id} className="w-[58%] shrink-0 snap-start sm:w-[32%] lg:w-[24%]">
-                  <ProductCard product={product} />
-                </div>
-              ))}
-            </div>
-          </Container>
-        </section>
-      ) : null}
-
-      {/* 9. Breakfast Essentials */}
-      {breakfastEssentials.length > 0 ? (
-        <section
-          id="breakfast-essentials"
-          aria-labelledby="breakfast-essentials-heading"
-          className="border-t border-[#E2E8F0] bg-white py-10 sm:py-14"
-        >
-          <Container>
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs font-semibold tracking-wider text-[#0284C7] uppercase">
-                  Breakfast Essentials
-                </p>
-                <h2 id="breakfast-essentials-heading" className="mt-1.5 text-[#141923]">
-                  Start the table with butter, cheese &amp; fresh milk
-                </h2>
-              </div>
-              <Link
-                href="/products?category=butter"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0284C7] no-underline hover:underline"
-              >
-                <span>Explore butter &amp; cheese</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="mt-6 flex snap-x snap-mandatory scroll-smooth gap-3.5 overflow-x-auto overscroll-x-contain pb-3 sm:gap-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="region" tabIndex={0} aria-label="Breakfast essentials">
-              {breakfastEssentials.map((product) => (
-                <div key={product.id} className="w-[58%] shrink-0 snap-start sm:w-[32%] lg:w-[24%]">
-                  <ProductCard product={product} milkHref="/#milk-configurator" />
-                </div>
-              ))}
-            </div>
-          </Container>
-        </section>
-      ) : null}
-
-      {everydayDairyProducts.length > 0 ? (
-        <section aria-labelledby="everyday-dairy-heading" className="border-t border-[#E2E8F0] bg-[#F0F9FF]/55 py-10 sm:py-14">
-          <Container>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold tracking-wider text-[#0284C7] uppercase">Everyday Dairy</p>
-                <h2 id="everyday-dairy-heading" className="mt-1.5 text-[#141923]">Daily kitchen essentials</h2>
-              </div>
-              <Link href="/products" className="text-sm font-semibold text-[#0284C7] no-underline hover:underline">Shop all essentials <ArrowRight className="inline h-4 w-4" aria-hidden="true" /></Link>
-            </div>
-            <div className="mt-6 flex snap-x snap-mandatory scroll-smooth gap-3.5 overflow-x-auto overscroll-x-contain pb-3 sm:gap-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="region" tabIndex={0} aria-label="Everyday dairy products">
-              {everydayDairyProducts.map((product) => (
-                <div key={product.id} className="w-[58%] shrink-0 snap-start sm:w-[32%] lg:w-[24%]">
-                  <ProductCard product={product} />
                 </div>
               ))}
             </div>
