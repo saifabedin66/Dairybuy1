@@ -97,7 +97,7 @@ Vendor: Canteen Milk Centre
 - Canteen Milk Centre is the only canteen milk vendor.
 - Purchase price and margin are internal values; customer-facing price is ₹29 / ₹50 per delivery.
 - Do not add another delivery fee on top of these customer-per-delivery rates.
-- Only 500 ml and 1 L subscription rates are approved in this feedback. Other quantities require verified existing price records or must remain unavailable for subscription until confirmed.
+- The 500 ml and 1 L screenshot rates are the base prices for all supported 500 ml increments up to 10 L. Larger selections must use the same pack-based formula as the authoritative order and subscription quote RPCs: whole litres × 1 L price, plus the 500 ml price for a half-litre remainder.
 - Audit existing pricing tables, CSV imports, quote APIs, subscription checkout and admin screens before designing migrations.
 - Seed/migration must be idempotent and tested against a non-production database first.
 
