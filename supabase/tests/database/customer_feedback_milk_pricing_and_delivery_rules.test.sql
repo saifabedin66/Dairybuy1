@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(12);
+SELECT plan(13);
 
 SELECT is(
   (SELECT count(*)::integer FROM public.vendor_prices
@@ -102,6 +102,22 @@ SELECT is(
   (SELECT value::text FROM public.app_settings WHERE key='delivery_fee_paise'),
   '0',
   'generic delivery fee setting is zero'
+);
+
+SELECT ok(
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef(
+      'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+    ),
+    'v_price:=v_variant.final_price_paise;'
+  ) > 0
+  AND pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef(
+      'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+    ),
+    'v_fee:=0;'
+  ) > 0,
+  'COD catalogue lines preserve the final customer price with FREE delivery'
 );
 
 SELECT * FROM finish();

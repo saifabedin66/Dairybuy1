@@ -76,7 +76,7 @@ SELECT extensions.throws_ok(
 );
 
 SELECT extensions.ok(
-  public.sync_active_cart('[{"product_variant_id":"ghee-red-cow-200ml","vendor_id":null,"milk_type":null,"quantity":1,"unit_price_paise":17000,"delivery_fee_paise":900},{"product_variant_id":"milk-cow-500ml","vendor_id":"ghosh-dairy","milk_type":"cow","quantity":1,"unit_price_paise":6100,"delivery_fee_paise":900,"quantity_litres":0.5},{"product_variant_id":"milk-canteen-500ml","vendor_id":"canteen-milk-centre","milk_type":"canteen","quantity":1,"unit_price_paise":2900,"delivery_fee_paise":900,"quantity_litres":0.5}]'::jsonb)
+  public.sync_active_cart('[{"product_variant_id":"ghee-red-cow-200ml","vendor_id":null,"milk_type":null,"quantity":1,"unit_price_paise":17000,"delivery_fee_paise":900},{"product_variant_id":"milk-cow-500ml","vendor_id":"ghosh-dairy","milk_type":"cow","quantity":1,"unit_price_paise":5300,"delivery_fee_paise":0,"quantity_litres":0.5},{"product_variant_id":"milk-canteen-500ml","vendor_id":"canteen-milk-centre","milk_type":"canteen","quantity":1,"unit_price_paise":2900,"delivery_fee_paise":0,"quantity_litres":0.5}]'::jsonb)
     = current_setting('test.phase42_a_cart_id')::uuid,
   'valid standard milk and fixed canteen milk lines are accepted'
 );
@@ -143,11 +143,11 @@ SELECT extensions.is(
 SELECT set_config('request.jwt.claim.sub','dddddddd-dddd-4ddd-8ddd-dddddddddddd',true);
 SELECT set_config('request.jwt.claims','{"sub":"dddddddd-dddd-4ddd-8ddd-dddddddddddd","role":"authenticated"}',true);
 SELECT extensions.ok(
-  public.sync_active_cart('[{"product_variant_id":"milk-cow-1l","vendor_id":"healthy-haryana","milk_type":"cow","quantity":1,"unit_price_paise":11900,"delivery_fee_paise":700,"quantity_litres":1.5}]'::jsonb) IS NOT NULL,
+  public.sync_active_cart('[{"product_variant_id":"milk-cow-1l","vendor_id":"healthy-haryana","milk_type":"cow","quantity":1,"unit_price_paise":11900,"delivery_fee_paise":0,"quantity_litres":1.5}]'::jsonb) IS NOT NULL,
   'database accepts 1.5 L with one 1 L delivery component'
 );
 SELECT extensions.ok(
-  public.sync_active_cart('[{"product_variant_id":"milk-cow-1l","vendor_id":"healthy-haryana","milk_type":"cow","quantity":1,"unit_price_paise":78000,"delivery_fee_paise":700,"quantity_litres":10}]'::jsonb) IS NOT NULL,
+  public.sync_active_cart('[{"product_variant_id":"milk-cow-1l","vendor_id":"healthy-haryana","milk_type":"cow","quantity":1,"unit_price_paise":78000,"delivery_fee_paise":0,"quantity_litres":10}]'::jsonb) IS NOT NULL,
   'database accepts the maximum 10 L selection at the CSV price'
 );
 SELECT extensions.is(
