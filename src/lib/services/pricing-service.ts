@@ -7,7 +7,7 @@
 
 export const PAISE_PER_RUPEE = 100;
 export const DELIVERY_FEE_PAISE = 0;
-export const SUBSCRIPTION_30_DAY_DISCOUNT_PAISE = 0;
+export const SUBSCRIPTION_30_DAY_DISCOUNT_PAISE = 6000;
 export const MIN_MILK_LITRES = 0.5;
 export const MAX_MILK_LITRES = 10;
 export const MILK_QUANTITY_STEP_LITRES = 0.5;
