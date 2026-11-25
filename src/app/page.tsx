@@ -13,7 +13,9 @@ import { SubscriptionBanner } from "@/components/home/SubscriptionBanner";
 import { buttonClasses } from "@/components/ui/button";
 import { loadStorefrontHomeData } from "@/lib/services/storefront-server";
 
-export const revalidate = 15;
+// Render the data-backed storefront on demand; public catalogue data remains
+// cached by the server-only unstable_cache loaders for 15 seconds.
+export const dynamic = "force-dynamic";
 
 type DiscoveryCategory = {
   id: string;
