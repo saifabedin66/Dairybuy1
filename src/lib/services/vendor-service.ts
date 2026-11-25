@@ -102,7 +102,7 @@ export const APPROVED_VENDORS: readonly VendorDetails[] = [
 ] as const;
 
 /**
- * Exact workbook milk pricing in integer paise.
+ * Exact customer milk pricing from the updated three-screen price sheet, stored in integer paise.
  * App applies these prices to both one-time orders and subscriptions.
  */
 export const CONFIRMED_MILK_PRICING: readonly VendorMilkPriceRecord[] = [
