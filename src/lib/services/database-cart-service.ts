@@ -143,8 +143,8 @@ export async function validateAndCalculateDatabaseCart(
         errors.push(`Item ${index + 1}: this product has no valid active selling price breakdown.`);
         continue;
       }
-      unitPricePaise = variant.purchase_price_paise;
-      deliveryFeePaise = variant.sheet_delivery_component_paise;
+      unitPricePaise = variant.final_price_paise;
+      deliveryFeePaise = 0;
     } else {
       const expectedType: unknown = product.product_type === 'canteen_milk' ? 'canteen' : item.milkType;
       if (!item.vendorId || !validMilkType(expectedType) ||
