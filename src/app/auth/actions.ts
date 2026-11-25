@@ -3,11 +3,11 @@
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient, isServerSupabaseConfigured } from '@/lib/supabase/server';
 import { hasExpectedAuthUser } from '@/lib/supabase/verify-session';
+import { getPublicSiteUrl } from '@/lib/site-url';
 
 export type AuthState = { error?: string; message?: string };
 
 const genericError = 'We could not complete your request. Please check your details and try again.';
-import { getPublicSiteUrl } from '@/lib/site-url';
 
 export async function signInAction(_state: AuthState, form: FormData): Promise<AuthState> {
   const email = String(form.get('email') || '').trim().toLowerCase();
