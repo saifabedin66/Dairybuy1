@@ -67,7 +67,7 @@ describe('CSV-backed pricing service', () => {
       productAmountPaise: 4100, deliveryFeePaise: 0, totalPaise: 4100,
     });
     expect(calculateMilkDeliveryBreakdownPaise({ litres: 1.5, ...base })).toEqual({
-      productAmountPaise: 11700, deliveryFeePaise: 0, totalPaise: 11700,
+      productAmountPaise: 11900, deliveryFeePaise: 0, totalPaise: 11900,
     });
   });
 
@@ -75,9 +75,9 @@ describe('CSV-backed pricing service', () => {
     const base = { price500mlPaise: 4100, delivery500mlPaise: 0, price1lPaise: 7800, delivery1lPaise: 0 };
     expect(calculateMilkDeliveryPricePaise({ litres: 0.5, ...base })).toBe(4100);
     expect(calculateMilkDeliveryPricePaise({ litres: 1, ...base })).toBe(7800);
-    expect(calculateMilkDeliveryPricePaise({ litres: 1.5, ...base })).toBe(11700);
+    expect(calculateMilkDeliveryPricePaise({ litres: 1.5, ...base })).toBe(11900);
     expect(calculateMilkDeliveryPricePaise({ litres: 2, ...base })).toBe(15600);
-    expect(calculateMilkDeliveryPricePaise({ litres: 2.5, ...base })).toBe(19500);
+    expect(calculateMilkDeliveryPricePaise({ litres: 2.5, ...base })).toBe(19700);
     expect(calculateMilkDeliveryPricePaise({ litres: 10, ...base })).toBe(78000);
   });
 
@@ -85,7 +85,7 @@ describe('CSV-backed pricing service', () => {
     const base = { price500mlPaise: 2900, delivery500mlPaise: 0, price1lPaise: 5000, delivery1lPaise: 0 };
     expect(calculateMilkDeliveryPricePaise({ litres: 0.5, ...base })).toBe(2900);
     expect(calculateMilkDeliveryPricePaise({ litres: 1, ...base })).toBe(5000);
-    expect(calculateMilkDeliveryPricePaise({ litres: 1.5, ...base })).toBe(7500);
+    expect(calculateMilkDeliveryPricePaise({ litres: 1.5, ...base })).toBe(7900);
     expect(calculateMilkDeliveryPricePaise({ litres: 10, ...base })).toBe(50000);
   });
 
