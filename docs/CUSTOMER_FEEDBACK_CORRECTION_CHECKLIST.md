@@ -125,7 +125,7 @@ Base: `import/dairybuy-source-audit` (not production)
 - About heading and second paragraph updated to the exact requested copy.
 - Firni product category remains `sweets`; the product page no longer normalizes it into Doi, and homepage discovery links to `/products?category=sweets`.
 - Customer-facing "Approved" wording removed from the identified homepage, milk, catalogue, vendor and About copy. Internal database authorization fields and internal identifiers remain unchanged.
-- Subscription artwork accessibility labels no longer add the brand name. The actual banner image artwork still needs the asset-level edit.
+- Subscription artwork accessibility labels no longer add the brand name. The actual banner image artwork still needs a clean asset-level edit.
 - Password show/hide controls added to login and signup; Playwright coverage added.
 - Delivery slots updated in a forward-only migration: morning 8–11 AM, evening 5–9 PM, morning order cutoff midnight on the previous day, evening order cutoff 3 PM, cancellation deadlines 7 AM and 4 PM.
 - Cancellation deadline is now shown only beside the cancellation action; general delivery information shows delivery windows and order cutoff only.
@@ -137,7 +137,7 @@ Base: `import/dairybuy-source-audit` (not production)
 ### Still open
 
 - Remove the actual Dairybuy logo/name from the subscription banner image artwork.
-- Remove the three repetitive homepage sections named in the screenshots. Their exact section names are not present in the text checklist, so they have not been guessed or deleted.
+- Subscription banner image artwork still needs a clean asset-level brand/logo removal. The current pixel-retouch attempt was not committed because it left visible patch artifacts; preserve the original layout, products, headline and ₹60 offer when completing this.
 - Complete the full mobile touch/CTA navigation audit and two-customer concurrent cart/order isolation tests.
 - Run and fix the full CI suite. Do not mark source changes complete until CI passes.
 - Review the migration on a disposable local database. Do not apply it to hosted dev or production without approval.
