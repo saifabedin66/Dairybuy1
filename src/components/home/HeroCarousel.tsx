@@ -44,14 +44,19 @@ export function HeroCarousel() {
     <section aria-label="Dairybuy featured collections" className="bg-white" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={() => setPaused(false)}>
       <Container className="py-3 sm:py-5">
         <div className="relative isolate min-h-[390px] overflow-hidden rounded-[1.5rem] bg-[#FCE4EC] shadow-soft sm:min-h-0 sm:aspect-[16/6.6] sm:rounded-[2rem]">
-          {HERO_SCENES.map((scene, index) => (
-            <div key={scene.id} aria-hidden={index !== activeIndex} className={`absolute inset-0 transition-opacity duration-700 ${index === activeIndex ? "z-10 opacity-100" : "z-0 opacity-0"}`}>
-              <picture>
-                <source media="(max-width: 767px)" srcSet={scene.mobileImage} />
-                <Image src={scene.desktopImage} alt={scene.imageAlt} fill priority={index === 0} sizes="(min-width: 1024px) 1200px, 100vw" className="object-cover object-center" />
-              </picture>
-            </div>
-          ))}
+          <div key={activeScene.id} className="absolute inset-0 z-10">
+            <picture>
+              <source media="(max-width: 767px)" srcSet={activeScene.mobileImage} />
+              <Image
+                src={activeScene.desktopImage}
+                alt={activeScene.imageAlt}
+                fill
+                priority={activeIndex === 0}
+                sizes="(min-width: 1024px) 1200px, 100vw"
+                className="object-cover object-center"
+              />
+            </picture>
+          </div>
           <div className={`absolute inset-0 z-20 bg-gradient-to-r ${activeScene.tone} to-transparent sm:w-[58%] ${activeScene.side === "right" ? "sm:left-auto sm:right-0 sm:bg-gradient-to-l" : "sm:left-0"}`} />
           <div className={`absolute inset-x-0 bottom-0 z-30 flex min-h-[48%] flex-col justify-end p-5 pb-14 sm:inset-y-0 sm:w-[47%] sm:justify-center sm:p-8 sm:pb-8 lg:p-12 ${activeScene.side === "right" ? "sm:right-0 sm:items-end sm:text-right" : "sm:left-0 sm:items-start sm:text-left"}`}>
             <p className="text-[10px] font-bold tracking-[0.18em] text-[#9D174D] sm:text-xs">{activeScene.eyebrow}</p>
