@@ -1,17 +1,17 @@
 # Dairybuy Production Migration Manifest
 
-**Repository:** `saif2345955/DairyBuy`  
+**Repository:** `aryankhanstudent19-a11y/Dairybuy1` (canonical project source from 2026-11-25)  
 **Original source baseline:** `main` at `4bbf3ae06a6d6b0f16541ff3f9f377f623fe75fb`; COD-only hardening authored on `cod-only-launch-guard-20261122`.  
-**Audit scope:** original 56 migration files plus forward-only launch migrations #57–#58, Supabase config, migration seed SQL, confirmed catalogue CSV, migration notes, and COD-only app/test changes.  
-**Database state at audit:** Development ledger = 58 versions; Production ledger = 0 versions and Production has no public tables.  
-**Decision:** 56-version baseline plus launch guard #57 and security cleanup #58 verified on Development. Production migration remains pending controlled CLI deployment.
+**Historical audit scope:** 56-file baseline plus launch migrations #57–#58. This document is stale and is not a production deployment manifest until the 63-file source tree and hosted ledgers are reconciled.  
+**Historical database state:** The old 58-version audit is superseded. The 2026-11-25 environment audit reports 61 migration versions in each hosted ledger, with timestamp drift and three newer customer-feedback migrations absent from both hosted environments.  
+**Current decision:** Do not use the old 58-file count or historical Production-empty claim. The current source tree contains 63 SQL files; a new full ordered manifest and exact Dev/Production ledger reconciliation are release blockers.
 
 ## 1. Repository ↔ Development ledger reconciliation
 
-- Repository contains exactly 58 migration SQL files.
-- Development Supabase migration ledger contains 58 versions after applying #57 and #58.
+- Historical count: 58. Current source tree count as of 2026-11-25: 63 migration SQL files. The five additional files are listed below, but their hosted application status and dependency/function effects must be reconciled before deployment.
+- The latest environment audit reports 61 versions in each hosted ledger, not 58. One vendor-contact migration timestamp differs between Dev and Production; do not repair migration history until the applied SQL and resulting schema are reconciled.
 - Migration #57 is applied and verified on Development. Migration #58 removes unnecessary SECURITY DEFINER from two public RPCs; its Dev ledger entry is `20261122124200_security_definer_advisor_cleanup`.
-- Production migration ledger is empty and the public schema has zero base tables.
+- The old statement that Production had an empty migration ledger is superseded and must not be relied on.
 - Apply order is the lexicographic/timestamp order below. Do not reorder, squash, or skip migrations.
 
 ## 2. Ordered migration manifest
@@ -74,6 +74,21 @@
 56. `20261121122518_subscription_order_level_delivery_fee.sql`
 57. `20261122121809_20261122160000_cod_only_subscription_checkout_guard.sql`
 58. `20261122124200_security_definer_advisor_cleanup.sql`
+
+59. `20261122170000_first_order_250ml_offer_foundation.sql`
+60. `20261122173000_cod_first_order_offer_and_milk_stock_policy.sql`
+61. `20261125100000_customer_feedback_milk_pricing_and_delivery_rules.sql`
+62. `20261125110000_cod_final_catalogue_price_free_delivery.sql`
+63. `20261125120000_free_delivery_cart_price_snapshot.sql`
+
+### Newer migration notes — not yet approved for hosted apply
+
+- #59 creates the disabled-by-default first-order 250 ml offer config, customer selection/claim tables, non-orderable gift SKUs and authenticated selection RPC.
+- #60 modifies the authoritative COD transaction to add the selected 250 ml gift, enforce the first-100 cap transactionally, release claims for cancelled/failed orders, and skip physical inventory reservation for centrally supplied milk.
+- #61 updates 14 vendor milk prices, zeroes extra delivery fee, changes Canteen Milk catalogue prices to ₹29/₹50, and changes delivery/cancellation schedule policy. Full SQL and function effects require preflight.
+- #62 changes the COD transaction to snapshot the final catalogue customer price with zero additional delivery fee.
+- #63 changes authenticated cart snapshot validation to require final customer price and zero delivery fee.
+- The 2026-11-25 environment audit says #61–#63 are not recorded as applied in either hosted environment; #59–#60 have a separate Dev/Production history mismatch. Confirm exact source SQL, current hosted definitions and ledger states before applying or repairing anything.
 
 ## 3. Source-level seed audit
 
