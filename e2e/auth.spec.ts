@@ -149,6 +149,47 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await expect(signupPassword).toHaveValue('Private-Test-Password-2026!');
   });
 
+  test('mobile touch changes milk type and volume, adds a live-priced pack, and follows the vendor CTA', async ({ browser }) => {
+    const page = await browser.newPage({
+      baseURL: appOrigin,
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    try {
+      await page.goto('/');
+      const configurator = page.locator('#milk-configurator');
+      await expect(configurator).toBeVisible();
+
+      const milkTypes = configurator.getByRole('group', { name: 'Choose milk type' });
+      await milkTypes.getByRole('button', { name: 'Buffalo Milk' }).tap();
+      const volume = configurator.getByRole('combobox', { name: 'Select delivery volume from 500 ml to 10 L' });
+      await volume.selectOption('0.5');
+
+      const vendorChoice = configurator.getByRole('button', { name: /Healthy Haryana Milk Centre/ });
+      await expect(vendorChoice).toBeVisible();
+      await vendorChoice.tap();
+
+      const total = configurator.getByText('Total payable').locator('..').getByRole('definition');
+      await expect(total).not.toHaveText('Checking…', { timeout: 20000 });
+      await expect(total).toContainText('₹');
+
+      const addMilk = configurator.getByRole('button', { name: /^Add to Bag ·/ });
+      await expect(addMilk).toBeEnabled();
+      await addMilk.tap();
+
+      const bag = page.getByRole('dialog', { name: 'Selection Bag' });
+      await expect(bag).toBeVisible();
+      await expect(bag.getByText(/Buffalo Milk \(500 ml\)/)).toBeVisible();
+      await bag.getByRole('button', { name: 'Close selection bag' }).tap();
+
+      await configurator.getByRole('link', { name: 'Compare all vendors & rate chart' }).tap();
+      await expect(page).toHaveURL(/\\/milk$/);
+    } finally {
+      await page.close();
+    }
+  });
+
   test('mobile touch opens the selection bag, adds milk, and navigates', async ({ browser }) => {
     const page = await browser.newPage({
       baseURL: appOrigin,
