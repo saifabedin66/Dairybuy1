@@ -336,7 +336,7 @@ export function HomeMilkConfigurator({
 
           <div>
             <p className="text-xs font-semibold tracking-wider text-[#0284C7] uppercase">
-              Step 3 · {milkType === "canteen" ? "Supply Centre" : "Approved Vendor"}
+              Step 3 · {milkType === "canteen" ? "Supply Centre" : "Milk Vendor"}
             </p>
 
             {milkType === "canteen" ? (
@@ -347,7 +347,7 @@ export function HomeMilkConfigurator({
                       {canteenVendor?.name ?? "Canteen Milk Centre"}
                     </h3>
                     <p className="mt-1 text-xs text-[#4D596B]">
-                      Single-vendor budget milk centre. {canteenPreview ? `Includes ${formatInr(canteenPreview.deliveryFee)} delivery.` : "Price unavailable."}
+                      Single-vendor budget milk centre. {canteenPreview ? `Delivery is ${canteenPreview.deliveryFee === 0 ? "FREE" : formatInr(canteenPreview.deliveryFee)}.` : "Price unavailable."}
                     </p>
                   </div>
                   <span className="text-sm font-bold text-[#141923] tabular-nums whitespace-nowrap">
@@ -482,8 +482,8 @@ export function HomeMilkConfigurator({
                 <dd className="font-semibold text-[#141923]">{unitPriceInr !== null ? formatInr(unitPriceInr * quantity) : "—"}</dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-[#4D596B]">Delivery fee · once per product line</dt>
-                <dd className="font-semibold text-[#141923]">{currentQuote?.status === "ready" && currentQuote.deliveryFeePaise !== undefined ? formatInr(currentQuote.deliveryFeePaise / 100) : "—"}</dd>
+                <dt className="text-[#4D596B]">Delivery fee</dt>
+                <dd className="font-semibold text-[#141923]">{currentQuote?.status === "ready" && currentQuote.deliveryFeePaise !== undefined ? currentQuote.deliveryFeePaise === 0 ? "FREE" : formatInr(currentQuote.deliveryFeePaise / 100) : "—"}</dd>
               </div>
               <div className="flex items-baseline justify-between gap-2">
                 <dt className="text-[#4D596B]">Total payable</dt>
