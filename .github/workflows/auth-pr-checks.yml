@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main]
+    branches: [main, import/dairybuy-source-audit]
     paths:
       - "src/**"
       - "e2e/**"
@@ -183,6 +183,8 @@ jobs:
         run: supabase test db supabase/tests/database/first_order_250ml_offer.test.sql
       - name: Run Stage B3 subscription lifecycle and inventory contract regression
         run: supabase test db supabase/tests/database/stage_b3_subscription_operations_contract.test.sql
+      - name: Run customer feedback milk pricing and delivery policy regression
+        run: supabase test db supabase/tests/database/customer_feedback_milk_pricing_and_delivery_rules.test.sql
 
       - name: Run inventory reservation concurrency regression
         run: bash supabase/tests/concurrency/inventory-reservation-concurrency.sh
