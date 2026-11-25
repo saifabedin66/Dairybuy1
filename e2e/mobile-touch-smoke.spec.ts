@@ -52,7 +52,7 @@ test.describe("mobile storefront touch targets", () => {
     await page.goto("/");
 
     const next = page.getByRole("button", { name: "Next slide" });
-    const slideStatus = page.locator('[aria-live="polite"]').filter({ hasText: /Slide \\d of 4/ });
+    const slideStatus = page.locator('[aria-live="polite"]');
     let started = Date.now();
     await next.tap();
     await expect(slideStatus).toHaveText("Slide 2 of 4");
