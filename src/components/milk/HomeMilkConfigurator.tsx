@@ -509,7 +509,7 @@ export function HomeMilkConfigurator({
 
             <Link
               href="/milk"
-              className="inline-flex w-full items-center justify-center gap-1.5 py-1 text-xs font-semibold text-[#0284C7] no-underline hover:underline"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 text-xs font-semibold text-[#0284C7] no-underline hover:underline"
             >
               <span>Compare all vendors &amp; rate chart</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
