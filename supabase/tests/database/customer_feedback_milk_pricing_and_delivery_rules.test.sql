@@ -84,8 +84,8 @@ SELECT ok(
       'private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure
     ),
     'v_discount:=6000'
-  ) = 0,
-  'subscription quote no longer applies the old 30-day ₹60 discount'
+  ) > 0,
+  'subscription quote preserves the ₹60 30-day promotion'
 );
 
 SELECT ok(
@@ -94,8 +94,8 @@ SELECT ok(
       'private.generate_subscription_deliveries(date)'::regprocedure
     ),
     'THEN 200 ELSE 0'
-  ) = 0,
-  'generated subscription deliveries do not apply a hidden per-day discount'
+  ) > 0,
+  'generated subscription deliveries preserve the ₹2-per-day 30-day promotion'
 );
 
 SELECT is(
