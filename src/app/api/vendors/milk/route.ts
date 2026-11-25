@@ -1,29 +1,18 @@
 import { NextResponse } from "next/server";
-import { getDatabaseMilkCatalogue, getLocalMilkCatalogue } from "@/lib/services/vendor-db-service";
-import { createSupabaseServerClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
+import { loadStorefrontMilkCatalogue } from "@/lib/services/storefront-server";
+
+const PUBLIC_CACHE_CONTROL = "public, s-maxage=15, stale-while-revalidate=60";
 
 export async function GET() {
-  if (!isServerSupabaseConfigured()) {
-    const catalogue = getLocalMilkCatalogue();
-    return NextResponse.json({
-      success: true,
-      data: {
-        vendors: catalogue.vendors,
-        count: catalogue.vendors.length,
-      },
-    }, { headers: { "Cache-Control": "no-store" } });
-  }
-
   try {
-    const supabase = await createSupabaseServerClient();
-    const catalogue = await getDatabaseMilkCatalogue(supabase);
+    const catalogue = await loadStorefrontMilkCatalogue();
     return NextResponse.json({
       success: true,
       data: {
         vendors: catalogue.vendors,
         count: catalogue.vendors.length,
       },
-    }, { headers: { "Cache-Control": "no-store" } });
+    }, { headers: { "Cache-Control": PUBLIC_CACHE_CONTROL } });
   } catch (error) {
     console.error("[api/vendors/milk] Failed to load database vendors:", error);
     return NextResponse.json(
