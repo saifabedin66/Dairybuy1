@@ -56,7 +56,7 @@ describe('database-authoritative cart pricing', () => {
     expect(result.totalPaise).toBe(15600);
   });
 
-  it('calculates 1.5 L linearly from the 1 L base rate with one 1 L component', async () => {
+  it('calculates 1.5 L linearly from the final 1 L base rate', async () => {
     const result = await validateAndCalculateDatabaseCart(mockSupabase(milkRows()), [{
       key:'line-1', productVariantId:'milk-cow-1l', vendorId:'healthy-haryana',
       milkType:'cow', litres:1.5, quantity:1,
@@ -78,7 +78,7 @@ describe('database-authoritative cart pricing', () => {
     expect(result.totalPaise).toBe(17900);
   });
 
-  it('applies the catalogue delivery component once when quantity is greater than one', async () => {
+  it('uses the catalogue final price for every unit without an extra fee', async () => {
     const result = await validateAndCalculateDatabaseCart(mockSupabase({
       product_variants: [{ id:'ghee-red-cow-200ml', product_id:'ghee-red-cow', variant_name:'Red Cow Ghee 200 ml', brand:'Red Cow', unit_quantity:0.2, purchase_price_paise:17000, sheet_delivery_component_paise:900, final_price_paise:17900, is_orderable:true }],
       products: [{ id:'ghee-red-cow', name:'Red Cow Ghee', product_type:'grocery_dairy', is_active:true }],
