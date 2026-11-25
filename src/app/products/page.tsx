@@ -36,7 +36,7 @@ const VALID_CATEGORIES = new Set<ProductCategory>([
 function normalizeCategory(raw: string | string[] | undefined): ProductCategory {
   const value = Array.isArray(raw) ? raw[0] : raw;
   if (!value || !VALID_CATEGORIES.has(value as ProductCategory)) return "all";
-  return value === "sweets" ? "doi" : (value as ProductCategory);
+  return value as ProductCategory;
 }
 
 type ProductsPageProps = {
