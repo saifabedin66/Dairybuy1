@@ -37,13 +37,13 @@ INSERT INTO public.vendor_prices (
 -- Keep the public catalogue cards aligned with the single-vendor canteen rates.
 -- The ₹6 / ₹5 difference from purchase price is the vendor margin, not a delivery fee.
 UPDATE public.product_variants
-SET purchase_price_paise = 2300,
+SET purchase_price_paise = 2900,
     sheet_delivery_component_paise = 0,
     final_price_paise = 2900
 WHERE id = 'milk-canteen-500ml';
 
 UPDATE public.product_variants
-SET purchase_price_paise = 4500,
+SET purchase_price_paise = 5000,
     sheet_delivery_component_paise = 0,
     final_price_paise = 5000
 WHERE id = 'milk-canteen-1l';
