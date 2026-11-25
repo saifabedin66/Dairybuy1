@@ -13,7 +13,7 @@ export function SubscriptionBanner() {
         >
           <Image
             src="/images/banners/Subscription_banner.webp"
-            alt="Subscribe today for freshness every day. Get 60 rupees off on the 30-day plan."
+            alt="Subscribe for fresh milk delivered on your schedule."
             width={1536}
             height={1024}
             sizes="(min-width: 1200px) 1152px, 100vw"
