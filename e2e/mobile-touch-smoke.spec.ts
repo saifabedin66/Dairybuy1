@@ -161,7 +161,7 @@ test.describe("mobile navigation and shopping interactions", () => {
     expect(catalogueBox).not.toBeNull();
     expect(catalogueBox!.height).toBeGreaterThanOrEqual(44);
     await catalogueLink.tap();
-    await expect(page).toHaveURL(/\\/products$/);
+    await expect(page).toHaveURL(/\/products$/);
 
     await page.goto("/");
     const milkLink = page.getByRole("link", { name: "Compare milk options" });
@@ -169,7 +169,7 @@ test.describe("mobile navigation and shopping interactions", () => {
     expect(milkBox).not.toBeNull();
     expect(milkBox!.height).toBeGreaterThanOrEqual(44);
     await milkLink.tap();
-    await expect(page).toHaveURL(/\\/milk$/);
+    await expect(page).toHaveURL(/\/milk$/);
 
     await page.goto("/");
     const vendorLink = page.getByRole("link", { name: "Compare all vendors & rate chart" });
@@ -177,7 +177,7 @@ test.describe("mobile navigation and shopping interactions", () => {
     expect(vendorBox).not.toBeNull();
     expect(vendorBox!.height).toBeGreaterThanOrEqual(44);
     await vendorLink.tap();
-    await expect(page).toHaveURL(/\\/milk$/);
+    await expect(page).toHaveURL(/\/milk$/);
   });
 
 });
