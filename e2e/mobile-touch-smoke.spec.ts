@@ -106,4 +106,50 @@ test.describe("mobile navigation and shopping interactions", () => {
     await decrease.tap();
     await expect(packsRow).toContainText("1");
   });
+  test("bag quantity and remove controls meet the 44px mobile target", async ({ page }) => {
+    await page.goto("/");
+    const featuredProducts = page.getByRole("region", { name: "Featured products" });
+    const addToBag = featuredProducts.getByRole("button", { name: "Add to Bag", exact: true }).first();
+    await expect(addToBag).toBeEnabled({ timeout: 20000 });
+    await addToBag.tap();
+
+    const bag = page.getByRole("dialog", { name: "Selection Bag" });
+    await expect(bag).toBeVisible();
+    const controls = [
+      bag.getByRole("button", { name: /Remove .* from bag/ }).first(),
+      bag.getByRole("button", { name: /Decrease quantity of/ }).first(),
+      bag.getByRole("button", { name: /Increase quantity of/ }).first(),
+    ];
+    for (const control of controls) {
+      const box = await control.boundingBox();
+      expect(box, "bag control must have a measurable hit area").not.toBeNull();
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+    await controls[2]!.tap();
+    await expect(bag.getByText("2", { exact: true })).toBeVisible();
+  });
+
+  test("milk configurator quantity controls and pincode toggle are touch-sized", async ({ page }) => {
+    await page.goto("/");
+    const locationToggle = page.getByRole("button", { name: "Check pincode" });
+    const toggleBox = await locationToggle.boundingBox();
+    expect(toggleBox).not.toBeNull();
+    expect(toggleBox!.height).toBeGreaterThanOrEqual(44);
+    await locationToggle.tap();
+    await expect(page.getByRole("textbox", { name: "Check delivery pincode" })).toBeVisible();
+
+    const configurator = page.locator("#milk-configurator");
+    const decrease = configurator.getByRole("button", { name: "Decrease milk quantity" });
+    const increase = configurator.getByRole("button", { name: "Increase milk quantity" });
+    for (const control of [decrease, increase]) {
+      const box = await control.boundingBox();
+      expect(box, "milk pack control must have a measurable hit area").not.toBeNull();
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+    await increase.tap();
+    await expect(configurator.getByText("2", { exact: true })).toBeVisible();
+  });
+
 });
