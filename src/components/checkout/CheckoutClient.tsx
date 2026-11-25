@@ -454,7 +454,7 @@ export function CheckoutClient() {
               <div className="flex justify-between gap-4">
                 <dt className="text-[#4D596B]">Delivery fee</dt>
                 <dd className="font-semibold tabular-nums">
-                  {inr(preview.deliveryFeePaise)}
+                  {preview.deliveryFeePaise === 0 ? "FREE" : inr(preview.deliveryFeePaise)}
                 </dd>
               </div>
               <div className="flex justify-between gap-4 border-t border-[#BAE6FD] pt-3 text-base">
