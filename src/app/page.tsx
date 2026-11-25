@@ -13,7 +13,7 @@ import { SubscriptionBanner } from "@/components/home/SubscriptionBanner";
 import { buttonClasses } from "@/components/ui/button";
 import { loadStorefrontHomeData } from "@/lib/services/storefront-server";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 15;
 
 type DiscoveryCategory = {
   id: string;
