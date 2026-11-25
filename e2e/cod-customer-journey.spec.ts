@@ -1,0 +1,437 @@
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+
+const mailpitApi = process.env["MAILPIT_API_URL"] ?? "http://127.0.0.1:54324";
+const appOrigin = new URL(process.env["PLAYWRIGHT_BASE_URL"] ?? "http://127.0.0.1:3000").origin;
+const password = "Dairybuy-COD-E2E-Only-2026!";
+const areaId = "00000000-0000-0000-0000-000000000001";
+const inventoryVariantId = "ghee-red-cow-200ml";
+
+type JsonRecord = Record<string, unknown>;
+
+function record(value: unknown): JsonRecord {
+  expect(value).toBeTruthy();
+  expect(typeof value).toBe("object");
+  return value as JsonRecord;
+}
+
+function newTestEmail() {
+  return `dairybuy-cod-e2e+${randomUUID()}@example.test`;
+}
+
+function formatInr(paise: number) {
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(paise / 100);
+}
+
+async function confirmationLink(request: APIRequestContext, email: string): Promise<string> {
+  let link: string | undefined;
+  await expect.poll(async () => {
+    const listResponse = await request.get(`${mailpitApi}/api/v1/messages?limit=50`);
+    if (!listResponse.ok()) return false;
+    const list = await listResponse.json() as {
+      messages?: Array<{ ID: string; To?: Array<{ Address?: string }> }>;
+    };
+    const message = list.messages?.find((item) =>
+      item.To?.some((recipient) => recipient.Address?.toLowerCase() === email.toLowerCase()),
+    );
+    if (!message) return false;
+    const detailResponse = await request.get(
+      `${mailpitApi}/api/v1/message/${encodeURIComponent(message.ID)}`,
+    );
+    if (!detailResponse.ok()) return false;
+    const detail = await detailResponse.json() as { HTML?: string; Text?: string };
+    const body = `${detail.HTML ?? ""}\n${detail.Text ?? ""}`;
+    const href = body.match(/href=["']([^"']*(?:\/auth\/v1\/verify|\/verify)[^"']*)["']/i)?.[1];
+    if (!href) return false;
+    link = href.replace(/&amp;/g, "&").replace(/&#x3D;/gi, "=");
+    return true;
+  }, { timeout: 20_000, intervals: [250, 500, 1_000] }).toBe(true);
+  if (!link) throw new Error(`No confirmation email arrived for ${email}`);
+  const parsed = new URL(link);
+  expect(parsed.hostname).toBe("127.0.0.1");
+  expect(parsed.protocol).toBe("http:");
+  return link;
+}
+
+async function signupAndConfirm(page: Page, request: APIRequestContext) {
+  const email = newTestEmail();
+  await page.goto("/signup");
+  await page.getByLabel("Full name").fill("Dairybuy COD E2E Customer");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("status")).toContainText("confirmation link");
+  await page.goto(await confirmationLink(request, email));
+  await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === "/account");
+  await expect(page.getByRole("heading", { name: /Hello, Dairybuy COD E2E Customer/i })).toBeVisible();
+  return email;
+}
+
+async function saveAddressThroughCustomerUI(page: Page) {
+  await page.goto("/account");
+  await expect(page.getByRole("heading", { name: "Your delivery addresses" })).toBeVisible();
+  await page.getByLabel("Recipient name").fill("COD E2E Recipient");
+  await page.locator("form").filter({ has: page.getByLabel("Address label") }).getByLabel("Phone").fill("9876543210");
+  await page.locator("form").filter({ has: page.getByLabel("Address label") }).getByRole("textbox", { name: "Pincode", exact: true }).fill("700046");
+  await page.getByLabel("Address line 1").fill("10 COD E2E Test Road");
+  await page.getByLabel("Address line 2").fill("Second Floor");
+  await page.getByLabel("Landmark").fill("Near Topsia crossing");
+  await page.getByRole("button", { name: "Save address" }).click();
+  await expect(page.getByRole("status")).toContainText("Address saved.");
+  await expect(page.getByText("COD E2E Recipient", { exact: false })).toBeVisible();
+}
+
+test.describe("Dairybuy full customer-facing one-time COD journey", () => {
+  test("completes product-to-COD-order, My Orders, cancellation and customer delivery confirmation", async ({ page, request, browser }) => {
+    const supabaseUrl = process.env["NEXT_PUBLIC_SUPABASE_URL"];
+    const serviceRoleKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+    expect(supabaseUrl).toMatch(/^http:\/\/127\.0\.0\.1:/);
+    expect(serviceRoleKey).toBeTruthy();
+
+    const service = createClient(supabaseUrl!, serviceRoleKey!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const { error: stockError, data: stockRows } = await service
+      .from("inventory")
+      .update({ available_stock: 50, reserved_stock: 0, safety_stock: 0 })
+      .eq("product_variant_id", inventoryVariantId)
+      .eq("service_area_id", areaId)
+      .select("id");
+    expect(stockError).toBeNull();
+    expect(stockRows).toHaveLength(1);
+
+    let customerId: string | null = null;
+    let adminUserId: string | null = null;
+    let orderIds: string[] = [];
+    try {
+      await signupAndConfirm(page, request);
+
+      const cartResponse = await page.request.get("/api/cart");
+      expect(cartResponse.status()).toBe(200);
+      const cartPayload = record(await cartResponse.json());
+      const cartData = record(cartPayload["data"]);
+      customerId = cartData["userId"] as string;
+      expect(customerId).toBeTruthy();
+
+      await saveAddressThroughCustomerUI(page);
+
+      // A real product detail page and real quantity selector feed the bag.
+      await page.goto("/products/ghee-red-cow");
+      await expect(page.getByRole("heading", { name: "Red Cow Pure Ghee" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Choose pack size" })).toBeVisible();
+      await expect(page.getByText("Selected price")).toBeVisible();
+      await page.getByRole("button", { name: /Add 1 to Bag/ }).click();
+
+      const bagDialog = page.getByRole("dialog", { name: "Selection Bag" });
+      await expect(bagDialog).toBeVisible();
+      await expect(bagDialog.getByText("Red Cow Pure Ghee", { exact: false })).toBeVisible();
+      const bagLine = bagDialog.locator("li").filter({ hasText: "Red Cow Pure Ghee" });
+      await bagLine.getByRole("button", { name: "Increase quantity of Red Cow Pure Ghee" }).click();
+      await expect(bagLine.getByText("2", { exact: true })).toBeVisible();
+      await bagLine.getByRole("button", { name: "Decrease quantity of Red Cow Pure Ghee" }).click();
+      await expect(bagLine.getByText("1", { exact: true })).toBeVisible();
+      await bagLine.getByRole("button", { name: "Remove Red Cow Pure Ghee from bag" }).click();
+      await expect(bagDialog.getByText("Your bag is empty", { exact: true })).toBeVisible();
+      await bagDialog.getByRole("button", { name: "Close selection bag" }).click();
+
+      // Re-add through the product UI and verify the authenticated cart survives a reload.
+      await page.goto("/products/ghee-red-cow");
+      await page.getByRole("button", { name: /Add 1 to Bag/ }).click();
+      await expect(page.getByRole("dialog", { name: "Selection Bag" })).toBeVisible();
+      await expect.poll(async () => {
+        const response = await page.request.get("/api/cart");
+        if (!response.ok()) return false;
+        const payload = record(await response.json());
+        const data = record(payload["data"]);
+        const items = data["items"] as Array<JsonRecord>;
+        return items.some((item) => item["productVariantId"] === inventoryVariantId && item["quantity"] === 1);
+      }).toBe(true);
+      await page.reload();
+      await page.getByRole("button", { name: /Open bag/ }).click();
+      await expect(page.getByRole("dialog", { name: "Selection Bag" })).toBeVisible();
+
+      await page.getByRole("link", { name: "Continue to Checkout" }).click();
+      await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === "/checkout");
+      await expect(page.getByRole("heading", { name: "Complete your order" })).toBeVisible();
+      await expect(page.getByText("COD E2E Recipient", { exact: false })).toBeVisible();
+      await expect(page.getByText(/Cash on delivery|Pay cash to the delivery agent/i)).toBeVisible();
+
+      await page.getByRole("button", { name: "Review latest total" }).click();
+      await expect(page.getByText("Delivering to")).toBeVisible();
+      await expect(page.getByText("Asia/Kolkata")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Place COD order" })).toBeEnabled();
+
+      // Capture the real checkout intent so the same idempotency key can be replayed.
+      let createOrderPayload: JsonRecord | null = null;
+      page.on("request", (outgoing) => {
+        if (outgoing.method() === "POST" && new URL(outgoing.url()).pathname === "/api/orders") {
+          createOrderPayload = JSON.parse(outgoing.postData() ?? "{}") as JsonRecord;
+        }
+      });
+      // Place the actual order from the browser. No cart or order API seeding.
+      await page.getByRole("button", { name: "Place COD order" }).click();
+      await expect(page).toHaveURL((url) => url.origin === appOrigin && /^\/orders\/[0-9a-f-]+$/i.test(url.pathname), { timeout: 30_000 });
+      const orderId = new URL(page.url()).pathname.split("/").pop()!;
+      orderIds = [orderId];
+
+      await expect(page.getByRole("heading", { name: "Thanks, your order is placed!" })).toBeVisible();
+      await expect(page.getByText("Cash on delivery · pending", { exact: true })).toBeVisible();
+      await expect(page.getByText("COD E2E Recipient", { exact: false })).toBeVisible();
+      await expect(page.getByText("Address captured and preserved when this order was placed.", { exact: true })).toBeVisible();
+      const clearedCartResponse = await page.request.get("/api/cart");
+      expect(clearedCartResponse.status()).toBe(200);
+      const clearedCart = record(record(await clearedCartResponse.json())["data"]);
+      expect(clearedCart["items"]).toEqual([]);
+      if (!createOrderPayload) throw new Error("The browser did not submit a COD order payload.");
+      const replayResponse = await page.request.post("/api/orders", { data: createOrderPayload });
+      expect(replayResponse.status()).toBe(200);
+      expect(record(await replayResponse.json())).toMatchObject({
+        success: true,
+        data: { orderId, replayed: true, paymentMethod: "cod", paymentStatus: "pending" },
+      });
+
+      // A separately registered customer cannot read or mutate another customer's order.
+      const foreignCustomerPage = await browser.newPage({ baseURL: appOrigin });
+      try {
+        await signupAndConfirm(foreignCustomerPage, request);
+        const foreignDetail = await foreignCustomerPage.request.get(`/orders/${orderId}`);
+        expect(foreignDetail.status()).toBe(404);
+        const foreignCancel = await foreignCustomerPage.request.post(`/api/orders/${orderId}/cancel`);
+        expect(foreignCancel.status()).toBe(404);
+        const foreignDelivery = await foreignCustomerPage.request.post(`/api/orders/${orderId}/confirm-delivery`);
+        expect(foreignDelivery.status()).toBe(404);
+        const { data: protectedOrder, error: protectedOrderError } = await service
+          .from("orders").select("customer_id,status").eq("id", orderId).single();
+        expect(protectedOrderError).toBeNull();
+        expect(protectedOrder).toEqual({ customer_id: customerId, status: "pending_confirmation" });
+      } finally {
+        await foreignCustomerPage.close();
+      }
+
+      // My Orders must show the order created by the preceding UI flow.
+      await page.getByRole("link", { name: "My Orders", exact: true }).click();
+      await expect(page).toHaveURL(/\/account\/orders$/);
+      await expect(page.getByText(/DBY-/)).toBeVisible();
+      await expect(page.getByText("Red Cow Pure Ghee", { exact: false })).toBeVisible();
+      await expect(page.getByText("pending confirmation", { exact: true })).toBeVisible();
+
+      await page.getByRole("link", { name: "View order details" }).click();
+      await expect(page).toHaveURL(new RegExp(`/orders/${orderId}$`));
+      await expect(page.getByRole("heading", { name: "Items ordered" })).toBeVisible();
+
+      // The delivery date defaults to tomorrow, so cancellation remains inside
+      // the configured inclusive Kolkata deadline in the isolated test run.
+      page.once("dialog", (dialog) => dialog.accept());
+      await page.getByRole("button", { name: "Cancel order" }).click();
+      await expect(page.getByText("Order cancelled successfully.", { exact: true })).toBeVisible();
+      await expect(page.getByText("Order status", { exact: true }).locator("..").getByText("cancelled", { exact: true })).toBeVisible();
+      await expect(page.getByText("Cash on delivery · no payment due", { exact: true })).toBeVisible();
+      await expect(page.getByText("This order was cancelled. No payment is due.", { exact: true })).toBeVisible();
+
+      // Verify persisted records with a local-only service role client.
+      const { data: order, error: orderError } = await service
+        .from("orders")
+        .select("id,customer_id,status,payment_method,payment_status,delivery_address_snapshot,delivery_address_snapshot_source,subtotal_paise,delivery_fee_paise,total_paise")
+        .eq("id", orderId)
+        .single();
+      expect(orderError).toBeNull();
+      expect(order).toMatchObject({
+        id: orderId,
+        customer_id: customerId,
+        status: "cancelled",
+        payment_method: "cod",
+        payment_status: "pending",
+        delivery_address_snapshot_source: "checkout",
+      });
+      expect((order?.delivery_address_snapshot as JsonRecord)["recipient_name"]).toBe("COD E2E Recipient");
+      expect(order?.total_paise).toBe(order?.subtotal_paise + order?.delivery_fee_paise);
+      await expect(page.getByRole("definition").filter({ hasText: formatInr(order!.total_paise) })).toBeVisible();
+
+      const { data: orderItems, error: itemsError } = await service
+        .from("order_items")
+        .select("product_variant_id,quantity,unit_price_paise,delivery_fee_paise,total_price_paise")
+        .eq("order_id", orderId);
+      expect(itemsError).toBeNull();
+      expect(orderItems).toHaveLength(1);
+      expect(orderItems?.[0]).toMatchObject({ product_variant_id: inventoryVariantId, quantity: 1 });
+
+      const { data: paymentRows, error: paymentError } = await service
+        .from("payments")
+        .select("method,status,amount_paise")
+        .eq("order_id", orderId);
+      expect(paymentError).toBeNull();
+      expect(paymentRows).toHaveLength(1);
+      expect(paymentRows?.[0]).toMatchObject({ method: "cod", status: "pending" });
+
+      const { data: history, error: historyError } = await service
+        .from("order_status_history")
+        .select("to_status")
+        .eq("order_id", orderId)
+        .order("created_at");
+      expect(historyError).toBeNull();
+      expect(history?.map((row) => row.to_status)).toEqual(["pending_confirmation", "cancelled"]);
+
+      const { data: inventory, error: inventoryError } = await service
+        .from("inventory")
+        .select("reserved_stock")
+        .eq("product_variant_id", inventoryVariantId)
+        .eq("service_area_id", areaId)
+        .single();
+      expect(inventoryError).toBeNull();
+      expect(inventory?.reserved_stock).toBe(0);
+
+      // Exercise the real milk selector from the 500 ml minimum to the 10 L
+      // maximum, including vendor pricing and the separate canteen arrangement.
+      // Delay the account-cart GET to reproduce route-hydration races deterministically.
+      let delayedAccountCartRead = false;
+      await page.route("**/api/cart", async (route) => {
+        if (route.request().method() === "GET" && !delayedAccountCartRead) {
+          delayedAccountCartRead = true;
+          await page.waitForTimeout(3_000);
+        }
+        await route.continue();
+      });
+      await page.goto("/milk");
+      await expect(page.getByRole("heading", { name: "Choose Your Milk Vendor" })).toBeVisible();
+      const healthyHaryana = page.locator('section[aria-labelledby="vendor-healthy-haryana"]');
+      await expect(healthyHaryana.getByRole("heading", { name: "Healthy Haryana Milk Centre" })).toBeVisible();
+      const cowVolume = healthyHaryana.getByLabel("Select milk volume for Healthy Haryana Milk Centre Cow Milk");
+      await cowVolume.selectOption("0.5");
+      await expect(healthyHaryana.getByText("Selected: 500 ml · Final price: ₹50", { exact: true })).toBeVisible();
+      await healthyHaryana.getByRole("button", { name: /Add 500 ml to Bag/ }).click();
+
+      const milkSummary = page.getByRole("complementary", { name: "Selected milk summary" });
+      await expect(milkSummary.getByText("500 ml total", { exact: true })).toBeVisible();
+      await milkSummary.getByRole("button", { name: "Remove Cow Milk (500 ml)" }).click();
+      await expect(milkSummary).toContainText("No milk added yet");
+
+      await cowVolume.selectOption("10");
+      await expect(healthyHaryana.getByText("Selected: 10 L · Final price: ₹787", { exact: true })).toBeVisible();
+      await healthyHaryana.getByRole("button", { name: /Add 10 L to Bag/ }).click();
+      await expect(milkSummary.getByText("10 L total", { exact: true })).toBeVisible();
+
+      const canteenSection = page.locator('section[aria-labelledby="canteen-milk-title"]');
+      await expect(canteenSection.getByRole("heading", { name: "Canteen Milk Centre" })).toBeVisible();
+      await canteenSection.getByLabel("Select canteen milk volume").selectOption("10");
+      await expect(canteenSection.getByText("Selected: 10 L · Final price: ₹528", { exact: true })).toBeVisible();
+      await canteenSection.getByRole("button", { name: /Add 10 L to Bag/ }).click();
+      await expect(milkSummary.getByText("20 L total", { exact: true })).toBeVisible();
+      // The bag shows product value × quantity plus exactly one delivery fee per milk line.
+      await expect(milkSummary.getByText("₹787", { exact: true })).toBeVisible();
+      await expect(milkSummary.getByText("₹528", { exact: true })).toBeVisible();
+
+      await expect.poll(async () => {
+        const response = await page.request.get("/api/cart");
+        if (!response.ok()) return false;
+        const payload = record(await response.json());
+        const data = record(payload["data"]);
+        const items = data["items"] as Array<JsonRecord>;
+        const cow = items.find((item) => item["productVariantId"] === "milk-cow-1l");
+        const canteen = items.find((item) => item["productVariantId"] === "milk-canteen-1l");
+        return cow?.["litres"] === 10 && cow["unitPriceInr"] === 780 &&
+          cow["deliveryFeeInr"] === 7 &&
+          canteen?.["litres"] === 10 && canteen["unitPriceInr"] === 520 &&
+          canteen["deliveryFeeInr"] === 8;
+      }).toBe(true);
+      await milkSummary.getByRole("button", { name: "Remove Cow Milk (10 L)" }).click();
+      await milkSummary.getByRole("button", { name: "Remove Canteen Milk (10 L)" }).click();
+      await expect(milkSummary).toContainText("No milk added yet");
+      await expect.poll(async () => {
+        const response = await page.request.get("/api/cart");
+        if (!response.ok()) return false;
+        const payload = record(await response.json());
+        const data = record(payload["data"]);
+        return Array.isArray(data["items"]) && data["items"].length === 0;
+      }).toBe(true);
+      await page.unroute("**/api/cart");
+
+      // After the milk selection, place the second COD order with a fixed-price SKU
+      // and advance it through the real owner/admin fulfillment actions.
+      await page.goto("/products/ghee-red-cow");
+      await expect(page.getByRole("heading", { name: "Red Cow Pure Ghee" })).toBeVisible();
+      await page.getByRole("button", { name: /Add 1 to Bag/ }).click();
+      // Navigate immediately to exercise the debounced authenticated-cart race.
+      await page.getByRole("link", { name: "Continue to Checkout" }).click();
+      await expect.poll(async () => {
+        const response = await page.request.get("/api/cart");
+        if (!response.ok()) return false;
+        const payload = record(await response.json());
+        const data = record(payload["data"]);
+        const items = data["items"] as Array<JsonRecord>;
+        return items.some((item) =>
+          item["productVariantId"] === inventoryVariantId && item["quantity"] === 1,
+        );
+      }, { timeout: 15_000 }).toBe(true);
+      await page.getByRole("button", { name: "Review latest total" }).click();
+      await expect(page.getByRole("button", { name: "Place COD order" })).toBeEnabled();
+      await page.getByRole("button", { name: "Place COD order" }).click();
+      await expect(page).toHaveURL((url) => url.origin === appOrigin && /^\/orders\/[0-9a-f-]+$/i.test(url.pathname), { timeout: 30_000 });
+      const deliveryOrderId = new URL(page.url()).pathname.split("/").pop()!;
+      orderIds.push(deliveryOrderId);
+      await expect(page.getByRole("heading", { name: "Thanks, your order is placed!" })).toBeVisible();
+
+      const adminEmail = newTestEmail();
+      const { data: adminResult, error: adminCreateError } = await service.auth.admin.createUser({
+        email: adminEmail,
+        password: "Dairybuy-Admin-E2E-Only-2026!",
+        email_confirm: true,
+        user_metadata: { full_name: "Dairybuy E2E Admin" },
+      });
+      expect(adminCreateError).toBeNull();
+      adminUserId = adminResult.user?.id ?? null;
+      expect(adminUserId).toBeTruthy();
+      const { data: roleRows, error: roleError } = await service
+        .from("user_roles")
+        .update({ role: "admin" })
+        .eq("user_id", adminUserId!)
+        .select("role");
+      expect(roleError).toBeNull();
+      expect(roleRows?.some((row) => row.role === "admin")).toBe(true);
+
+      const adminPage = await browser.newPage({ baseURL: appOrigin });
+      try {
+        await adminPage.goto("/login");
+        await adminPage.getByLabel("Email").fill(adminEmail);
+        await adminPage.getByLabel("Password").fill("Dairybuy-Admin-E2E-Only-2026!");
+        await adminPage.getByRole("button", { name: "Login" }).click();
+        await expect(adminPage).toHaveURL(/\/account$/);
+        await adminPage.goto(`/admin/orders/${deliveryOrderId}`);
+        await expect(adminPage.getByRole("heading", { name: /DBY-/ })).toBeVisible();
+        await adminPage.getByRole("button", { name: "Move to confirmed" }).click();
+        await expect(adminPage.getByRole("button", { name: "Move to processing" })).toBeVisible();
+        await adminPage.getByRole("button", { name: "Move to processing" }).click();
+        await expect(adminPage.getByRole("button", { name: "Move to out for delivery" })).toBeVisible();
+        adminPage.once("dialog", (dialog) => dialog.accept());
+        await adminPage.getByRole("button", { name: "Move to out for delivery" }).click();
+        await expect(adminPage.getByText("out for delivery", { exact: true })).toBeVisible();
+      } finally {
+        await adminPage.close();
+      }
+
+      await page.goto(`/orders/${deliveryOrderId}`);
+      await expect(page.getByRole("button", { name: "I have received my order" })).toBeVisible();
+      page.once("dialog", (dialog) => dialog.accept());
+      await page.getByRole("button", { name: "I have received my order" }).click();
+      await expect(page.getByRole("heading", { name: "Order delivered" })).toBeVisible();
+      const { data: deliveredOrder, error: deliveredError } = await service
+        .from("orders")
+        .select("status,payment_method,payment_status")
+        .eq("id", deliveryOrderId)
+        .single();
+      expect(deliveredError).toBeNull();
+      expect(deliveredOrder).toEqual({ status: "delivered", payment_method: "cod", payment_status: "pending" });
+      expect(orderIds).toHaveLength(2);
+    } finally {
+      // The local Supabase stack is disposable and is stopped with --no-backup
+      // after the workflow asserts the two persisted COD lifecycle records.
+      if (adminUserId) await service.auth.admin.deleteUser(adminUserId);
+      await service.from("inventory")
+        .update({ available_stock: 0, reserved_stock: 0, safety_stock: 0 })
+        .eq("product_variant_id", inventoryVariantId)
+        .eq("service_area_id", areaId);
+
+    }
+  });
+});

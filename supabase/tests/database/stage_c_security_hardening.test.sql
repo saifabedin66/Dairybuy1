@@ -1,0 +1,198 @@
+-- Stage C: security and FK-index regression coverage.
+BEGIN;
+SELECT extensions.plan(14);
+
+SELECT extensions.is(
+  (SELECT count(*)::integer
+   FROM (VALUES
+     ('private.has_staff_permission(public.staff_permission_enum)'),
+     ('private.is_admin_or_owner()'),
+     ('private.is_owner()'),
+     ('private.is_staff()')
+   ) AS expected(signature)
+   WHERE NOT has_function_privilege('anon', expected.signature, 'EXECUTE')),
+  4,
+  'anonymous callers cannot execute private authorization helpers'
+);
+
+SELECT extensions.is(
+  (SELECT count(*)::integer
+   FROM (VALUES
+     ('private.has_staff_permission(public.staff_permission_enum)'),
+     ('private.is_admin_or_owner()'),
+     ('private.is_owner()'),
+     ('private.is_staff()')
+   ) AS expected(signature)
+   WHERE has_function_privilege('authenticated', expected.signature, 'EXECUTE')),
+  4,
+  'authenticated RLS evaluation retains access to private authorization helpers'
+);
+
+SELECT extensions.is(
+  (SELECT count(*)::integer
+   FROM pg_policies
+   WHERE schemaname='public'
+     AND tablename IN ('subscription_item_vendor_changes','subscription_lifecycle_events')
+     AND qual ILIKE '%SELECT auth.uid()%'
+     AND qual ILIKE '%SELECT private.is_admin_or_owner()%'
+     AND qual ILIKE '%SELECT private.is_staff()%'),
+  2,
+  'subscription history policies evaluate auth and staff helpers through initplans'
+);
+
+SELECT extensions.is(
+  (SELECT count(*)::integer
+   FROM pg_class c
+   JOIN pg_namespace n ON n.oid=c.relnamespace
+   WHERE n.nspname='public'
+     AND c.relkind='i'
+     AND c.relname IN (
+       'idx_cod_collection_adjustments_created_by',
+       'idx_cod_collections_rejected_by_manager_id',
+       'idx_delivery_assignment_orders_assigned_by',
+       'idx_delivery_cash_handover_adjustments_created_by',
+       'idx_delivery_cash_handovers_delivery_slot_id',
+       'idx_delivery_cash_handovers_reviewed_by',
+       'idx_delivery_cash_handovers_submitted_by',
+       'idx_inventory_receipt_items_product_variant_id',
+       'idx_orders_subscription_id',
+       'idx_subscription_item_vendor_changes_created_by',
+       'idx_subscription_item_vendor_changes_new_vendor_id',
+       'idx_subscription_item_vendor_changes_old_vendor_id',
+       'idx_subscription_item_vendor_changes_subscription_id',
+       'idx_subscription_lifecycle_events_actor_id',
+       'idx_subscription_skip_records_created_by'
+     )),
+  15,
+  'all advisor-reported foreign key indexes exist'
+);
+
+SELECT extensions.is(
+  (SELECT count(*)::integer
+   FROM pg_class c
+   JOIN pg_namespace n ON n.oid=c.relnamespace
+   WHERE n.nspname='public'
+     AND c.relname IN (
+       'cod_collection_adjustments',
+       'delivery_assignment_orders',
+       'delivery_cash_handover_adjustments',
+       'delivery_cash_handover_items',
+       'delivery_cash_handovers',
+       'payment_webhook_events'
+     )
+     AND c.relrowsecurity
+     AND NOT EXISTS (
+       SELECT 1 FROM pg_policies p
+       WHERE p.schemaname='public' AND p.tablename=c.relname
+     )),
+  6,
+  'sensitive backend-only tables retain deny-by-default RLS with no direct policies'
+);
+
+SELECT extensions.is(
+  (SELECT count(*)::integer
+   FROM pg_class c
+   JOIN pg_namespace n ON n.oid=c.relnamespace
+   WHERE n.nspname='public'
+     AND c.relname IN (
+       'cod_collection_adjustments',
+       'delivery_assignment_orders',
+       'delivery_cash_handover_adjustments',
+       'delivery_cash_handover_items',
+       'delivery_cash_handovers',
+       'payment_webhook_events'
+     )
+     AND NOT (
+       has_table_privilege('anon',c.oid,'SELECT')
+       OR has_table_privilege('anon',c.oid,'INSERT')
+       OR has_table_privilege('anon',c.oid,'UPDATE')
+       OR has_table_privilege('anon',c.oid,'DELETE')
+       OR has_table_privilege('authenticated',c.oid,'SELECT')
+       OR has_table_privilege('authenticated',c.oid,'INSERT')
+       OR has_table_privilege('authenticated',c.oid,'UPDATE')
+       OR has_table_privilege('authenticated',c.oid,'DELETE')
+     )),
+  6,
+  'sensitive backend-only tables grant no direct anon or authenticated table access'
+);
+
+SELECT extensions.is(
+  (SELECT count(*)::integer
+   FROM pg_proc p
+   JOIN pg_namespace n ON n.oid=p.pronamespace
+   WHERE n.nspname='public'
+     AND p.prosecdef
+     AND has_function_privilege('authenticated',p.oid,'EXECUTE')),
+  3,
+  'only three intentionally privileged public SECURITY DEFINER entry points remain callable by authenticated users'
+);
+
+SELECT extensions.is(
+  (SELECT count(*)::integer
+   FROM pg_proc p
+   JOIN pg_namespace n ON n.oid=p.pronamespace
+   WHERE n.nspname='private'
+     AND p.prosecdef
+     AND has_function_privilege('authenticated',p.oid,'EXECUTE')
+     AND p.prosrc ILIKE '%auth.uid()%'
+     AND (p.prosrc ILIKE '%raise exception%' OR p.prosrc ILIKE '%42501%')),
+  25,
+  '25 private business implementations are callable through authenticated guarded wrappers; COD creation, cancellation and fulfillment transactions remain private-only'
+);
+
+SELECT extensions.ok(
+  NOT has_schema_privilege('anon','private','USAGE')
+  AND has_schema_privilege('authenticated','private','USAGE'),
+  'private schema is not accessible to anon but remains available to authenticated guarded wrappers'
+);
+
+SELECT extensions.ok(
+  NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.audit_inventory_reservations()'::regprocedure)
+  AND has_function_privilege('authenticated','public.audit_inventory_reservations()','EXECUTE')
+  AND NOT has_function_privilege('anon','public.audit_inventory_reservations()','EXECUTE')
+  AND has_table_privilege('authenticated','public.inventory','SELECT')
+  AND has_table_privilege('authenticated','public.inventory_movements','SELECT')
+  AND has_table_privilege('authenticated','public.orders','SELECT'),
+  'inventory reservation audit is SECURITY INVOKER and its source tables remain protected by admin RLS'
+);
+
+SELECT extensions.ok(
+  has_function_privilege('authenticated','public.create_cod_order(uuid,uuid,date,uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.create_cod_order(uuid,uuid,date,uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.create_cod_order(uuid,uuid,date,uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('anon','private.create_cod_order(uuid,uuid,date,uuid,text)','EXECUTE')
+  AND (SELECT prosecdef FROM pg_proc WHERE oid='public.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure),
+  'COD order RPC retains authenticated-only SECURITY DEFINER boundary with private implementation inaccessible'
+);
+
+SELECT extensions.ok(
+  NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.set_customer_default_address(uuid)'::regprocedure)
+  AND has_function_privilege('authenticated','public.set_customer_default_address(uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.set_customer_default_address(uuid)','EXECUTE')
+  AND has_table_privilege('authenticated','public.customer_addresses','SELECT')
+  AND has_table_privilege('authenticated','public.customer_addresses','UPDATE')
+  AND has_table_privilege('authenticated','public.profiles','SELECT')
+  AND has_table_privilege('authenticated','public.profiles','UPDATE'),
+  'default-address RPC is SECURITY INVOKER and relies on customer ownership RLS'
+);
+
+SELECT extensions.ok(
+  has_function_privilege('authenticated','public.cancel_customer_cod_order(uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.cancel_customer_cod_order(uuid)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.cancel_customer_cod_order(uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','private.cancel_customer_cod_order(uuid)','EXECUTE')
+  AND (SELECT prosecdef FROM pg_proc WHERE oid='public.cancel_customer_cod_order(uuid)'::regprocedure),
+  'customer cancellation RPC retains authenticated-only SECURITY DEFINER boundary with private implementation inaccessible'
+);
+
+SELECT extensions.ok(
+  has_function_privilege('authenticated','public.transition_one_time_cod_order(uuid,public.order_status_enum,text)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.transition_one_time_cod_order(uuid,public.order_status_enum,text)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.transition_one_time_cod_order(uuid,public.order_status_enum,text)','EXECUTE')
+  AND NOT has_function_privilege('anon','private.transition_one_time_cod_order(uuid,public.order_status_enum,text)','EXECUTE')
+  AND (SELECT prosecdef FROM pg_proc WHERE oid='public.transition_one_time_cod_order(uuid,public.order_status_enum,text)'::regprocedure),
+  'owner/admin COD fulfillment RPC retains authenticated-only SECURITY DEFINER boundary with private implementation inaccessible'
+);
+
+SELECT * FROM extensions.finish();
+ROLLBACK;

@@ -1,0 +1,283 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { Container } from "@/components/brand/Container";
+import { isAdminOrOwner } from "@/lib/services/auth-service";
+import { isValidSubscriptionDeliveryId } from "@/lib/services/admin-subscription-deliveries";
+import {
+  createSupabaseServerClient,
+  isServerSupabaseConfigured,
+} from "@/lib/supabase/server";
+import { DeliveryActions } from "./DeliveryActions";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+function label(value: string) {
+  return value.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(value + "T00:00:00+05:30"));
+}
+
+function formatTimestamp(value: string) {
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(value));
+}
+
+function formatInr(paise: number) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+  }).format(paise / 100);
+}
+
+export default async function AdminSubscriptionDeliveryDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  if (!isValidSubscriptionDeliveryId(id)) notFound();
+
+  if (!isServerSupabaseConfigured()) {
+    redirect("/login?next=" + encodeURIComponent("/admin/subscription-deliveries/" + id));
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    redirect("/login?next=" + encodeURIComponent("/admin/subscription-deliveries/" + id));
+  }
+
+  const { data: roles, error: roleError } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id);
+
+  if (roleError || !(roles ?? []).some((entry) => isAdminOrOwner(entry.role))) {
+    redirect("/account");
+  }
+
+  const { data: delivery, error: deliveryError } = await supabase
+    .from("subscription_deliveries")
+    .select(
+      "id,delivery_date,status,assigned_staff_id,delivery_notes,delivery_slot_id,subscription_id,delivered_at,created_at",
+    )
+    .eq("id", id)
+    .maybeSingle();
+
+  if (deliveryError || !delivery) notFound();
+
+  const { data: subscription, error: subscriptionError } = await supabase
+    .from("subscriptions")
+    .select(
+      "id,subscription_number,status,plan_type,start_date,end_date,next_delivery_date,customer_id,customer_address_id,service_area_id,delivery_slot_id",
+    )
+    .eq("id", delivery.subscription_id)
+    .maybeSingle();
+
+  if (subscriptionError || !subscription) notFound();
+
+  const [itemsResult, addressResult, slotResult, areaResult] = await Promise.all([
+    supabase
+      .from("subscription_items")
+      .select("product_variant_id,quantity,quantity_litres,milk_type,vendor_id,price_per_delivery_paise")
+      .eq("subscription_id", subscription.id),
+    supabase
+      .from("customer_addresses")
+      .select("recipient_name,phone,address_line1,address_line2,landmark,city,state,pincode")
+      .eq("id", subscription.customer_address_id)
+      .eq("customer_id", subscription.customer_id)
+      .maybeSingle(),
+    supabase
+      .from("delivery_slots")
+      .select("label,start_time,end_time")
+      .eq("id", delivery.delivery_slot_id)
+      .maybeSingle(),
+    supabase
+      .from("service_areas")
+      .select("name")
+      .eq("id", subscription.service_area_id)
+      .maybeSingle(),
+  ]);
+
+  if (itemsResult.error || addressResult.error || slotResult.error || areaResult.error) {
+    throw new Error("Unable to load subscription delivery detail records.");
+  }
+
+  const items = itemsResult.data ?? [];
+  const variantIds = [...new Set(items.map((item) => item.product_variant_id))];
+  const vendorIds = [...new Set(items.map((item) => item.vendor_id).filter((value): value is string => Boolean(value)))];
+
+  const [variantsResult, vendorsResult] = await Promise.all([
+    variantIds.length
+      ? supabase.from("product_variants").select("id,variant_name,brand,pack_size").in("id", variantIds)
+      : Promise.resolve({ data: [], error: null }),
+    vendorIds.length
+      ? supabase.from("vendors").select("id,name").in("id", vendorIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  if (variantsResult.error || vendorsResult.error) {
+    throw new Error("Unable to load subscription product information.");
+  }
+
+  const variantById = new Map((variantsResult.data ?? []).map((row) => [row.id, row]));
+  const vendorById = new Map((vendorsResult.data ?? []).map((row) => [row.id, row]));
+  const address = addressResult.data;
+  const slot = slotResult.data;
+  const area = areaResult.data;
+
+  return (
+    <main className="db-page py-(--section-y)">
+      <Container className="max-w-4xl">
+        <Link
+          href="/admin/subscription-deliveries"
+          className="text-sm font-semibold text-[#0284C7] underline"
+        >
+          ← Back to subscription deliveries
+        </Link>
+
+        <div className="mt-5 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold tracking-wider text-[#0284C7] uppercase">
+              Dairybuy operations
+            </p>
+            <h1 className="mt-2 text-3xl font-bold text-[#141923]">
+              {subscription.subscription_number}
+            </h1>
+            <p className="mt-2 text-sm text-[#4D596B]">
+              Delivery {formatDate(delivery.delivery_date)} · Created {formatTimestamp(delivery.created_at)}
+            </p>
+          </div>
+          <span className="rounded-lg bg-[#F0F9FF] px-4 py-2 text-sm font-semibold text-[#0369A1]">
+            {label(delivery.status)}
+          </span>
+        </div>
+
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+            <h2 className="font-bold text-[#141923]">Customer and delivery address</h2>
+            {address ? (
+              <>
+                <p className="mt-3 font-semibold text-[#141923]">
+                  {address.recipient_name} · {address.phone}
+                </p>
+                <p className="mt-1 text-sm text-[#141923]">
+                  {address.address_line1}
+                  {address.address_line2 ? ", " + address.address_line2 : ""}
+                  {address.landmark ? ", " + address.landmark : ""}
+                </p>
+                <p className="text-sm text-[#4D596B]">
+                  {address.city}, {address.state} · {address.pincode}
+                </p>
+              </>
+            ) : (
+              <p className="mt-3 text-sm text-[#4D596B]">
+                The linked saved address is unavailable.
+              </p>
+            )}
+            <p className="mt-3 text-xs text-[#64748B]">
+              Customer ID: {subscription.customer_id}
+            </p>
+            <p className="mt-3 text-xs text-[#64748B]">
+              Address is read from the subscription&apos;s linked saved-address record.
+            </p>
+          </section>
+
+          <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+            <h2 className="font-bold text-[#141923]">Subscription and delivery</h2>
+            <dl className="mt-3 space-y-3 text-sm">
+              <div>
+                <dt className="text-[#64748B]">Subscription status</dt>
+                <dd className="font-semibold text-[#141923]">{label(subscription.status)}</dd>
+              </div>
+              <div>
+                <dt className="text-[#64748B]">Plan</dt>
+                <dd className="font-semibold text-[#141923]">{label(subscription.plan_type)}</dd>
+              </div>
+              <div>
+                <dt className="text-[#64748B]">Delivery window</dt>
+                <dd className="font-semibold text-[#141923]">
+                  {slot ? slot.label + " · " + slot.start_time.slice(0, 5) + "–" + slot.end_time.slice(0, 5) : "Unavailable"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#64748B]">Service area</dt>
+                <dd className="font-semibold text-[#141923]">{area?.name ?? "Unavailable"}</dd>
+              </div>
+              <div>
+                <dt className="text-[#64748B]">Assigned staff</dt>
+                <dd className="font-semibold text-[#141923]">
+                  {delivery.assigned_staff_id ?? "Not yet assigned"}
+                </dd>
+              </div>
+              {delivery.delivered_at ? (
+                <div>
+                  <dt className="text-[#64748B]">Delivered at</dt>
+                  <dd className="font-semibold text-[#141923]">{formatTimestamp(delivery.delivered_at)}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </section>
+        </div>
+
+        <section className="mt-4 rounded-2xl border border-[#E2E8F0] bg-white p-5">
+          <h2 className="font-bold text-[#141923]">Scheduled products</h2>
+          {items.length ? (
+            <ul className="mt-3 divide-y divide-[#E2E8F0]">
+              {items.map((item) => {
+                const variant = variantById.get(item.product_variant_id);
+                const vendor = item.vendor_id ? vendorById.get(item.vendor_id) : undefined;
+                return (
+                  <li key={item.product_variant_id} className="flex flex-wrap justify-between gap-3 py-3 text-sm">
+                    <div>
+                      <p className="font-semibold text-[#141923]">
+                        {(variant?.brand ? variant.brand + " " : "") + (variant?.variant_name ?? "Dairy product")}
+                      </p>
+                      <p className="text-xs text-[#64748B]">
+                        {variant?.pack_size ?? (item.quantity_litres ? item.quantity_litres + " L" : "Pack")}
+                        {item.milk_type ? " · " + label(item.milk_type) + " milk" : ""}
+                        {vendor?.name ? " · " + vendor.name : ""}
+                        {" · Qty " + item.quantity}
+                      </p>
+                      <p className="mt-1 text-xs text-[#64748B]">
+                        {formatInr(item.price_per_delivery_paise)} per delivery
+                      </p>
+                    </div>
+                    <p className="font-semibold text-[#141923]">
+                      {formatInr(item.price_per_delivery_paise * item.quantity)}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-[#4D596B]">No subscription items are available.</p>
+          )}
+        </section>
+
+        {delivery.delivery_notes ? (
+          <section className="mt-4 rounded-2xl border border-[#E2E8F0] bg-white p-5">
+            <h2 className="font-bold text-[#141923]">Delivery notes</h2>
+            <p className="mt-2 whitespace-pre-wrap text-sm text-[#4D596B]">{delivery.delivery_notes}</p>
+          </section>
+        ) : null}
+
+        <DeliveryActions deliveryId={delivery.id} status={delivery.status} />
+      </Container>
+    </main>
+  );
+}

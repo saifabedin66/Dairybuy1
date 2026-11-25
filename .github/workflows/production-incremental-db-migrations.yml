@@ -1,0 +1,99 @@
+name: Production incremental database migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_apply:
+        description: "Type YES to apply the pending Dairybuy-production migration"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dairybuy-production-db-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: ${{ inputs.confirm_production_apply == 'YES' }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: wjnzlacgihdihqnrbflx
+      SUPABASE_POOLER_HOST: aws-1-ap-south-1.pooler.supabase.com
+      EXPECTED_BASE_MIGRATIONS: "59"
+      EXPECTED_TOTAL_MIGRATIONS: "60"
+      NEW_MIGRATION_VERSION: "20261122173000"
+    steps:
+      - name: Checkout exact main migration chain
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.0.0
+
+      - name: Validate target, credentials, and local migration chain
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Missing SUPABASE_ACCESS_TOKEN secret"; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD secret"; exit 1; }
+          test "$SUPABASE_PROJECT_REF" = "wjnzlacgihdihqnrbflx"
+          test "$SUPABASE_POOLER_HOST" = "aws-1-ap-south-1.pooler.supabase.com"
+          count=$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')
+          test "$count" = "$EXPECTED_TOTAL_MIGRATIONS" || { echo "::error::Expected $EXPECTED_TOTAL_MIGRATIONS migration files, found $count"; exit 1; }
+          test -f "supabase/migrations/20261122170000_first_order_250ml_offer_foundation.sql"
+          test -f "supabase/migrations/${NEW_MIGRATION_VERSION}_cod_first_order_offer_and_milk_stock_policy.sql"
+
+      - name: Build IPv4 session-pooler connection URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          encoded_password=$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"], safe=""))')
+          db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${encoded_password}@${SUPABASE_POOLER_HOST}:5432/postgres?sslmode=require"
+          echo "::add-mask::$db_url"
+          echo "SUPABASE_DB_URL=$db_url" >> "$GITHUB_ENV"
+
+      - name: Verify exact expected Production baseline before writes
+        shell: bash
+        run: |
+          set -euo pipefail
+          migration_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations")
+          public_table_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")
+          latest_version=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT max(version) FROM supabase_migrations.schema_migrations")
+          test "$migration_count" = "$EXPECTED_BASE_MIGRATIONS" || { echo "::error::Expected $EXPECTED_BASE_MIGRATIONS existing migrations, found $migration_count"; exit 1; }
+          test "$latest_version" = "20261122170000" || { echo "::error::Expected latest applied migration 20261122170000, found $latest_version"; exit 1; }
+          test "$public_table_count" -gt 0 || { echo "::error::Production public schema unexpectedly empty"; exit 1; }
+          if psql "$SUPABASE_DB_URL" -Atqc "SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '$NEW_MIGRATION_VERSION'" | grep -q 1; then
+            echo "::error::New migration is already recorded; refusing duplicate run"
+            exit 1
+          fi
+          echo "Verified expected Production baseline: $migration_count migrations, latest $latest_version, and $public_table_count public tables"
+
+      - name: Preview pending migration
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --dry-run
+
+      - name: Apply pending migration
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --yes
+
+      - name: Verify applied migration and offer foundation
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase migration list --db-url "$SUPABASE_DB_URL" | tee migration-list.txt
+          grep -q "20261122170000" migration-list.txt
+          grep -q "$NEW_MIGRATION_VERSION" migration-list.txt
+          applied_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations")
+          test "$applied_count" = "$EXPECTED_TOTAL_MIGRATIONS" || { echo "::error::Expected $EXPECTED_TOTAL_MIGRATIONS applied migrations, found $applied_count"; exit 1; }
+          sku_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM public.product_variants WHERE id IN ('milk-cow-250ml-free','milk-buffalo-250ml-free') AND unit_quantity=0.25 AND NOT is_orderable")
+          test "$sku_count" = "2" || { echo "::error::Expected two non-purchasable complimentary milk SKUs, found $sku_count"; exit 1; }
+          echo "Verified migration $NEW_MIGRATION_VERSION and both complimentary SKUs."

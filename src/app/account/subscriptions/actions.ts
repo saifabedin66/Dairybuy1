@@ -1,0 +1,78 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createSupabaseServerClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
+
+export async function customerSubscriptionAction(formData: FormData) {
+  const subscriptionId = String(formData.get("subscription_id") ?? "").trim();
+  const action = String(formData.get("subscription_action") ?? "");
+  const skipDate = String(formData.get("skip_date") ?? "").trim();
+  const idempotencyKey = String(formData.get("idempotency_key") ?? "").trim();
+  const path = "/account/subscriptions/" + encodeURIComponent(subscriptionId);
+
+  if (!isServerSupabaseConfigured()) redirect("/login?next=" + encodeURIComponent(path));
+  if (!subscriptionId) redirect("/account/subscriptions");
+
+  const supabase = await createSupabaseServerClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) redirect("/login?next=" + encodeURIComponent(path));
+
+  const { data: ownedSubscription, error: ownershipError } = await supabase
+    .from("subscriptions")
+    .select("id,status")
+    .eq("id", subscriptionId)
+    .eq("customer_id", user.id)
+    .maybeSingle();
+  if (ownershipError || !ownedSubscription) redirect("/account/subscriptions");
+
+  let failed = false;
+  try {
+    if (action === "pause") {
+      const { error } = await supabase.rpc("pause_subscription", {
+        p_subscription_id: subscriptionId,
+      });
+      if (error) throw error;
+    } else if (action === "resume") {
+      const { error } = await supabase.rpc("resume_subscription", {
+        p_subscription_id: subscriptionId,
+      });
+      if (error) throw error;
+    } else if (action === "cancel") {
+      const { error } = await supabase.rpc("cancel_subscription", {
+        p_subscription_id: subscriptionId,
+        p_reason: "Customer requested cancellation",
+      });
+      if (error) throw error;
+    } else if (action === "skip") {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(skipDate) ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+        throw new Error("Invalid skip request");
+      }
+      const { data: existingSkip, error: existingSkipError } = await supabase
+        .from("subscription_skip_records")
+        .select("id")
+        .eq("subscription_id", subscriptionId)
+        .eq("skip_date", skipDate)
+        .maybeSingle();
+      if (existingSkipError) throw existingSkipError;
+      if (!existingSkip) {
+        const { error } = await supabase.rpc("skip_subscription_delivery", {
+          p_subscription_id: subscriptionId,
+          p_skip_date: skipDate,
+          p_reason: null,
+          p_idempotency_key: idempotencyKey,
+        });
+        if (error) throw error;
+      }
+    } else {
+      throw new Error("Unsupported subscription action");
+    }
+  } catch {
+    failed = true;
+  }
+
+  revalidatePath(path);
+  revalidatePath("/account/subscriptions");
+  redirect(path + (failed ? "?action=failed" : "?action=success"));
+}

@@ -1,0 +1,57 @@
+-- Phase 4.4.2 inventory lock-order regression.
+-- Structural assertions for the production RPC; the shell harness separately
+-- exercises concurrent PostgreSQL sessions against the same row-lock strategy.
+BEGIN;
+SELECT extensions.plan(7);
+
+SELECT extensions.ok(
+  to_regprocedure('private.create_cod_order(uuid,uuid,date,uuid,text)') IS NOT NULL,
+  'private COD order implementation exists'
+);
+SELECT extensions.ok(
+  to_regprocedure('public.create_cod_order(uuid,uuid,date,uuid,text)') IS NOT NULL,
+  'authenticated PostgREST wrapper exists'
+);
+
+SELECT extensions.ok(
+  position('dby_required_stock' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0,
+  'RPC aggregates inventory requirements before reservation'
+);
+SELECT extensions.ok(
+  position('ORDER BY i.id' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0
+  AND position('FOR UPDATE OF i' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0,
+  'RPC locks inventory rows in deterministic inventory.id order'
+);
+SELECT extensions.ok(
+  position('v_lines <> (SELECT count(*) FROM pg_temp.dby_required_stock)' IN
+    pg_get_functiondef('private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure)) > 0,
+  'RPC fails closed when any required inventory row is missing'
+);
+SELECT extensions.ok(
+  NOT has_function_privilege('anon','public.create_cod_order(uuid,uuid,date,uuid,text)','EXECUTE')
+  AND has_function_privilege('authenticated','public.create_cod_order(uuid,uuid,date,uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.create_cod_order(uuid,uuid,date,uuid,text)','EXECUTE'),
+  'only authenticated users can execute public wrapper, private implementation stays inaccessible'
+);
+
+SELECT extensions.ok(
+  position('v_delivery_total:=greatest(v_delivery_total,v_fee)' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0
+  AND position('v_total:=v_subtotal+v_delivery_total' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0
+  AND position('SET delivery_fee=v_delivery_total' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0,
+  'COD RPC charges the maximum delivery component once and snapshots it on one deterministic order item'
+);
+
+SELECT * FROM extensions.finish();
+ROLLBACK;

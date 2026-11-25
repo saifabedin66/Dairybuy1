@@ -1,0 +1,97 @@
+name: Production database migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_apply:
+        description: "Type YES to apply all pending migrations to Dairybuy-production"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dairybuy-production-db-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: ${{ inputs.confirm_production_apply == 'YES' }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 45
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: wjnzlacgihdihqnrbflx
+      SUPABASE_POOLER_HOST: aws-1-ap-south-1.pooler.supabase.com
+    steps:
+      - name: Checkout exact main migration chain
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.0.0
+
+      - name: Validate protected production target and credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Missing SUPABASE_ACCESS_TOKEN secret"; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD secret"; exit 1; }
+          test "$SUPABASE_PROJECT_REF" = "wjnzlacgihdihqnrbflx"
+          test "$SUPABASE_POOLER_HOST" = "aws-1-ap-south-1.pooler.supabase.com"
+          count=$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')
+          test "$count" = "58" || { echo "::error::Expected 58 migration files, found $count"; exit 1; }
+
+      - name: Build IPv4 session-pooler connection URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          encoded_password=$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"], safe=""))')
+          db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${encoded_password}@${SUPABASE_POOLER_HOST}:5432/postgres?sslmode=require"
+          echo "::add-mask::$db_url"
+          echo "SUPABASE_DB_URL=$db_url" >> "$GITHUB_ENV"
+
+      - name: Install PostgreSQL client for clean-target verification
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Assert Production is still empty before first write
+        shell: bash
+        run: |
+          set -euo pipefail
+          migration_table_exists=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT to_regclass('supabase_migrations.schema_migrations') IS NOT NULL")
+          migration_count=0
+          if [ "$migration_table_exists" = "t" ]; then
+            migration_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations")
+          fi
+          public_table_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")
+          if [ "$migration_count" != "0" ] || [ "$public_table_count" != "0" ]; then
+            echo "::error::Refusing first-time deployment: remote migration count $migration_count, public table count $public_table_count"
+            exit 1
+          fi
+          echo "Confirmed empty Production target: zero migrations and zero public tables"
+
+      - name: Preview exact pending migration chain
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --dry-run
+
+      - name: Apply complete migration chain
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --yes
+
+      - name: Verify remote migration history
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase migration list --db-url "$SUPABASE_DB_URL" | tee migration-list.txt
+          grep -q "20261122124200" migration-list.txt
+          grep -q "20261122121809" migration-list.txt
+          applied_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations")
+          test "$applied_count" = "58" || { echo "::error::Expected 58 applied migrations, found $applied_count"; exit 1; }
+          echo "Verified all 58 migrations are recorded in Production."

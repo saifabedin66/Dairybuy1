@@ -1,0 +1,62 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { Container } from "@/components/brand/Container";
+
+export function FirstOrderOfferBanner() {
+  const [active, setActive] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    void fetch("/api/offers/first-order-milk", { cache: "no-store" })
+      .then((response) => response.json() as Promise<{ success?: boolean; data?: { active?: boolean } }>)
+      .then((payload) => {
+        if (current) setActive(payload.success === true && payload.data?.active === true);
+      })
+      .catch(() => { if (current) setActive(false); });
+    return () => { current = false; };
+  }, []);
+
+  if (!active) return null;
+
+  return (
+    <section aria-labelledby="first-milk-offer-heading" className="bg-white py-8 sm:py-12">
+      <Container>
+        <div className="grid overflow-hidden rounded-3xl border border-[#BAE6FD] bg-gradient-to-br from-[#E0F2FE] via-white to-[#FCE7F3] md:grid-cols-[1fr_0.9fr]">
+          <div className="flex flex-col items-start justify-center p-6 sm:p-9">
+            <span className="rounded-full border border-[#BAE6FD] bg-white/85 px-3 py-1 text-xs font-bold tracking-wide text-[#0369A1]">
+              250 ML · FIRST ORDER OFFER
+            </span>
+            <h2 id="first-milk-offer-heading" className="mt-4 max-w-lg text-[#141923]">
+              Your first taste of freshness is on us.
+            </h2>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-[#4D596B] sm:text-base">
+              Choose cow or buffalo milk and your preferred supplier. Get 250 ml free with your first paid order.
+            </p>
+            <Link href="/#milk-configurator" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0284C7] px-5 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-[#0369A1]">
+              Choose Your Free 250 ml
+            </Link>
+            <p className="mt-2 text-xs text-[#9D174D]">
+              One complimentary pack per first-time customer · First 100 eligible customers.
+            </p>
+          </div>
+          <div className="relative min-h-56 overflow-hidden p-4 sm:min-h-72 sm:p-6">
+            <div className="absolute inset-4 rounded-[2rem] bg-white/65" />
+            <Image
+              src="/images/banners/Free-250ml.webp"
+              alt="Fresh milk for the complimentary 250 ml first-order offer"
+              fill
+              sizes="(min-width: 768px) 45vw, 100vw"
+              className="relative z-10 h-full w-full object-contain p-5 sm:p-8"
+            />
+            <span className="absolute bottom-5 right-5 z-20 rounded-full bg-white px-4 py-2 text-sm font-extrabold text-[#9D174D] shadow-sm">
+              250 ml FREE
+            </span>
+          </div>
+        </div>
+      </Container>
+    </section>
+  );
+}
