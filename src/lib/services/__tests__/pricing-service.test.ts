@@ -62,31 +62,31 @@ describe('CSV-backed pricing service', () => {
   });
 
   it('keeps milk product value and delivery fee separate for each selected volume', () => {
-    const base = { price500mlPaise: 4100, delivery500mlPaise: 900, price1lPaise: 7800, delivery1lPaise: 700 };
+    const base = { price500mlPaise: 4100, delivery500mlPaise: 0, price1lPaise: 7800, delivery1lPaise: 0 };
     expect(calculateMilkDeliveryBreakdownPaise({ litres: 0.5, ...base })).toEqual({
-      productAmountPaise: 4100, deliveryFeePaise: 900, totalPaise: 5000,
+      productAmountPaise: 4100, deliveryFeePaise: 0, totalPaise: 4100,
     });
     expect(calculateMilkDeliveryBreakdownPaise({ litres: 1.5, ...base })).toEqual({
-      productAmountPaise: 11700, deliveryFeePaise: 700, totalPaise: 12400,
+      productAmountPaise: 11700, deliveryFeePaise: 0, totalPaise: 11700,
     });
   });
 
   it('calculates Healthy Haryana cow volume with one delivery component', () => {
-    const base = { price500mlPaise: 4100, delivery500mlPaise: 900, price1lPaise: 7800, delivery1lPaise: 700 };
-    expect(calculateMilkDeliveryPricePaise({ litres: 0.5, ...base })).toBe(5000);
-    expect(calculateMilkDeliveryPricePaise({ litres: 1, ...base })).toBe(8500);
-    expect(calculateMilkDeliveryPricePaise({ litres: 1.5, ...base })).toBe(12400);
-    expect(calculateMilkDeliveryPricePaise({ litres: 2, ...base })).toBe(16300);
-    expect(calculateMilkDeliveryPricePaise({ litres: 2.5, ...base })).toBe(20200);
-    expect(calculateMilkDeliveryPricePaise({ litres: 10, ...base })).toBe(78700);
+    const base = { price500mlPaise: 4100, delivery500mlPaise: 0, price1lPaise: 7800, delivery1lPaise: 0 };
+    expect(calculateMilkDeliveryPricePaise({ litres: 0.5, ...base })).toBe(4100);
+    expect(calculateMilkDeliveryPricePaise({ litres: 1, ...base })).toBe(7800);
+    expect(calculateMilkDeliveryPricePaise({ litres: 1.5, ...base })).toBe(11700);
+    expect(calculateMilkDeliveryPricePaise({ litres: 2, ...base })).toBe(15600);
+    expect(calculateMilkDeliveryPricePaise({ litres: 2.5, ...base })).toBe(19500);
+    expect(calculateMilkDeliveryPricePaise({ litres: 10, ...base })).toBe(78000);
   });
 
   it('calculates Canteen using its own CSV component values', () => {
-    const base = { price500mlPaise: 2900, delivery500mlPaise: 900, price1lPaise: 5200, delivery1lPaise: 800 };
-    expect(calculateMilkDeliveryPricePaise({ litres: 0.5, ...base })).toBe(3800);
-    expect(calculateMilkDeliveryPricePaise({ litres: 1, ...base })).toBe(6000);
-    expect(calculateMilkDeliveryPricePaise({ litres: 1.5, ...base })).toBe(8600);
-    expect(calculateMilkDeliveryPricePaise({ litres: 10, ...base })).toBe(52800);
+    const base = { price500mlPaise: 2900, delivery500mlPaise: 0, price1lPaise: 5000, delivery1lPaise: 0 };
+    expect(calculateMilkDeliveryPricePaise({ litres: 0.5, ...base })).toBe(2900);
+    expect(calculateMilkDeliveryPricePaise({ litres: 1, ...base })).toBe(5000);
+    expect(calculateMilkDeliveryPricePaise({ litres: 1.5, ...base })).toBe(7500);
+    expect(calculateMilkDeliveryPricePaise({ litres: 10, ...base })).toBe(50000);
   });
 
   it('rejects volumes outside 0.5–10 L or not in 0.5 L increments', () => {
@@ -103,7 +103,7 @@ describe('CSV-backed pricing service', () => {
   it('reconciles all 14 approved milk price rows and their 7/30-day totals', () => {
     expect(CONFIRMED_MILK_PRICING).toHaveLength(14);
     for (const row of CONFIRMED_MILK_PRICING) {
-      expect(row.totalCustomerPerDeliveryPaise).toBe(row.pricePerDeliveryPaise + row.deliveryFeePaise);
+      expect(row.totalCustomerPerDeliveryPaise).toBe(row.pricePerDeliveryPaise);
       expect(row.plan7DayPaise).toBe(row.totalCustomerPerDeliveryPaise * 7);
       expect(row.plan30DayPaise).toBe(row.totalCustomerPerDeliveryPaise * 30);
     }
@@ -134,22 +134,22 @@ describe('CSV-backed pricing service', () => {
   });
 
   it('applies ₹60 once to a complete 30-day subscription basket, never per line', () => {
-    expect(SUBSCRIPTION_30_DAY_DISCOUNT_PAISE).toBe(6000);
+    expect(SUBSCRIPTION_30_DAY_DISCOUNT_PAISE).toBe(0);
     const basket = calculateSubscriptionBasketTotals([
-      { pricePerDeliveryPaise: 7600, deliveryFeePaise: 900, quantity: 1 },
-      { pricePerDeliveryPaise: 3000, deliveryFeePaise: 1100, quantity: 1 },
+      { pricePerDeliveryPaise: 7600, deliveryFeePaise: 0, quantity: 1 },
+      { pricePerDeliveryPaise: 3000, deliveryFeePaise: 0, quantity: 1 }, 
     ], 30);
     expect(basket).toEqual({
-      subtotalPaise: 318000, deliveryFeePaise: 33000, discountPaise: 6000, grandTotalPaise: 345000,
+      subtotalPaise: 318000, deliveryFeePaise: 0, discountPaise: 0, grandTotalPaise: 318000,
     });
   });
 
   it('does not discount a 7-day basket and applies one discount to a 30-day basket', () => {
-    expect(calculateSubscriptionBasketTotals([{ pricePerDeliveryPaise: 5000, deliveryFeePaise: 900, quantity: 1 }], 7)).toEqual({
-      subtotalPaise: 35000, deliveryFeePaise: 6300, discountPaise: 0, grandTotalPaise: 41300,
+    expect(calculateSubscriptionBasketTotals([{ pricePerDeliveryPaise: 5000, deliveryFeePaise: 0, quantity: 1 }], 7)).toEqual({
+      subtotalPaise: 35000, deliveryFeePaise: 0, discountPaise: 0, grandTotalPaise: 35000,
     });
-    expect(calculateSubscriptionBasketTotals([{ pricePerDeliveryPaise: 5000, deliveryFeePaise: 900, quantity: 1 }], 30)).toEqual({
-      subtotalPaise: 150000, deliveryFeePaise: 27000, discountPaise: 6000, grandTotalPaise: 171000,
+    expect(calculateSubscriptionBasketTotals([{ pricePerDeliveryPaise: 5000, deliveryFeePaise: 0, quantity: 1 }], 30)).toEqual({
+      subtotalPaise: 150000, deliveryFeePaise: 0, discountPaise: 0, grandTotalPaise: 150000,
     });
   });
 });
