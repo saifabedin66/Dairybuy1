@@ -300,7 +300,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       await expect(healthyHaryana.getByRole("heading", { name: "Healthy Haryana Milk Centre" })).toBeVisible();
       const cowVolume = healthyHaryana.getByLabel("Select milk volume for Healthy Haryana Milk Centre Cow Milk");
       await cowVolume.selectOption("0.5");
-      await expect(healthyHaryana.getByText("Selected: 500 ml · Final price: ₹50", { exact: true })).toBeVisible();
+      await expect(healthyHaryana.getByText("Selected: 500 ml · Final price: ₹41", { exact: true })).toBeVisible();
       await healthyHaryana.getByRole("button", { name: /Add 500 ml to Bag/ }).click();
 
       const milkSummary = page.getByRole("complementary", { name: "Selected milk summary" });
@@ -309,19 +309,19 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       await expect(milkSummary).toContainText("No milk added yet");
 
       await cowVolume.selectOption("10");
-      await expect(healthyHaryana.getByText("Selected: 10 L · Final price: ₹787", { exact: true })).toBeVisible();
+      await expect(healthyHaryana.getByText("Selected: 10 L · Final price: ₹780", { exact: true })).toBeVisible();
       await healthyHaryana.getByRole("button", { name: /Add 10 L to Bag/ }).click();
       await expect(milkSummary.getByText("10 L total", { exact: true })).toBeVisible();
 
       const canteenSection = page.locator('section[aria-labelledby="canteen-milk-title"]');
       await expect(canteenSection.getByRole("heading", { name: "Canteen Milk Centre" })).toBeVisible();
       await canteenSection.getByLabel("Select canteen milk volume").selectOption("10");
-      await expect(canteenSection.getByText("Selected: 10 L · Final price: ₹528", { exact: true })).toBeVisible();
+      await expect(canteenSection.getByText("Selected: 10 L · Final price: ₹500", { exact: true })).toBeVisible();
       await canteenSection.getByRole("button", { name: /Add 10 L to Bag/ }).click();
       await expect(milkSummary.getByText("20 L total", { exact: true })).toBeVisible();
-      // The bag shows product value × quantity plus exactly one delivery fee per milk line.
-      await expect(milkSummary.getByText("₹787", { exact: true })).toBeVisible();
-      await expect(milkSummary.getByText("₹528", { exact: true })).toBeVisible();
+      // The bag shows the approved final milk price with no additional delivery fee.
+      await expect(milkSummary.getByText("₹780", { exact: true })).toBeVisible();
+      await expect(milkSummary.getByText("₹500", { exact: true })).toBeVisible();
 
       await expect.poll(async () => {
         const response = await page.request.get("/api/cart");
@@ -332,9 +332,9 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         const cow = items.find((item) => item["productVariantId"] === "milk-cow-1l");
         const canteen = items.find((item) => item["productVariantId"] === "milk-canteen-1l");
         return cow?.["litres"] === 10 && cow["unitPriceInr"] === 780 &&
-          cow["deliveryFeeInr"] === 7 &&
-          canteen?.["litres"] === 10 && canteen["unitPriceInr"] === 520 &&
-          canteen["deliveryFeeInr"] === 8;
+          cow["deliveryFeeInr"] === 0 &&
+          canteen?.["litres"] === 10 && canteen["unitPriceInr"] === 500 &&
+          canteen["deliveryFeeInr"] === 0;
       }).toBe(true);
       await milkSummary.getByRole("button", { name: "Remove Cow Milk (10 L)" }).click();
       await milkSummary.getByRole("button", { name: "Remove Canteen Milk (10 L)" }).click();
