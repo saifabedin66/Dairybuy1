@@ -129,4 +129,24 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await expectAccountRoute(page);
     await expect(page.getByText(email, { exact: true })).toBeVisible();
   });
+  test('password visibility toggles on login and signup without changing the value', async ({ page }) => {
+    await page.goto('/login');
+    const loginPassword = page.getByLabel('Password');
+    await loginPassword.fill('Private-Test-Password-2026!');
+    await expect(loginPassword).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Show password' }).click();
+    await expect(loginPassword).toHaveAttribute('type', 'text');
+    await expect(loginPassword).toHaveValue('Private-Test-Password-2026!');
+    await page.getByRole('button', { name: 'Hide password' }).click();
+    await expect(loginPassword).toHaveAttribute('type', 'password');
+
+    await page.goto('/signup');
+    const signupPassword = page.getByLabel('Password');
+    await signupPassword.fill('Private-Test-Password-2026!');
+    await expect(signupPassword).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Show password' }).click();
+    await expect(signupPassword).toHaveAttribute('type', 'text');
+    await expect(signupPassword).toHaveValue('Private-Test-Password-2026!');
+  });
+
 });
