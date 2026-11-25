@@ -56,7 +56,7 @@ describe('database-authoritative cart pricing', () => {
     expect(result.totalPaise).toBe(15600);
   });
 
-  it('calculates 1.5 L linearly from the final 1 L base rate', async () => {
+  it('calculates 1.5 L from one 1 L pack and one 500 ml pack', async () => {
     const result = await validateAndCalculateDatabaseCart(mockSupabase(milkRows()), [{
       key:'line-1', productVariantId:'milk-cow-1l', vendorId:'healthy-haryana',
       milkType:'cow', litres:1.5, quantity:1,
