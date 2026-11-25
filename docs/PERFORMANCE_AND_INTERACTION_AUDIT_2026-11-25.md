@@ -55,18 +55,11 @@ This is a source-level performance correction on the isolated source-import bran
 - The 13-screenshot correction checklist still needs its final manual visual/device pass; see `CUSTOMER_FEEDBACK_CORRECTION_CHECKLIST.md`.
 
 
-## Deployment source-of-truth reconciliation
+## Deployment target decision
 
-Vercel project `dairybuy` is linked to GitHub repository `saif2345955/DairyBuy`, not this audit/import repository `aryankhanstudent19-a11y/Dairybuy1`.
+The owner has selected `aryankhanstudent19-a11y/Dairybuy1` as the only canonical source and Hostinger as the only intended production host. The earlier Vercel project/repository observations are historical and are not deployment instructions for this project. Do not deploy this source to Vercel and do not make further changes in the old `saif2345955/DairyBuy` repository.
 
-- Latest Vercel preview deployment: READY, branch `fix/customer-image-clickability`, commit `59bbe106f6c9c60a30602940ebfc8e0f2674a0a4`.
-- The preview history includes separate commits for public catalogue caching, product-page caching, active-only hero image loading, and anonymous-session refresh bypass.
-- Latest listed READY production deployment: branch `main`, commit `5599ac2a9a6e1c2f4cb4a13b927d32583984f7a9`.
-- The custom domains `dairybuy.com` and `www.dairybuy.com` are attached to the Vercel project; the domain responded HTTP 200 during this audit.
-- The performance changes authored in this Dairybuy1 source-import branch do not automatically deploy to the Vercel-linked original repository.
-
-Before release, reconcile the original `saif2345955/DairyBuy` source with this audit branch and port only missing fixes. Do not assume the new branch is deployed or replace the linked Git repository as part of a performance patch.
-
+The full app is currently on `import/dairybuy-source-audit`; default `main` is still a README-only bootstrap until PR #1 is reviewed and merged. Hostinger must be connected to the canonical Dairybuy1 repository and the intended production branch only after the full app is merged and CI passes.
 
 ## Live Hostinger domain probe (2026-11-25)
 
