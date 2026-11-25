@@ -126,6 +126,10 @@ jobs:
           src/components/subscriptions/SubscriptionCheckoutClient.tsx
           e2e/subscription-checkout.spec.ts
           e2e/mobile-touch-smoke.spec.ts
+          src/components/home/HeroCarousel.tsx
+          src/components/catalogue/ProductCard.tsx
+          src/components/milk/MilkVendorSelector.tsx
+          src/components/layout/LocationStrip.tsx
 
       - name: Run TypeScript checks
         run: npm run typecheck
