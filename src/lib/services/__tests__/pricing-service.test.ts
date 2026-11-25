@@ -61,7 +61,7 @@ describe('CSV-backed pricing service', () => {
     expect(totals).toEqual({ subtotalPaise: 60000, deliveryFeePaise: 1100, totalPaise: 61100 });
   });
 
-  it('keeps milk product value and delivery fee separate for each selected volume', () => {
+  it('calculates milk prices from 1 L and 500 ml pack combinations', () => {
     const base = { price500mlPaise: 4100, delivery500mlPaise: 0, price1lPaise: 7800, delivery1lPaise: 0 };
     expect(calculateMilkDeliveryBreakdownPaise({ litres: 0.5, ...base })).toEqual({
       productAmountPaise: 4100, deliveryFeePaise: 0, totalPaise: 4100,
