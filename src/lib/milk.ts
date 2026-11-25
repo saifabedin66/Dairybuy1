@@ -6,10 +6,10 @@ export type MilkOption = {
   type: MilkType;
   variantId500ml?: string | null;
   variantId1l?: string | null;
-  /** Customer-facing CSV final price including the pack's delivery component. */
+  /** Final customer price per 1 L pack. */
   pricePerLitreInr: number | null;
   price500mlInr: number | null;
-  /** Raw approved workbook components used to preview 1.5 L–10 L prices. */
+  /** Verified per-pack price components used to preview 1.5 L–10 L prices. */
   price500mlPaise?: number | null;
   delivery500mlPaise?: number | null;
   price1lPaise?: number | null;
@@ -50,6 +50,10 @@ function makeOption(type: "cow" | "buffalo", values: [number,number,number,numbe
     type,
     price500mlInr: values[0],
     pricePerLitreInr: values[1],
+    price500mlPaise: values[0] * 100,
+    delivery500mlPaise: 0,
+    price1lPaise: values[1] * 100,
+    delivery1lPaise: 0,
     plan7DayInr: values[2],
     plan30DayInr: values[3],
   };
@@ -127,7 +131,7 @@ export function getMilkPackPrice(vendorId: string, type: MilkType, litres: numbe
   return null;
 }
 
-/** Customer-facing per-delivery price using the same approved base components as the server validator. */
+/** Customer-facing per-delivery price using the same verified base prices as the server validator. */
 export function getMilkOptionPriceInr(option: MilkOption, litres: number): number | null {
   if (!isOrderableMilkQuantity(litres)) return null;
   if (litres === 0.5) return option.price500mlInr;
