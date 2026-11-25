@@ -62,9 +62,9 @@ export function HeroCarousel() {
           </div>
           <div className="absolute bottom-3 right-3 z-40 flex items-center gap-2 sm:bottom-6 sm:right-6">
             <div className="mr-1 flex items-center gap-1.5" role="tablist" aria-label="Choose featured collection">
-              {HERO_SCENES.map((scene, index) => <button key={scene.id} type="button" role="tab" aria-selected={index === activeIndex} aria-label={`Show slide ${index + 1}: ${scene.title}`} onClick={() => setActiveIndex(index)} className={`h-2 rounded-full transition-all ${index === activeIndex ? "w-7 bg-[#17283D]" : "w-2 bg-[#17283D]/40"}`} />)}
+              {HERO_SCENES.map((scene, index) => <button key={scene.id} type="button" role="tab" aria-selected={index === activeIndex} aria-label={`Show slide ${index + 1}: ${scene.title}`} onClick={() => setActiveIndex(index)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] focus-visible:ring-offset-2"><span aria-hidden="true" className={`h-2 rounded-full transition-all ${index === activeIndex ? "w-7 bg-[#17283D]" : "w-2 bg-[#17283D]/40"}`} /></button>)}
             </div>
-            <button type="button" onClick={() => changeSlide(-1)} aria-label="Previous slide" className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#17283D] shadow-sm"><ChevronLeft className="h-4 w-4" aria-hidden="true" /></button>
+            <button type="button" onClick={() => changeSlide(-1)} aria-label="Previous slide" className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[#17283D] shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7] focus-visible:ring-offset-2"><ChevronLeft className="h-4 w-4" aria-hidden="true" /></button>
             <button type="button" onClick={() => changeSlide(1)} aria-label="Next slide" className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#17283D] shadow-sm"><ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
           </div>
           <span className="sr-only" aria-live="polite">Slide {activeIndex + 1} of {HERO_SCENES.length}</span>
