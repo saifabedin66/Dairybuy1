@@ -43,13 +43,20 @@ describe("customer-facing copy rules", () => {
     expect(hits.map((f) => f.path)).toEqual([]);
   });
 
-  it.each([/calculated by address/i, /free delivery/i, /delivery:?\s*free/i, />\s*FREE\s*</, /"FREE"/])(
-    "does not show address-calculated or free delivery (%s)",
-    (pattern) => {
-      const hits = customerSources.filter((f) => pattern.test(f.text));
-      expect(hits.map((f) => f.path)).toEqual([]);
-    },
-  );
+  it("does not claim delivery fees are calculated by address", () => {
+    const hits = customerSources.filter((f) => /calculated by address/i.test(f.text));
+    expect(hits.map((f) => f.path)).toEqual([]);
+  });
+
+  it("shows the updated FREE delivery promise in customer checkout surfaces", () => {
+    for (const file of [
+      "src/components/bag/BagDrawer.tsx",
+      "src/components/checkout/CheckoutClient.tsx",
+      "src/components/milk/HomeMilkConfigurator.tsx",
+    ]) {
+      expect(readFileSync(join(root, file), "utf8")).toMatch(/FREE/i);
+    }
+  });
 
   it.each([/lacticious/i, /lactitius/i])("never uses the old brand %s", (pattern) => {
     const hits = customerSources.filter((f) => pattern.test(f.text));
