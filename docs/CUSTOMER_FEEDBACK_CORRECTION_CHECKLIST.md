@@ -118,7 +118,10 @@ Branch: `feat/customer-feedback-corrections`
 Review PR: https://github.com/aryankhanstudent19-a11y/Dairybuy1/pull/2
 Base: `import/dairybuy-source-audit` (not production)
 
-### Implemented in source; CI verification pending
+### Implemented in source; CI verification passed (2026-11-25)
+
+- Verified commit: `24c411e09f0357f8b0e7aad17c3dd4e5df648ce1`.
+- GitHub Actions: `verify` passed (lint, TypeScript, build, 40 test files / 295 unit tests); `database-rbac` passed (28/28 steps); `auth-e2e` passed (21/21 executed steps, including 10 customer auth/checkout tests and 2 subscription journeys).
 
 - Homepage announcement copy says FREE delivery and COD; location strip says Kolkata, West Bengal and retains the configured pincode lookup.
 - Fresh Picks copy updated; the redundant pink configurator intro and red Product Catalogue intro were removed while retaining the main headings.
@@ -138,9 +141,9 @@ Base: `import/dairybuy-source-audit` (not production)
 ### Still open
 
 - Remove the actual Dairybuy logo/name from the subscription banner image artwork. The pixel-retouch attempt was not committed because it left visible patch artifacts; preserve the original layout, products, headline and ₹60 offer.
-- Complete the full mobile touch/CTA navigation audit and two-customer concurrent cart/order isolation tests.
-- Run and fix the full CI suite. Do not mark source changes complete until CI passes.
-- Review the migration on a disposable local database. Do not apply it to hosted dev or production without approval.
-- No production deployment, hosted migration or PR merge has been performed.
+- Complete the remaining full mobile touch/CTA navigation audit. Database-backed two-customer RLS isolation, cart persistence/security, inventory reservation races, COD order idempotency/concurrency and concurrent cancellation regressions passed in the disposable local Supabase CI job.
+- Full required CI suite passed on 2026-11-25: lint, TypeScript, 295 unit tests, production build, 28 database/RBAC workflow steps, and all executed auth/checkout/subscription browser journeys.
+- Migration chain was exercised by the disposable local Supabase CI stack and database regression suite. Hosted dev/production migration remains unperformed and requires explicit approval.
+- PR #2 remains a draft against `import/dairybuy-source-audit`; no merge, hosted migration or production deployment has been performed.
 
-All checklist boxes remain open until code and test evidence are available.
+Checklist boxes remain open for a final human review of the source requirements and the still-open artwork/mobile audit items; passing CI does not imply production readiness.
