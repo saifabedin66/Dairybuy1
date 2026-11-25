@@ -134,10 +134,7 @@ export function DeliveryInfo({
               <span className="block">
                 {formatTime(slot.startTime)}–{formatTime(slot.endTime)}
               </span>
-              <span className={muted}>
-                Order by {formatOrderCutoff(slot.orderCutoffTime)} · Cancel by{" "}
-                {formatTime(slot.cancellationDeadlineTime)}
-              </span>
+              <span className={muted}>\n                Order by {formatOrderCutoff(slot.orderCutoffTime)}\n              </span>
             </li>
           ))}
         </ul>
