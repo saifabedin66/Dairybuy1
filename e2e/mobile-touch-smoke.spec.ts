@@ -152,4 +152,31 @@ test.describe("mobile navigation and shopping interactions", () => {
     await expect(configurator.getByText("2", { exact: true })).toBeVisible();
   });
 
+
+  test("homepage text CTAs have 44px touch targets and reach the intended pages", async ({ page }) => {
+    await page.goto("/");
+    const catalogueLink = page.getByRole("link", { name: "View full catalogue" });
+    const catalogueBox = await catalogueLink.boundingBox();
+    expect(catalogueBox).not.toBeNull();
+    expect(catalogueBox!.height).toBeGreaterThanOrEqual(44);
+    await catalogueLink.tap();
+    await expect(page).toHaveURL(/\/products$/);
+
+    await page.goto("/");
+    const milkLink = page.getByRole("link", { name: "Compare milk options" });
+    const milkBox = await milkLink.boundingBox();
+    expect(milkBox).not.toBeNull();
+    expect(milkBox!.height).toBeGreaterThanOrEqual(44);
+    await milkLink.tap();
+    await expect(page).toHaveURL(/\/milk$/);
+
+    await page.goto("/");
+    const vendorLink = page.getByRole("link", { name: "Compare all vendors & rate chart" });
+    const vendorBox = await vendorLink.boundingBox();
+    expect(vendorBox).not.toBeNull();
+    expect(vendorBox!.height).toBeGreaterThanOrEqual(44);
+    await vendorLink.tap();
+    await expect(page).toHaveURL(/\/milk$/);
+  });
+
 });
