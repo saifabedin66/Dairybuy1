@@ -1,13 +1,13 @@
 /**
  * Dairybuy authoritative pricing helpers.
  * All amounts are integer paise. Product values scale with quantity; delivery
- * components are selected per line and the highest applicable component is
- * charged once for the complete order.
+ * Current customer-facing prices are final per-item/per-delivery amounts;
+ * the additional delivery component remains zero for the active price sheet.
  */
 
 export const PAISE_PER_RUPEE = 100;
 export const DELIVERY_FEE_PAISE = 0;
-export const SUBSCRIPTION_30_DAY_DISCOUNT_PAISE = 6000;
+export const SUBSCRIPTION_30_DAY_DISCOUNT_PAISE = 0;
 export const MIN_MILK_LITRES = 0.5;
 export const MAX_MILK_LITRES = 10;
 export const MILK_QUANTITY_STEP_LITRES = 0.5;
