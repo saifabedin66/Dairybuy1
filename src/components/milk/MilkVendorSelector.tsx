@@ -353,7 +353,7 @@ export function MilkVendorSelector() {
                   type="button"
                   onClick={() => setFilter(type)}
                   aria-pressed={active}
-                  className={`min-h-10 shrink-0 rounded-lg px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors ${
+                  className={`min-h-11 shrink-0 rounded-lg px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors ${
                     active
                       ? "bg-[#0284C7] text-white"
                       : "text-[#141923] hover:bg-[#F0F9FF]"
@@ -521,7 +521,7 @@ export function MilkVendorSelector() {
                       type="button"
                       onClick={() => removeItem(item.key)}
                       aria-label={`Remove ${item.name}`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#4D596B] hover:bg-[#FFF5F8] hover:text-[#9D174D]"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#4D596B] hover:bg-[#FFF5F8] hover:text-[#9D174D]"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
