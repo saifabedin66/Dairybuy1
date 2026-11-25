@@ -75,6 +75,29 @@ WHERE slot_code = 'evening_slot';
 
 
 
+-- Current customer pricing is final-price based with FREE delivery. Keep the
+-- transactional COD RPC authoritative, but do not add legacy line delivery fees.
+DO $migration$
+DECLARE
+  v_definition text;
+  v_old text;
+  v_new text;
+BEGIN
+  SELECT pg_catalog.pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::pg_catalog.regprocedure
+  ) INTO v_definition;
+
+  v_old := '    v_delivery_total:=greatest(v_delivery_total,v_fee);';
+  v_new := '    v_delivery_total:=0;';
+  IF pg_catalog.strpos(v_definition,v_old)=0 THEN
+    RAISE EXCEPTION 'COD free-delivery calculation anchor missing; migration aborted';
+  END IF;
+  v_definition := pg_catalog.replace(v_definition,v_old,v_new);
+
+  EXECUTE v_definition;
+END;
+$migration$;
+
 -- Guard exact row count and pricing integrity before commit.
 DO $validation$
 BEGIN
