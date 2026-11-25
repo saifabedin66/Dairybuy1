@@ -81,7 +81,7 @@ export function LocationStrip() {
         <div className="flex items-center gap-2 text-[#141923]">
           <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0284C7]" aria-hidden="true" />
           <span className="font-medium whitespace-nowrap">
-            Kolkata morning &amp; evening delivery
+            Kolkata, West Bengal
           </span>
           <button
             type="button"
