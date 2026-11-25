@@ -1,0 +1,104 @@
+import { unstable_cache } from "next/cache";
+import { getDatabaseCatalogue } from "@/lib/services/catalogue-db-service";
+import { toPublicCatalogueProduct } from "@/lib/services/catalogue-public";
+import {
+  getDatabaseMilkCatalogue,
+  type CanteenMilkData,
+} from "@/lib/services/vendor-db-service";
+import { mapApiCatalogue, type StorefrontCatalogue } from "@/lib/storefront-catalogue";
+import type { MilkVendor } from "@/lib/milk";
+import type { ProductCategory } from "@/lib/services/catalogue-service";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase/admin";
+import { isServerSupabaseConfigured } from "@/lib/supabase/server";
+
+export type StorefrontHomeData = {
+  catalogue: StorefrontCatalogue;
+  milkVendors: MilkVendor[];
+  canteenVendor: CanteenMilkData | null;
+};
+
+const STOREFRONT_CACHE_SECONDS = 15;
+
+/**
+ * Public catalogue rows only. Never cache customer carts, addresses, orders,
+ * account state, or any cookie-scoped response. Price changes become visible
+ * within 15 seconds; checkout continues to revalidate authoritative prices.
+ */
+const getCachedCatalogue = unstable_cache(
+  async (category: ProductCategory) => {
+    const supabase = createSupabaseServiceRoleClient();
+    return getDatabaseCatalogue(supabase, category);
+  },
+  ["dairybuy-public-catalogue-v1"],
+  { revalidate: STOREFRONT_CACHE_SECONDS, tags: ["storefront-catalogue"] },
+);
+
+const getCachedMilkCatalogue = unstable_cache(
+  async () => {
+    const supabase = createSupabaseServiceRoleClient();
+    return getDatabaseMilkCatalogue(supabase);
+  },
+  ["dairybuy-public-milk-catalogue-v1"],
+  { revalidate: STOREFRONT_CACHE_SECONDS, tags: ["storefront-milk"] },
+);
+
+function requireDatabaseConfiguration() {
+  if (!isServerSupabaseConfigured()) {
+    throw new Error("Dairybuy catalogue is unavailable because the database connection is not configured.");
+  }
+  if (!process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
+    throw new Error("Dairybuy public catalogue cache requires server-side database configuration.");
+  }
+}
+
+export async function loadPublicCatalogueByCategory(
+  category: ProductCategory = "all",
+) {
+  requireDatabaseConfiguration();
+  const result = await getCachedCatalogue(category);
+  return {
+    categories: result.categories,
+    products: result.products.map(toPublicCatalogueProduct),
+    totalCount: result.products.length,
+  };
+}
+
+export async function loadStorefrontCatalogueByCategory(
+  category: ProductCategory = "all",
+): Promise<StorefrontCatalogue> {
+  const catalogue = await loadPublicCatalogueByCategory(category);
+  return mapApiCatalogue({
+    success: true,
+    data: catalogue,
+  });
+}
+
+export async function loadStorefrontCatalogueServer(): Promise<StorefrontCatalogue> {
+  return loadStorefrontCatalogueByCategory("all");
+}
+
+export async function loadStorefrontMilkCatalogue() {
+  requireDatabaseConfiguration();
+  return getCachedMilkCatalogue();
+}
+
+export async function loadStorefrontHomeData(): Promise<StorefrontHomeData> {
+  requireDatabaseConfiguration();
+  const [catResult, milkResult] = await Promise.all([
+    getCachedCatalogue("all"),
+    getCachedMilkCatalogue(),
+  ]);
+  const publicProducts = catResult.products.map(toPublicCatalogueProduct);
+  return {
+    catalogue: mapApiCatalogue({
+      success: true,
+      data: {
+        categories: catResult.categories,
+        products: publicProducts,
+        totalCount: publicProducts.length,
+      },
+    }),
+    milkVendors: milkResult.vendors,
+    canteenVendor: milkResult.canteen,
+  };
+}

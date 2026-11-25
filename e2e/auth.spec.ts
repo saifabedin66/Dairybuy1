@@ -1,0 +1,225 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+
+const mailpitApi = process.env['MAILPIT_API_URL'] ?? 'http://127.0.0.1:54324';
+const appOrigin = new URL(process.env['PLAYWRIGHT_BASE_URL'] ?? 'http://127.0.0.1:3000').origin;
+const password = 'Dairybuy-E2E-Only-2026!';
+
+async function expectAccountRoute(page: Page) {
+  await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/account');
+}
+
+function newTestEmail() {
+  return `dairybuy-e2e+${randomUUID()}@example.test`;
+}
+
+async function confirmationLink(request: APIRequestContext, email: string): Promise<string> {
+  let link: string | undefined;
+
+  await expect.poll(async () => {
+    const listResponse = await request.get(`${mailpitApi}/api/v1/messages?limit=50`);
+    if (!listResponse.ok()) return false;
+
+    const list = (await listResponse.json()) as {
+      messages?: Array<{ ID: string; To?: Array<{ Address?: string }> }>;
+    };
+    const message = list.messages?.find((item) =>
+      item.To?.some((recipient) => recipient.Address?.toLowerCase() === email.toLowerCase()),
+    );
+    if (!message) return false;
+
+    const detailResponse = await request.get(
+      `${mailpitApi}/api/v1/message/${encodeURIComponent(message.ID)}`,
+    );
+    if (!detailResponse.ok()) return false;
+
+    const detail = (await detailResponse.json()) as { HTML?: string; Text?: string };
+    const body = `${detail.HTML ?? ''}\n${detail.Text ?? ''}`;
+    const href = body.match(/href=["']([^"']*(?:\/auth\/v1\/verify|\/verify)[^"']*)["']/i)?.[1];
+    if (!href) return false;
+
+    link = href.replace(/&amp;/g, '&').replace(/&#x3D;/gi, '=');
+    return true;
+  }, { timeout: 20_000, intervals: [250, 500, 1_000] }).toBe(true);
+
+  if (!link) throw new Error(`No Supabase confirmation link arrived for ${email}`);
+  const parsed = new URL(link);
+  expect(parsed.hostname).toBe('127.0.0.1');
+  expect(parsed.protocol).toBe('http:');
+  return link;
+}
+
+async function signupAndConfirm(page: Page, request: APIRequestContext) {
+  const email = newTestEmail();
+
+  await page.goto('/signup');
+  await page.getByLabel('Full name').fill('Dairybuy E2E Customer');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Create account' }).click();
+
+  await expect(page.getByRole('status')).toContainText('confirm your email address');
+  const link = await confirmationLink(request, email);
+  await page.goto(link);
+
+  await expectAccountRoute(page);
+  await expect(page.getByRole('heading', { name: /Hello, Dairybuy E2E Customer/i })).toBeVisible();
+  return { email };
+}
+
+test.describe('Dairybuy Supabase authentication browser flows', () => {
+  test('signup confirms email and provisions a customer account', async ({ page, request }) => {
+    await signupAndConfirm(page, request);
+    await expect(page.getByText('customer', { exact: true })).toBeVisible();
+  });
+
+  test('admin order queue requires authentication and rejects customer accounts', async ({ page, request }) => {
+    await page.goto('/admin/orders');
+    await expect(page).toHaveURL((url) =>
+      url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/admin/orders',
+    );
+
+    await signupAndConfirm(page, request);
+    await page.goto('/admin/orders');
+    await expectAccountRoute(page);
+
+    await page.goto('/admin/orders/a5555555-0000-4000-8000-000000000002');
+    await expectAccountRoute(page);
+  });
+
+  test('invalid credentials do not create an authenticated session', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByLabel('Email').fill(newTestEmail());
+    await page.getByRole('textbox', { name: 'Password', exact: true }).fill('Definitely-Wrong-Password-2026!');
+    await page.getByRole('button', { name: 'Login' }).click();
+
+    await expect(page.getByText('The email or password is incorrect.', { exact: true })).toBeVisible();
+    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
+  });
+
+  test('login persists across reload and logout protects the account route', async ({ page, request }) => {
+    const { email } = await signupAndConfirm(page, request);
+
+    await page.getByRole('button', { name: 'Logout' }).click();
+    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
+
+    await page.getByLabel('Email').fill(email);
+    await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Login' }).click();
+    await expectAccountRoute(page);
+    await expect(page.getByText(email, { exact: true })).toBeVisible();
+
+    await page.reload();
+    await expectAccountRoute(page);
+    await expect(page.getByText(email, { exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Logout' }).click();
+    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
+    await page.goto('/account');
+    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/account');
+  });
+
+  test('session refresh keeps the customer authenticated after JWT expiry', async ({ page, request }) => {
+    const { email } = await signupAndConfirm(page, request);
+
+    // Local Supabase JWT expiry is configured to 60 seconds for this disposable test stack.
+    await page.waitForTimeout(65_000);
+    await page.reload();
+
+    await expectAccountRoute(page);
+    await expect(page.getByText(email, { exact: true })).toBeVisible();
+  });
+  test('password visibility toggles on login and signup without changing the value', async ({ page }) => {
+    await page.goto('/login');
+    const loginPassword = page.getByRole('textbox', { name: 'Password', exact: true });
+    await loginPassword.fill('Private-Test-Password-2026!');
+    await expect(loginPassword).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Show password' }).click();
+    await expect(loginPassword).toHaveAttribute('type', 'text');
+    await expect(loginPassword).toHaveValue('Private-Test-Password-2026!');
+    await page.getByRole('button', { name: 'Hide password' }).click();
+    await expect(loginPassword).toHaveAttribute('type', 'password');
+
+    await page.goto('/signup');
+    const signupPassword = page.getByRole('textbox', { name: 'Password', exact: true });
+    await signupPassword.fill('Private-Test-Password-2026!');
+    await expect(signupPassword).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Show password' }).click();
+    await expect(signupPassword).toHaveAttribute('type', 'text');
+    await expect(signupPassword).toHaveValue('Private-Test-Password-2026!');
+  });
+
+  test('mobile touch changes milk type and volume, adds a live-priced pack, and follows the vendor CTA', async ({ browser }) => {
+    const page = await browser.newPage({
+      baseURL: appOrigin,
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    try {
+      await page.goto('/');
+      const configurator = page.locator('#milk-configurator');
+      await expect(configurator).toBeVisible();
+
+      const milkTypes = configurator.getByRole('group', { name: 'Choose milk type' });
+      await milkTypes.getByRole('button', { name: 'Buffalo Milk' }).tap();
+      const volume = configurator.getByRole('combobox', { name: 'Select delivery volume from 500 ml to 10 L' });
+      await volume.selectOption('0.5');
+
+      const vendorChoice = configurator.getByRole('button', { name: /Healthy Haryana Milk Centre/ });
+      await expect(vendorChoice).toBeVisible();
+      await vendorChoice.tap();
+
+      const total = configurator.getByText('Total payable').locator('..').getByRole('definition');
+      await expect(total).not.toHaveText('Checking…', { timeout: 20000 });
+      await expect(total).toContainText('₹');
+
+      const addMilk = configurator.getByRole('button', { name: /^Add to Bag ·/ });
+      await expect(addMilk).toBeEnabled();
+      await addMilk.tap();
+
+      const bag = page.getByRole('dialog', { name: 'Selection Bag' });
+      await expect(bag).toBeVisible();
+      await expect(bag.getByText(/Buffalo Milk \(500 ml\)/)).toBeVisible();
+      await bag.getByRole('button', { name: 'Close selection bag' }).tap();
+
+      await configurator.getByRole('link', { name: 'Compare all vendors & rate chart' }).tap();
+      await expect(page).toHaveURL(/\/milk$/);
+    } finally {
+      await page.close();
+    }
+  });
+
+  test('mobile touch opens the selection bag, adds milk, and navigates', async ({ browser }) => {
+    const page = await browser.newPage({
+      baseURL: appOrigin,
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    try {
+      await page.goto('/');
+
+      const featuredProducts = page.getByRole('region', { name: 'Featured products' });
+      const addToBag = featuredProducts.getByRole('button', { name: 'Add to Bag', exact: true }).first();
+      await expect(addToBag).toBeVisible();
+      await expect(addToBag).toBeEnabled({ timeout: 20000 });
+      await addToBag.tap();
+
+      const bag = page.getByRole('dialog', { name: 'Selection Bag' });
+      await expect(bag).toBeVisible();
+      await expect(bag.getByText('Subtotal')).toBeVisible();
+      await expect(bag.getByText('Delivery fee')).toBeVisible();
+      await expect(bag.getByText('FREE')).toBeVisible();
+      await bag.getByRole('button', { name: 'Close selection bag' }).tap();
+
+      await page.getByRole('button', { name: 'Open navigation menu' }).tap();
+      const mobileNav = page.getByRole('navigation', { name: 'Mobile navigation' });
+      await expect(mobileNav).toBeVisible();
+      await mobileNav.getByRole('link', { name: 'Milk' }).tap();
+      await expect(page).toHaveURL(/\/milk$/);
+    } finally {
+      await page.close();
+    }
+  });
+});

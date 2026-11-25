@@ -1,0 +1,62 @@
+name: Production health verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dairybuy-production-health-check
+  cancel-in-progress: false
+
+jobs:
+  production-health:
+    name: production-health
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate production URL configuration
+        id: target
+        shell: bash
+        env:
+          BASE_URL: ${{ vars.PRODUCTION_BASE_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${BASE_URL}" ]]; then
+            echo "::error::Set the GitHub Actions repository variable PRODUCTION_BASE_URL first."
+            exit 1
+          fi
+          if [[ ! "${BASE_URL}" =~ ^https:// ]]; then
+            echo "::error::PRODUCTION_BASE_URL must be an HTTPS URL."
+            exit 1
+          fi
+          BASE_URL="${BASE_URL%/}"
+          echo "base_url=${BASE_URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Check production homepage
+        env:
+          BASE_URL: ${{ steps.target.outputs.base_url }}
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --silent --max-time 30 \
+            --output /tmp/dairybuy-homepage.html \
+            --write-out "Homepage HTTP status: %{http_code}\n" \
+            "${BASE_URL}/"
+
+      - name: Verify production application and Supabase integration
+        env:
+          BASE_URL: ${{ steps.target.outputs.base_url }}
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --silent --max-time 30 \
+            --output /tmp/dairybuy-health.json \
+            --write-out "Health endpoint HTTP status: %{http_code}\n" \
+            "${BASE_URL}/api/health"
+          cat /tmp/dairybuy-health.json
+          jq -e '
+            .status == "healthy" and
+            .supabase.credentialsConfigured == true and
+            .supabase.databaseIntegrationActive == true
+          ' /tmp/dairybuy-health.json >/dev/null
+          echo "Production application and Supabase health checks passed."

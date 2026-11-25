@@ -1,0 +1,251 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import Link from "next/link";
+import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { useBag } from "@/components/bag/BagContext";
+import { DeliveryInfo } from "@/components/delivery/DeliveryInfo";
+import { buttonClasses } from "@/components/ui/button";
+import { resolveProductImage } from "@/lib/product-media";
+
+export function BagDrawer() {
+  const {
+    items,
+    totalCount,
+    isOpen,
+    closeBag,
+    incrementItem,
+    decrementItem,
+    removeItem,
+    clearBag,
+    flushCart,
+  } = useBag();
+  const router = useRouter();
+  const hasCompletePrices = items.every((item) => item.unitPriceInr !== null);
+  const subtotalInr = items.reduce(
+    (sum, item) => sum + (item.unitPriceInr ?? 0) * item.quantity,
+    0,
+  );
+  const formatInr = (amount: number) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2,
+    }).format(amount);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeBag();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, closeBag]);
+
+  if (!isOpen) {
+    return null;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-[#141923]/45 backdrop-blur-[2px]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bag-drawer-title"
+      onClick={closeBag}
+    >
+      <div
+        className="flex h-full w-full max-w-md flex-col border-l border-[#E2E8F0] bg-white p-6 shadow-xl sm:p-7"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+          <div>
+            <h2 id="bag-drawer-title" className="text-2xl font-bold text-[#141923]">
+              Selection Bag
+            </h2>
+            <p className="text-sm text-[#4D596B] tabular-nums">
+              {totalCount === 0
+                ? "No items selected yet"
+                : `${totalCount} ${totalCount === 1 ? "item" : "items"} in your bag`}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={closeBag}
+            aria-label="Close selection bag"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#141923] transition-colors hover:border-[#0284C7] hover:bg-[#F0F9FF]"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        {items.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF] text-[#0284C7]">
+              <ShoppingBag className="h-7 w-7" aria-hidden="true" />
+            </div>
+            <h3 className="mt-4 text-xl font-bold text-[#141923]">
+              Your bag is empty
+            </h3>
+            <p className="mt-2 max-w-xs text-sm text-[#4D596B]">
+              Browse daily dairy staples, Bengali sweets, and fresh milk to build your order.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link
+                href="/products"
+                onClick={closeBag}
+                className={buttonClasses("primary", "text-white no-underline")}
+              >
+                Browse Catalogue
+              </Link>
+              <Link
+                href="/milk"
+                onClick={closeBag}
+                className={buttonClasses("secondary", "no-underline")}
+              >
+                Choose Milk
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="mt-4 flex items-center justify-between">
+              <span className="text-xs font-medium text-[#4D596B]">
+                Saved automatically
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  clearBag();
+                }}
+                className="text-xs font-semibold text-[#9D174D] underline-offset-4 hover:underline"
+              >
+                Clear bag
+              </button>
+            </div>
+
+            <ul className="mt-3 flex-1 space-y-3 overflow-y-auto pr-1">
+              {items.map((item) => (
+                <li
+                  key={item.key}
+                  className="flex items-start gap-3 rounded-2xl border border-[#E2E8F0] bg-[#F0F9FF]/55 p-3.5"
+                >
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+                    <Image
+                      src={resolveProductImage(item.productId, item.image)}
+                      alt={item.name}
+                      width={128}
+                      height={128}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    {item.vendorName ? (
+                      <p className="truncate text-xs font-semibold text-[#0284C7]">
+                        {item.vendorName}
+                      </p>
+                    ) : null}
+                    <p className="font-heading text-sm font-bold text-[#141923]">
+                      {item.name}
+                    </p>
+                    <p className="text-xs text-[#4D596B]">{item.detail}</p>
+                    <p className="mt-1 text-xs font-bold text-[#141923] tabular-nums">
+                      {item.unitPriceInr !== null
+                        ? `₹${(item.unitPriceInr * item.quantity).toFixed(2).replace(/\.00$/, "")}`
+                        : "Rate confirmed at checkout"}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col items-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.key)}
+                      aria-label={`Remove ${item.name} from bag`}
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#4D596B] transition-colors hover:bg-[#FFF5F8] hover:text-[#9D174D]"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+
+                    <div className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-white px-1.5 py-1">
+                      <button
+                        type="button"
+                        onClick={() => decrementItem(item.key)}
+                        aria-label={`Decrease quantity of ${item.name}`}
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#141923] transition-colors hover:bg-[#F0F9FF]"
+                      >
+                        <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <span className="min-w-6 text-center text-sm font-semibold text-[#141923] tabular-nums">
+                        {item.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => incrementItem(item.key)}
+                        aria-label={`Increase quantity of ${item.name}`}
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#141923] transition-colors hover:bg-[#F0F9FF]"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-4 space-y-3 border-t border-[#E2E8F0] pt-4">
+              <dl className="space-y-2 text-sm">
+                <div className="flex items-center justify-between gap-4">
+                  <dt className="text-[#4D596B]">Subtotal</dt>
+                  <dd className="font-semibold text-[#141923] tabular-nums">
+                    {hasCompletePrices ? formatInr(subtotalInr) : "Confirming prices…"}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <dt className="text-[#4D596B]">Delivery fee</dt>
+                  <dd className="font-semibold text-[#141923]">FREE</dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 border-t border-[#E2E8F0] pt-2 text-base">
+                  <dt className="font-bold text-[#141923]">Total payable</dt>
+                  <dd className="font-bold text-[#141923] tabular-nums">
+                    {hasCompletePrices ? formatInr(subtotalInr) : "Review at checkout"}
+                  </dd>
+                </div>
+              </dl>
+              <p className="text-xs text-[#4D596B]">
+                Current catalogue prices are revalidated before your order is placed.
+              </p>
+
+              <DeliveryInfo showFee={false} />
+
+              <Link
+                href="/checkout"
+                onClick={(event) => {
+                  event.preventDefault();
+                  closeBag();
+                  void (async () => {
+                    const saved = await flushCart();
+                    if (!saved) {
+                      window.alert("Your bag could not be saved. Please try again before checkout.");
+                      return;
+                    }
+                    router.push("/checkout");
+                  })();
+                }}
+                className={buttonClasses("primary", "w-full text-white no-underline")}
+              >
+                Continue to Checkout
+              </Link>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

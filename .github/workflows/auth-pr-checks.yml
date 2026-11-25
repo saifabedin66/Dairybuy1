@@ -1,0 +1,484 @@
+name: Auth PR checks
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main, import/dairybuy-source-audit]
+    paths:
+      - "src/**"
+      - "e2e/**"
+      - "src/components/**"
+      - "src/lib/**"
+      - "playwright.config.ts"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "supabase/config.toml"
+      - "docs/**"
+      - "package.json"
+      - "package-lock.json"
+      - "next.config.*"
+      - "tsconfig.json"
+      - ".github/workflows/auth-pr-checks.yml"
+      - ".github/workflows/production-health-verification.yml"
+  push:
+    branches: ["main", "feature/supabase-auth-flow"]
+
+# This workflow is verification-only. It must never push commits to a PR branch.
+permissions:
+  contents: read
+
+# Only the newest PR commit needs a full disposable Supabase stack. This prevents
+# overlapping runs from contending for local database ports and CI resources.
+concurrency:
+  group: dairybuy-auth-pr-v2-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run lint on authentication changes
+        run: >-
+          npx eslint
+          src/app/api/cart/route.ts
+          src/app/api/orders/route.ts
+          src/app/api/orders/route.test.ts
+          src/app/api/orders/[id]/cancel/route.ts
+          src/app/api/orders/[id]/confirm-delivery/route.ts
+          src/components/orders/ConfirmDeliveryButton.tsx
+          src/app/api/orders/[id]/cancel/route.test.ts
+          src/app/account/orders/page.tsx
+          src/components/orders/CancelOrderButton.tsx
+          src/components/milk/HomeMilkConfigurator.tsx
+          src/components/bag/BagDrawer.tsx
+          src/components/delivery/DeliveryInfo.tsx
+          src/lib/services/pricing-service.ts
+          src/lib/services/vendor-service.ts
+          src/lib/services/catalogue-service.ts
+          src/lib/services/database-cart-service.ts
+          src/lib/services/cart-service.ts
+          src/lib/milk.ts
+          src/app/checkout/page.tsx
+          src/app/orders/[id]/page.tsx
+          src/components/checkout/CheckoutClient.tsx
+          src/components/bag/BagContext.tsx
+          src/lib/bag.ts
+          src/lib/services/auth-service.ts
+          src/lib/services/order-address-snapshot.ts
+          src/lib/services/order-address-snapshot.test.ts
+          src/lib/services/__tests__/auth-and-security.test.ts
+          src/lib/services/database-cart-service.ts
+          src/lib/services/persisted-cart-service.ts
+          src/lib/services/__tests__/database-schema.test.ts
+          src/lib/services/__tests__/persisted-cart-service.test.ts
+          src/lib/supabase/server.ts
+          src/lib/supabase/verify-session.ts
+          src/lib/supabase/verify-session.test.ts
+          src/lib/supabase/proxy.ts
+          proxy.ts
+          src/app/auth/actions.ts
+          src/app/auth/callback/route.ts
+          src/app/login/page.tsx
+          src/app/signup/page.tsx
+          src/app/account/page.tsx
+          src/app/orders/[id]/page.tsx
+          src/app/admin/orders/page.tsx
+          src/app/admin/orders/[id]/page.tsx
+          src/lib/supabase/types.ts
+          src/components/layout/SiteHeader.tsx
+          playwright.config.ts
+          e2e/auth.spec.ts
+          e2e/checkout-validation.spec.ts
+          e2e/cod-customer-journey.spec.ts
+          src/app/api/subscriptions/quote/route.ts
+          src/app/api/subscriptions/quote/route.test.ts
+          src/app/api/subscriptions/checkout/route.ts
+          src/app/api/subscriptions/checkout/route.test.ts
+          src/app/api/cron/subscription-deliveries/route.ts
+          src/app/api/cron/subscription-deliveries/route.test.ts
+          src/app/admin/subscription-deliveries/page.tsx
+          src/app/admin/subscription-deliveries/[id]/page.tsx
+          src/app/admin/subscription-deliveries/[id]/actions.ts
+          src/app/admin/subscription-deliveries/[id]/DeliveryActions.tsx
+          src/lib/services/admin-subscription-deliveries.ts
+          src/lib/services/admin-subscription-deliveries.test.ts
+          src/app/account/subscriptions/page.tsx
+          src/app/account/subscriptions/[id]/page.tsx
+          src/app/account/subscriptions/new/page.tsx
+          src/app/milk/page.tsx
+          src/components/subscriptions/SubscriptionCheckoutClient.tsx
+          e2e/subscription-checkout.spec.ts
+          e2e/mobile-touch-smoke.spec.ts
+          src/components/home/HeroCarousel.tsx
+          src/components/catalogue/ProductCard.tsx
+          src/components/milk/MilkVendorSelector.tsx
+          src/components/layout/LocationStrip.tsx
+
+      - name: Run TypeScript checks
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm test -- --reporter=dot
+
+      - name: Build application
+        run: npm run build
+
+  database-rbac:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.0.0
+
+      # Starts a fresh local stack and applies only repository migrations.
+      # No project ref, access token, DB password, or remote flag is supplied.
+      - name: Start disposable local Supabase stack
+        run: supabase start
+
+      - name: Run RBAC pgTAP regression test against local database
+        run: supabase test db supabase/tests/database/rbac_customer_admin_boundary.test.sql
+      - name: Run authenticated cart persistence regression
+        run: supabase test db supabase/tests/database/cart_persistence.test.sql
+      - name: Run cart security regression
+        run: supabase test db supabase/tests/database/cart_security_regression.test.sql
+
+      - name: Run two-customer subscription RLS isolation regression
+        run: supabase test db supabase/tests/database/customer_auth_isolation.test.sql
+
+      - name: Run Phase 4.4.2 inventory lock-order pgTAP regression
+        run: supabase test db supabase/tests/database/phase4_4_2_inventory_lock_order.test.sql
+
+      - name: Run Phase 4.4.4 cancellation RPC security regression
+        run: supabase test db supabase/tests/database/phase4_4_4_order_cancellation.test.sql
+
+      - name: Run Phase 4.4.5 order status transition regression
+        run: supabase test db supabase/tests/database/phase4_4_5_order_status_transition.test.sql
+
+      - name: Run Phase 4.4.6.2 immutable address snapshot regression
+        run: supabase test db supabase/tests/database/phase4_4_6_2_order_address_snapshot.test.sql
+
+      - name: Run Phase 4.4.6.3 customer/admin delivery completion regression
+        run: supabase test db supabase/tests/database/phase4_4_6_3_customer_delivery_confirmation.test.sql
+
+      - name: Run Phase 4.4.8 safe initial COD history backfill regression
+        run: supabase test db supabase/tests/database/phase4_4_8_safe_initial_cod_history_backfill.test.sql
+
+      - name: Run Stage C security hardening regression
+        run: supabase test db supabase/tests/database/stage_c_security_hardening.test.sql
+
+      - name: Run Stage B subscription COD baseline contract regression
+        run: supabase test db supabase/tests/database/stage_b_subscription_cod_baseline.test.sql
+
+      - name: Run Stage B dual-payment subscription contract regression
+        run: supabase test db supabase/tests/database/stage_b_subscription_dual_payment_contract.test.sql
+      - name: Run order-level maximum delivery-fee contract regression
+        run: supabase test db supabase/tests/database/order_level_delivery_fee_contract.test.sql
+      - name: Run first-order complimentary 250 ml milk offer contract regression
+        run: supabase test db supabase/tests/database/first_order_250ml_offer.test.sql
+      - name: Run Stage B3 subscription lifecycle and inventory contract regression
+        run: supabase test db supabase/tests/database/stage_b3_subscription_operations_contract.test.sql
+      - name: Run customer feedback milk pricing and delivery policy regression
+        run: supabase test db supabase/tests/database/customer_feedback_milk_pricing_and_delivery_rules.test.sql
+
+      - name: Run inventory reservation concurrency regression
+        run: bash supabase/tests/concurrency/inventory-reservation-concurrency.sh
+
+      - name: Run end-to-end authenticated COD order RPC concurrency regression
+        run: bash supabase/tests/concurrency/create-cod-order-rpc-concurrency.sh
+
+      - name: Run concurrent customer order cancellation regression
+        run: bash supabase/tests/concurrency/customer-order-cancellation-concurrency.sh
+
+      - name: Stop disposable local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
+
+  auth-e2e:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.0.0
+
+      # No project ref, hosted token, DB password, or remote flag is supplied.
+      - name: Start isolated local Supabase + Mailpit
+        run: supabase start
+
+      - name: Export and validate loopback-only Supabase environment
+        shell: bash
+        run: |
+          set -a
+          source <(supabase status -o env)
+          set +a
+
+          if [[ "${API_URL:-}" != http://127.0.0.1:* && "${API_URL:-}" != http://localhost:* ]]; then
+            echo "::error::Refusing non-loopback Supabase API URL: ${API_URL:-<missing>}"
+            exit 1
+          fi
+
+          ANON_KEY_VALUE="${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
+          if [[ -z "$ANON_KEY_VALUE" ]]; then
+            echo "::error::Supabase local CLI did not return ANON_KEY or PUBLISHABLE_KEY"
+            exit 1
+          fi
+          if [[ -z "${SERVICE_ROLE_KEY:-}" ]]; then
+            echo "::error::Supabase local CLI did not return SERVICE_ROLE_KEY for server-side catalogue pricing"
+            exit 1
+          fi
+
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY_VALUE"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000"
+            echo "PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000"
+            echo "MAILPIT_API_URL=http://127.0.0.1:54324"
+          } >> "$GITHUB_ENV"
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Install Chromium and OS dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Build app against local Supabase
+        run: npm run build
+
+      - name: Start production app and wait for readiness
+        shell: bash
+        run: |
+          npm run start -- -H 127.0.0.1 > /tmp/dairybuy-next.log 2>&1 &
+          echo $! > /tmp/dairybuy-next.pid
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:3000/login > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/dairybuy-next.log
+          echo "::error::Next.js did not become ready"
+          exit 1
+
+      - name: Run customer authentication and checkout browser tests
+        run: npx playwright test --grep-invert "Customer subscription checkout"
+
+      - name: Run mobile touch and navigation smoke tests
+        run: npx playwright test e2e/mobile-touch-smoke.spec.ts
+
+      - name: Install PostgreSQL client for isolated database assertions
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Assert the customer COD lifecycle persisted exactly as expected
+        shell: bash
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $assertions$
+          DECLARE
+            order_count integer;
+            item_count integer;
+            payment_count integer;
+            cancelled_count integer;
+            delivered_count integer;
+            out_for_delivery_count integer;
+            reservation_count integer;
+            initial_history_count integer;
+          BEGIN
+            SELECT count(*) INTO order_count
+            FROM public.orders
+            WHERE order_type='one_time' AND payment_method='cod';
+            IF order_count <> 2 THEN
+              RAISE EXCEPTION 'Expected two real one-time COD orders, found %', order_count;
+            END IF;
+
+            SELECT count(*) INTO item_count
+            FROM public.order_items oi
+            JOIN public.orders o ON o.id=oi.order_id
+            WHERE o.order_type='one_time' AND o.payment_method='cod';
+            IF item_count <> 2 THEN
+              RAISE EXCEPTION 'Expected two persisted order items, found %', item_count;
+            END IF;
+
+            SELECT count(*) INTO payment_count
+            FROM public.payments p
+            JOIN public.orders o ON o.id=p.order_id
+            WHERE o.order_type='one_time' AND o.payment_method='cod'
+              AND p.gateway='cod' AND p.method='cod' AND p.status='pending';
+            IF payment_count <> 2 THEN
+              RAISE EXCEPTION 'Expected two pending COD payment records, found %', payment_count;
+            END IF;
+
+            SELECT count(*) INTO cancelled_count
+            FROM public.orders
+            WHERE order_type='one_time' AND payment_method='cod' AND status='cancelled';
+            SELECT count(*) INTO delivered_count
+            FROM public.orders
+            WHERE order_type='one_time' AND payment_method='cod' AND status='delivered';
+            IF cancelled_count <> 1 OR delivered_count <> 1 THEN
+              RAISE EXCEPTION 'Expected one cancelled and one delivered order; found cancelled %, delivered %',
+                cancelled_count, delivered_count;
+            END IF;
+
+            SELECT count(*) INTO out_for_delivery_count
+            FROM public.order_status_history h
+            JOIN public.orders o ON o.id=h.order_id
+            WHERE o.order_type='one_time' AND o.payment_method='cod'
+              AND h.to_status='out_for_delivery';
+            IF out_for_delivery_count <> 1 THEN
+              RAISE EXCEPTION 'Expected one authorized out-for-delivery transition, found %', out_for_delivery_count;
+            END IF;
+
+            SELECT count(*) INTO initial_history_count
+            FROM public.order_status_history h
+            JOIN public.orders o ON o.id=h.order_id
+            WHERE o.order_type='one_time' AND o.payment_method='cod'
+              AND h.from_status IS NULL AND h.to_status='pending_confirmation';
+            IF initial_history_count <> 2 THEN
+              RAISE EXCEPTION 'Expected two initial pending_confirmation history events, found %', initial_history_count;
+            END IF;
+
+            SELECT count(*) INTO reservation_count
+            FROM public.inventory_movements
+            WHERE movement_type='order_reservation';
+            IF reservation_count <> 2 THEN
+              RAISE EXCEPTION 'Expected two inventory reservations, found %', reservation_count;
+            END IF;
+
+            IF EXISTS (SELECT 1 FROM public.refunds) THEN
+              RAISE EXCEPTION 'COD-only Stage A must not create refunds';
+            END IF;
+            IF EXISTS (SELECT 1 FROM public.cod_collections) THEN
+              RAISE EXCEPTION 'Customer delivery confirmation must not falsely record COD cash collection';
+            END IF;
+            IF EXISTS (SELECT 1 FROM public.subscriptions) OR EXISTS (SELECT 1 FROM public.subscription_deliveries) THEN
+              RAISE EXCEPTION 'One-time COD journey unexpectedly created subscription records';
+            END IF;
+            IF EXISTS (
+              SELECT 1 FROM public.orders
+              WHERE order_type='one_time' AND payment_method='cod'
+                AND (delivery_address_snapshot_source <> 'checkout'
+                  OR delivery_address_snapshot->>'recipient_name' <> 'COD E2E Recipient')
+            ) THEN
+              RAISE EXCEPTION 'COD order is missing its immutable checkout address snapshot';
+            END IF;
+            IF EXISTS (
+              SELECT 1 FROM public.inventory
+              WHERE product_variant_id='ghee-red-cow-200ml'
+                AND service_area_id='00000000-0000-0000-0000-000000000001'
+                AND (available_stock <> 0 OR reserved_stock <> 0)
+            ) THEN
+              RAISE EXCEPTION 'Disposable E2E inventory fixture was not restored';
+            END IF;
+          END
+          $assertions$;
+          SQL
+
+      - name: Run subscription checkout browser journeys
+        run: npx playwright test e2e/subscription-checkout.spec.ts
+
+      - name: Assert COD-only subscriptions and no premature delivery
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $assertions$
+          DECLARE
+            cod_count integer;
+            prepaid_count integer;
+            delivery_count integer;
+            subscription_order_count integer;
+          BEGIN
+            SELECT count(*) INTO cod_count
+            FROM public.subscriptions s
+            JOIN public.payments p ON p.subscription_id=s.id
+            WHERE s.status='active' AND s.cod_activated_at IS NOT NULL
+              AND s.payment_verified_at IS NULL
+              AND p.gateway='cod' AND p.method='cod' AND p.status='pending';
+            IF cod_count <> 2 THEN
+              RAISE EXCEPTION 'Expected two active per-delivery COD subscriptions with pending COD agreements (API and UI journeys), found %', cod_count;
+            END IF;
+
+            SELECT count(*) INTO prepaid_count
+            FROM public.subscriptions s
+            JOIN public.payments p ON p.subscription_id=s.id
+            WHERE s.status='pending_payment' AND s.payment_verified_at IS NULL
+              AND s.cod_activated_at IS NULL
+              AND p.gateway='pending_online' AND p.method='online' AND p.status='pending'
+              AND p.amount_paise=s.total_paise;
+            IF prepaid_count <> 0 THEN
+              RAISE EXCEPTION 'COD-only launch must not create pending prepaid subscriptions, found %', prepaid_count;
+            END IF;
+
+            SELECT count(*) INTO delivery_count
+            FROM public.subscription_deliveries d
+            JOIN public.subscriptions s ON s.id=d.subscription_id;
+            SELECT count(*) INTO subscription_order_count
+            FROM public.orders WHERE order_type='subscription';
+            IF delivery_count <> 0 OR subscription_order_count <> 0 THEN
+              RAISE EXCEPTION 'Subscription checkout must not generate deliveries/orders before schedule/payment gates; deliveries %, orders %',
+                delivery_count, subscription_order_count;
+            END IF;
+          END
+          $assertions$;
+          SQL
+
+      - name: Upload Playwright diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dairybuy-auth-e2e-diagnostics
+          path: |
+            playwright-report/
+            test-results/
+            /tmp/dairybuy-next.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Stop Next.js app
+        if: always()
+        run: |
+          if [ -f /tmp/dairybuy-next.pid ]; then
+            kill "$(cat /tmp/dairybuy-next.pid)" 2>/dev/null || true
+          fi
+
+      - name: Stop disposable local Supabase stack
+        if: always()
+        run: supabase stop --no-backup
