@@ -180,7 +180,7 @@ export default async function OrderConfirmationPage({
               <div className="flex justify-between">
                 <dt className="text-[#4D596B]">Delivery fee</dt>
                 <dd className="tabular-nums">
-                  {formatInr(order.delivery_fee_paise)}
+                  {order.delivery_fee_paise === 0 ? "FREE" : formatInr(order.delivery_fee_paise)}
                 </dd>
               </div>
               <div className="flex justify-between text-base font-bold">
