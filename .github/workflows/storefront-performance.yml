@@ -106,13 +106,13 @@ jobs:
           const fs = require("node:fs");
           const route = process.argv[2];
           const result = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
-          const p95 = result.latency?.p95 ?? Infinity;
+          const p97_5 = result.latency?.p97_5 ?? Infinity;
           const errors = result.errors ?? 0;
           const timeouts = result.timeouts ?? 0;
           const non2xx = result.non2xx ?? 0;
           const rps = result.requests?.average ?? 0;
-          console.log(JSON.stringify({ route, p95_ms: p95, requests_per_second: rps, errors, timeouts, non2xx }));
-          if (errors || timeouts || non2xx || p95 > 2500 || rps < 10) {
+          console.log(JSON.stringify({ route, p97_5_ms: p97_5, requests_per_second: rps, errors, timeouts, non2xx }));
+          if (errors || timeouts || non2xx || p97_5 > 2500 || rps < 10) {
             console.error(`Performance budget failed for ${route}`);
             process.exit(1);
           }
