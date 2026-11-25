@@ -56,7 +56,7 @@ export function HeroCarousel() {
           <div className={`absolute inset-x-0 bottom-0 z-30 flex min-h-[48%] flex-col justify-end p-5 pb-14 sm:inset-y-0 sm:w-[47%] sm:justify-center sm:p-8 sm:pb-8 lg:p-12 ${activeScene.side === "right" ? "sm:right-0 sm:items-end sm:text-right" : "sm:left-0 sm:items-start sm:text-left"}`}>
             <p className="text-[10px] font-bold tracking-[0.18em] text-[#9D174D] sm:text-xs">{activeScene.eyebrow}</p>
             <h1 className="mt-2 max-w-sm font-heading text-3xl font-extrabold leading-[1.02] tracking-tight text-[#17283D] sm:text-4xl lg:text-5xl">{activeScene.title}</h1>
-            <Link href={activeScene.href} className={buttonClasses("primary", "mt-4 inline-flex min-h-10 w-fit items-center gap-2 rounded-full px-5 text-xs font-bold text-white no-underline sm:mt-6 sm:min-h-12 sm:px-6 sm:text-sm")}>
+            <Link href={activeScene.href} className={buttonClasses("primary", "mt-4 inline-flex min-h-11 w-fit items-center gap-2 rounded-full px-5 text-xs font-bold text-white no-underline sm:mt-6 sm:min-h-12 sm:px-6 sm:text-sm")}>
               {activeScene.cta}<ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
