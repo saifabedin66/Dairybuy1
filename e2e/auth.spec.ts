@@ -151,6 +151,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
 
   test('mobile touch opens the selection bag, adds milk, and navigates', async ({ browser }) => {
     const page = await browser.newPage({
+      baseURL: appOrigin,
       viewport: { width: 390, height: 844 },
       isMobile: true,
       hasTouch: true,
