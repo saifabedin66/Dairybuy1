@@ -16,7 +16,7 @@ export function CancelOrderButton({
   cancellationDeadlineTime,
 }: {
   orderId: string;
-  cancellationDeadlineTime?: string;
+  cancellationDeadlineTime?: string | undefined;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
