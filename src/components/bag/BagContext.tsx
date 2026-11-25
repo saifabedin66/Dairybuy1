@@ -505,7 +505,6 @@ export function BagProvider({ children }: { children: ReactNode }) {
       clearBag,
       flushCart,
       getQuantity,
-      markCurrentAccountCartPending,
     ],
   );
 

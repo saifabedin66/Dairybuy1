@@ -4,7 +4,7 @@ Customer web app for Dairybuy, a centrally managed dairy delivery business in Ko
 
 ## Setup
 
-Requires Node.js 20.9 or newer (22 recommended, see `.nvmrc`) and npm.
+Requires Node.js 22.x (see `.nvmrc`) and npm.
 
 ```bash
 npm ci

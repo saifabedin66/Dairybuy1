@@ -31,6 +31,7 @@ export function isAdminOrOwner(role: UserRole): boolean {
  * design is implemented consistently in both the database and application.
  */
 export function roleHasPermission(role: UserRole, _permission: StaffPermission): boolean {
+  void _permission;
   return isAdminOrOwner(role);
 }
 

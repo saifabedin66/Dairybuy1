@@ -26,7 +26,7 @@ type HomeMilkConfiguratorProps = {
 
 type MilkQuote = {
   key: string;
-  status: "loading" | "ready" | "error";
+  status: "ready" | "error";
   unitPricePaise?: number;
   lineTotalPaise?: number;
   error?: string;
@@ -187,11 +187,9 @@ export function HomeMilkConfigurator({
 
   useEffect(() => {
     if (!selectedVendorId || !selectedVariantId || !isOrderableMilkQuantity(litres)) {
-      setQuote(null);
       return;
     }
     const controller = new AbortController();
-    setQuote({ key: selectionKey, status: "loading" });
     void fetchMilkQuote({
       key: "milk:" + selectedVendorId + ":" + milkType + ":" + litres,
       productVariantId: selectedVariantId,
@@ -220,6 +218,8 @@ export function HomeMilkConfigurator({
   }, [selectionKey, selectedVendorId, selectedVariantId, milkType, litres, quantity]);
 
   const currentQuote = quote?.key === selectionKey ? quote : null;
+  const isQuotePending = currentQuote === null &&
+    Boolean(selectedVendorId && selectedVariantId && isOrderableMilkQuantity(litres));
   const unitPriceInr = currentQuote?.status === "ready" && currentQuote.unitPricePaise !== undefined
     ? currentQuote.unitPricePaise / 100
     : null;
@@ -488,7 +488,7 @@ export function HomeMilkConfigurator({
               <div className="flex items-baseline justify-between gap-2">
                 <dt className="text-[#4D596B]">Total payable</dt>
                 <dd className="text-2xl font-bold text-[#141923] tabular-nums">
-                  {totalInr !== null ? formatInr(totalInr) : currentQuote?.status === "loading" ? "Checking…" : "Rate unavailable"}
+                  {totalInr !== null ? formatInr(totalInr) : isQuotePending ? "Checking…" : "Rate unavailable"}
                 </dd>
               </div>
             </dl>
@@ -503,7 +503,7 @@ export function HomeMilkConfigurator({
             >
               <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                {adding ? "Verifying & adding…" : totalInr !== null ? "Add to Bag · " + formatInr(totalInr) : currentQuote?.status === "loading" ? "Verifying live price…" : "Price unavailable"}
+                {adding ? "Verifying & adding…" : totalInr !== null ? "Add to Bag · " + formatInr(totalInr) : isQuotePending ? "Verifying live price…" : "Price unavailable"}
               </span>
             </button>
 
