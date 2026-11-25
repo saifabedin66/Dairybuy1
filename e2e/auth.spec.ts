@@ -184,7 +184,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
       await bag.getByRole('button', { name: 'Close selection bag' }).tap();
 
       await configurator.getByRole('link', { name: 'Compare all vendors & rate chart' }).tap();
-      await expect(page).toHaveURL(/\\/milk$/);
+      await expect(page).toHaveURL(/\/milk$/);
     } finally {
       await page.close();
     }
