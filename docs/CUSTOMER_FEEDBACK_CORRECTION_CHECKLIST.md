@@ -124,6 +124,7 @@ Base: `import/dairybuy-source-audit` (not production)
 - Fresh Picks copy updated; the redundant pink configurator intro and red Product Catalogue intro were removed while retaining the main headings.
 - About heading and second paragraph updated to the exact requested copy.
 - Firni product category remains `sweets`; the product page no longer normalizes it into Doi, and homepage discovery links to `/products?category=sweets`.
+- Removed the three repetitive homepage sections: Bengali Dairy Favourites, Breakfast Essentials, and Everyday Dairy. Their products remain available in the main catalogue/category discovery.
 - Customer-facing "Approved" wording removed from the identified homepage, milk, catalogue, vendor and About copy. Internal database authorization fields and internal identifiers remain unchanged.
 - Subscription artwork accessibility labels no longer add the brand name. The actual banner image artwork still needs a clean asset-level edit.
 - Password show/hide controls added to login and signup; Playwright coverage added.
@@ -136,8 +137,7 @@ Base: `import/dairybuy-source-audit` (not production)
 
 ### Still open
 
-- Remove the actual Dairybuy logo/name from the subscription banner image artwork.
-- Subscription banner image artwork still needs a clean asset-level brand/logo removal. The current pixel-retouch attempt was not committed because it left visible patch artifacts; preserve the original layout, products, headline and ₹60 offer when completing this.
+- Remove the actual Dairybuy logo/name from the subscription banner image artwork. The pixel-retouch attempt was not committed because it left visible patch artifacts; preserve the original layout, products, headline and ₹60 offer.
 - Complete the full mobile touch/CTA navigation audit and two-customer concurrent cart/order isolation tests.
 - Run and fix the full CI suite. Do not mark source changes complete until CI passes.
 - Review the migration on a disposable local database. Do not apply it to hosted dev or production without approval.
