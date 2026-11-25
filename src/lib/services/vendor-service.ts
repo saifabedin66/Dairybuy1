@@ -85,7 +85,7 @@ export const APPROVED_VENDORS: readonly VendorDetails[] = [
     suppliesCow: true,
     suppliesBuffalo: true,
     pricingStatus: 'confirmed',
-    description: 'Approved Dairybuy milk vendor. Complete workbook pricing confirmed. Buffalo prices differ from cow.',
+    description: 'Dairybuy milk vendor. Updated customer prices are confirmed.',
   },
   {
     id: 'canteen-milk-centre',
