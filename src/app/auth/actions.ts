@@ -7,12 +7,7 @@ import { hasExpectedAuthUser } from '@/lib/supabase/verify-session';
 export type AuthState = { error?: string; message?: string };
 
 const genericError = 'We could not complete your request. Please check your details and try again.';
-const siteUrl = () => {
-  if (process.env.NODE_ENV === 'production' && !process.env['PLAYWRIGHT_BASE_URL']) {
-    return 'https://dairybuy.com';
-  }
-  return (process.env['NEXT_PUBLIC_SITE_URL'] || process.env['PLAYWRIGHT_BASE_URL'] || 'http://localhost:3000').replace(/\/+$/, '');
-};
+import { getPublicSiteUrl } from '@/lib/site-url';
 
 export async function signInAction(_state: AuthState, form: FormData): Promise<AuthState> {
   const email = String(form.get('email') || '').trim().toLowerCase();
@@ -44,7 +39,7 @@ export async function signUpAction(_state: AuthState, form: FormData): Promise<A
       password,
       options: {
         data: { full_name: fullName },
-        emailRedirectTo: new URL('/auth/callback?next=/account', siteUrl()).toString(),
+        emailRedirectTo: new URL('/auth/callback?next=/account', getPublicSiteUrl()).toString(),
       },
     });
     if (error) {
