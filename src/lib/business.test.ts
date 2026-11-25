@@ -4,7 +4,7 @@ import { DELIVERY_FEE_INR, MAX_MILK_LITRES, MILK_SIZES, MILK_VOLUME_OPTIONS, MIN
 describe("CSV-backed business configuration", () => {
   it("does not add a generic order-level delivery fee", () => {
     expect(DELIVERY_FEE_INR).toBe(0);
-    expect(deliveryFeeLabel()).toBe("Included in displayed prices");
+    expect(deliveryFeeLabel()).toBe("FREE");
   });
   it("keeps 500 ml and 1 L as reference variants while supporting up to 10 L", () => {
     expect(MILK_SIZES.map((size) => size.label)).toEqual(["500 ml", "1 L"]);
