@@ -29,10 +29,10 @@ const variants: Variant[] = [
 const prices: Price[] = [
   { vendor_id:"healthy-haryana", product_variant_id:"cow-500", milk_type:"cow", price_per_delivery_paise:4100, plan_7_day_paise:28700, plan_30_day_paise:123000, delivery_fee_paise:0, total_customer_delivery_paise:4100, is_current:true, effective_to:null },
   { vendor_id:"healthy-haryana", product_variant_id:"cow-1l", milk_type:"cow", price_per_delivery_paise:7800, plan_7_day_paise:54600, plan_30_day_paise:234000, delivery_fee_paise:0, total_customer_delivery_paise:7800, is_current:true, effective_to:null },
-  { vendor_id:"healthy-haryana", product_variant_id:"buffalo-500", milk_type:"buffalo", price_per_delivery_paise:4100, plan_7_day_paise:35000, plan_30_day_paise:150000, delivery_fee_paise:900, total_customer_delivery_paise:5000, is_current:true, effective_to:null },
-  { vendor_id:"healthy-haryana", product_variant_id:"buffalo-1l", milk_type:"buffalo", price_per_delivery_paise:7800, plan_7_day_paise:59500, plan_30_day_paise:255000, delivery_fee_paise:700, total_customer_delivery_paise:8500, is_current:true, effective_to:null },
+  { vendor_id:"healthy-haryana", product_variant_id:"buffalo-500", milk_type:"buffalo", price_per_delivery_paise:4100, plan_7_day_paise:28700, plan_30_day_paise:123000, delivery_fee_paise:0, total_customer_delivery_paise:4100, is_current:true, effective_to:null },
+  { vendor_id:"healthy-haryana", product_variant_id:"buffalo-1l", milk_type:"buffalo", price_per_delivery_paise:7800, plan_7_day_paise:54600, plan_30_day_paise:234000, delivery_fee_paise:0, total_customer_delivery_paise:7800, is_current:true, effective_to:null },
   { vendor_id:"canteen-milk-centre", product_variant_id:"canteen-500", milk_type:"canteen", price_per_delivery_paise:2900, plan_7_day_paise:26600, plan_30_day_paise:114000, delivery_fee_paise:900, total_customer_delivery_paise:3800, is_current:true, effective_to:null },
-  { vendor_id:"canteen-milk-centre", product_variant_id:"canteen-1l", milk_type:"canteen", price_per_delivery_paise:5200, plan_7_day_paise:42000, plan_30_day_paise:180000, delivery_fee_paise:800, total_customer_delivery_paise:6000, is_current:true, effective_to:null },
+  { vendor_id:"canteen-milk-centre", product_variant_id:"canteen-1l", milk_type:"canteen", price_per_delivery_paise:5000, plan_7_day_paise:35000, plan_30_day_paise:150000, delivery_fee_paise:0, total_customer_delivery_paise:5000, is_current:true, effective_to:null },
   { vendor_id:"healthy-haryana", product_variant_id:"cow-500", milk_type:"cow", price_per_delivery_paise:9999, plan_7_day_paise:1, plan_30_day_paise:1, delivery_fee_paise:0, total_customer_delivery_paise:9999, is_current:false, effective_to:null },
 ];
 
@@ -44,7 +44,7 @@ describe("Supabase milk vendor mapping", () => {
   it("maps customer-facing CSV totals for cow and buffalo", () => {
     expect(result.vendors[0]?.verifiedOptions).toEqual([
       { type:"cow", variantId500ml:"cow-500", variantId1l:"cow-1l", price500mlInr:41, pricePerLitreInr:78, price500mlPaise:4100, delivery500mlPaise:0, price1lPaise:7800, delivery1lPaise:0, plan7DayInr:546, plan30DayInr:2340 },
-      { type:"buffalo", variantId500ml:"buffalo-500", variantId1l:"buffalo-1l", price500mlInr:50, pricePerLitreInr:85, price500mlPaise:4100, delivery500mlPaise:900, price1lPaise:7800, delivery1lPaise:700, plan7DayInr:595, plan30DayInr:2550 },
+      { type:"buffalo", variantId500ml:"buffalo-500", variantId1l:"buffalo-1l", price500mlInr:41, pricePerLitreInr:78, price500mlPaise:4100, delivery500mlPaise:0, price1lPaise:7800, delivery1lPaise:0, plan7DayInr:546, plan30DayInr:2340 },
     ]);
   });
   it("maps Canteen as a single-vendor arrangement with CSV component breakdown", () => {
