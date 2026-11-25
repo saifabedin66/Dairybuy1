@@ -158,3 +158,64 @@ Base: `import/dairybuy-source-audit` (not production)
 - Checklist status update commit: `711743e8cfa1d7a3c780e593f2dad631ae21f7ce`.
 - Hosted migrations and production deployment were not executed.
 
+
+
+## Status reconciliation — 2026-11-25 (after PR #2 and performance work)
+
+The checkboxes above are the original acceptance checklist. The evidence below is the current status; a generated local image is not counted as an asset replacement until the binary in `public/images/banners/Subscription_banner.webp` is replaced and verified in a preview.
+
+### Screenshot groups 1–10 — homepage/content
+
+| Screenshot item | Status | Evidence / remaining work |
+|---|---|---|
+| Announcement strip: FREE delivery + COD | Complete in source | PR #2; isolated CI passed |
+| Kolkata location strip + pincode validation | Complete in source | PR #2; configured service-area validation retained |
+| Remove top-strip morning/evening wording | Complete in source | PR #2 |
+| Fresh Picks supporting copy | Complete in source | PR #2 |
+| Milk configurator quantity, price, Add to Bag | Partially verified | Existing E2E and mobile tests pass; complete manual mobile interaction/price visual audit still required |
+| Subscription banner remove standalone logo/name | Artwork generated, repo replacement pending | New local WebP is brand-name-free, 1774×887; must replace exact repository asset path and verify preview |
+| Remove three repetitive homepage sections | Complete in source | PR #2; products remain in catalogue |
+| Remove redundant coloured intro lines | Complete in source | PR #2 |
+| About heading and exact paragraph | Complete in source | PR #2 |
+| Firni separate from Doi | Complete in source | PR #2; sweets category retained |
+| Remove customer-facing “Approved” wording | Complete for audited copy | PR #2; run final full-site copy scan |
+| Remove redundant category/product sections | Complete in source | PR #2 |
+| Keep important products/catalogue records | Complete in source | PR #2; catalogue/database tests passed |
+
+### Screenshot groups 11–12 — cart and checkout
+
+- Customer-per-delivery milk prices and free delivery: source migration and 14/14 isolated pgTAP assertions passed.
+- Cart line prices, FREE delivery and payable total: implemented in PR #2 and covered by checkout/database regression.
+- Authoritative server-side price validation, COD idempotency and inventory locking: isolated database and E2E regressions passed.
+- Hosted Dev and Production are still wrong: only 7/14 target price rows match, delivery fee components remain nonzero, Canteen catalogue remains ₹38/₹60 instead of ₹29/₹50. Do not mark live pricing complete.
+
+### Screenshot 13 — authentication, mobile and concurrency
+
+- Password show/hide: implemented in PR #2 and covered by CI.
+- Mobile hit areas and tap navigation: existing dedicated smoke suite passed 7/7 in CI.
+- New tap-to-visible-state budget: added at 500 ms; new CI result pending.
+- Two-customer RLS isolation, inventory race and COD order idempotency: isolated database regression passed.
+- Manual device audit across every CTA, authenticated cart and checkout remains open.
+
+### Delivery policy and subscription pricing
+
+- Source migrations set morning 8–11 AM, evening 5–9 PM, midnight morning-order cutoff, 3 PM evening-order cutoff, and 7 AM / 4 PM cancellation deadlines.
+- The exact 14 milk pricing records, 7-/30-day base arithmetic, ₹29/₹50 Canteen prices, ₹60 monthly promotion and free delivery all pass isolated regression.
+- Hosted Dev/Production do not yet match these source values. Migration-history parity, function diff, backup and rollback plan are required before applying to hosted Dev.
+
+### Performance and speed
+
+- Server-side public catalogue/vendor caching, 15-second ISR/cache policy, anonymous auth-refresh bypass, 500 ms mobile interaction assertions, and a 100-concurrent-connection Autocannon workflow have been added to the source branch.
+- The load benchmark has not yet passed; do not claim 100 concurrent visitors are proven fast until its CI output is reviewed.
+- Lighthouse/Core Web Vitals, real Android profiling and stepped 10/25/50/100 load testing remain outstanding.
+
+### Release blockers
+
+1. Replace the banner binary at `public/images/banners/Subscription_banner.webp` and visually verify it.
+2. Pass the pending CI run for caching, mobile interaction and API contract changes.
+3. Pass the new 100-concurrent-connection load workflow; tune any route that exceeds p95/error/throughput budgets.
+4. Complete full screenshot/device manual audit.
+5. Reconcile hosted Dev migration history and live price/slot/function drift; take backup and prepare rollback before any hosted Dev migration.
+6. Verify Dev prices, cart, checkout, COD, subscription quote and delivery scheduler after migration.
+7. Merge the source-import PR only after CI and review; the full app is still not the default `main` source.
+8. Production deployment/health check is a separate release step; no Production migration or deployment has been performed.
