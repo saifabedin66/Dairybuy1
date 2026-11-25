@@ -395,7 +395,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       try {
         await adminPage.goto("/login");
         await adminPage.getByLabel("Email").fill(adminEmail);
-        await adminPage.getByLabel("Password").fill("Dairybuy-Admin-E2E-Only-2026!");
+        await adminPage.getByRole("textbox", { name: "Password", exact: true }).fill("Dairybuy-Admin-E2E-Only-2026!");
         await adminPage.getByRole("button", { name: "Login" }).click();
         await expect(adminPage).toHaveURL(/\/account$/);
         await adminPage.goto(`/admin/orders/${deliveryOrderId}`);
