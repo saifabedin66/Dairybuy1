@@ -11,7 +11,6 @@ import { HomeMilkConfigurator } from "@/components/milk/HomeMilkConfigurator";
 import { FirstOrderOfferBanner } from "@/components/home/FirstOrderOfferBanner";
 import { SubscriptionBanner } from "@/components/home/SubscriptionBanner";
 import { buttonClasses } from "@/components/ui/button";
-import { deliveryFeeLabel } from "@/lib/business";
 import { loadStorefrontHomeData } from "@/lib/services/storefront-server";
 
 export const dynamic = "force-dynamic";
@@ -181,8 +180,7 @@ export default async function Home() {
       <div className="border-b border-[#FBCFE8] bg-[#FFF5F8] py-1.5 text-center text-xs font-medium text-[#9D174D]">
         <Container>
           <span>
-            Kolkata Morning &amp; Evening Delivery · Delivery fee:{" "}
-            <strong className="font-semibold">{deliveryFeeLabel()}</strong> · Cash on Delivery
+            Delivery is FREE · Cash on Delivery Available
           </span>
         </Container>
       </div>
@@ -258,7 +256,7 @@ export default async function Home() {
                 Fresh picks from the catalogue
               </h2>
               <p className="mt-1.5 text-sm text-[#4D596B] sm:text-base">
-                Pick pack sizes directly and add verified dairy staples to your bag.
+                Select your preferred quantity and add dairy items to your cart.
               </p>
             </div>
             <Link
@@ -289,13 +287,13 @@ export default async function Home() {
         <Container>
           <div className="mb-6 max-w-2xl">
             <p className="text-xs font-semibold tracking-wider text-[#9D174D] uppercase">
-              Fresh Milk Configurator
+              Select Quantity
             </p>
             <h2 id="milk-configurator-heading" className="mt-1.5 text-[#141923]">
               Order cow, buffalo, or canteen milk
             </h2>
             <p className="mt-1.5 text-sm text-[#4D596B] sm:text-base">
-              Select milk type, delivery volume (500 ml to 10 L), and approved vendor for live pricing.
+              Select milk type, delivery volume (500 ml to 10 L), and vendor for live pricing.
             </p>
           </div>
 
