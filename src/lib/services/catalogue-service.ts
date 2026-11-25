@@ -53,7 +53,7 @@ export type CategoryMeta = {
 
 export const CATALOGUE_CATEGORIES: readonly CategoryMeta[] = [
   { id: 'all', label: 'All Essentials', description: 'Everything for your daily kitchen' },
-  { id: 'milk', label: 'Fresh Milk', description: 'Cow & buffalo milk from approved vendors' },
+  { id: 'milk', label: 'Fresh Milk', description: 'Cow & buffalo milk from local vendors' },
   { id: 'canteen-milk', label: 'Canteen Milk', description: 'Budget canteen milk arrangement' },
   { id: 'ghee', label: 'Ghee', description: 'Pure aromatic clarified dairy ghee' },
   { id: 'butter', label: 'Butter', description: 'Fresh table butter in 100g, 200g, and 500g packs' },
@@ -299,8 +299,8 @@ export const CATALOGUE_PRODUCTS: readonly ProductItem[] = [
     categoryId: 'milk',
     name: 'Fresh Cow Milk',
     slug: 'cow-milk',
-    subtitle: '500 ml & 1 L from approved Kolkata milk vendors',
-    description: 'Pure, wholesome cow milk collected daily from approved milk vendors.',
+    subtitle: '500 ml & 1 L from local Kolkata milk vendors',
+    description: 'Pure, wholesome cow milk collected daily from local milk vendors.',
     image: '/images/Cow_milk.webp',
     imageAlt: 'Fresh cow milk',
     requiresVendorSelection: true,
@@ -341,7 +341,7 @@ export const CATALOGUE_PRODUCTS: readonly ProductItem[] = [
     categoryId: 'milk',
     name: 'Fresh Buffalo Milk',
     slug: 'buffalo-milk',
-    subtitle: 'Rich, full-cream buffalo milk from approved vendors',
+    subtitle: 'Rich, full-cream buffalo milk from local vendors',
     description: 'High-fat buffalo milk suitable for rich cooking, chai, and traditional homemade sweets.',
     image: '/images/Buffalo_milk.webp',
     imageAlt: 'Fresh buffalo milk',
