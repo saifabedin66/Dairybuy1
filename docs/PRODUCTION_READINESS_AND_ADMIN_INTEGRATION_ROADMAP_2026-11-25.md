@@ -115,3 +115,12 @@ No release claim until: canonical `main` contains the full app; latest CI is gre
 ## Explicitly not done
 
 No migration was applied to hosted Dev/Production; no production deployment; no Hostinger DNS/domain cutover; no payment gateway or webhook integration; no live AppDeploy dashboard connection; no 100-user production load test.
+
+
+## Additional Hostinger preflight fixes found during this audit
+
+- The initial source used `output: "standalone"` while `package.json` started the app with `next start`. Next.js documents these as incompatible: standalone output must be started with the generated `.next/standalone/server.js`. To avoid an unverified Hostinger entry-file/static-copy setup, the source was changed to standard Next.js Node-server output, matching `npm run start`. The latest build workflow must confirm this path.
+- The auth email callback origin previously hard-coded `https://dairybuy.com` whenever `NODE_ENV=production`, even if a staging `NEXT_PUBLIC_SITE_URL` was configured. It now prefers `NEXT_PUBLIC_SITE_URL`, then the Playwright base URL, and only then the production fallback. Focused tests were added for staging, production fallback, development and trailing slash handling.
+- The route loader mismatch found in the previous CI run was corrected; the newest workflow run must confirm the fix.
+- Hostinger supports Next.js and Node 22.x on Business/Unlimited and Cloud Node.js app hosting. Its Web/Cloud Node.js runtime does not support persistent background workers, inbound WebSockets, Docker, custom ports or a self-hosted Redis service. The existing protected cron endpoint should be invoked by a Hostinger scheduled cron request; do not rely on an always-running in-process scheduler.
+- Hostinger documents Next.js process/resource limits and notes that one Next.js app may consume roughly 10–11 threads. A 100-connection smoke test in GitHub Actions is not a guarantee of 100 production visitors on the current Business plan; final acceptance must include Hostinger CPU/RAM/process usage and realistic staging load.
