@@ -55,7 +55,7 @@ function formatTime(value: string): string {
     : `${displayHour}:${minuteText} ${suffix}`;
 }
 
-export function DeliveryInfo({
+function formatOrderCutoff(value: string): string {\n  return value === "00:00:00" || value === "00:00"\n    ? "12 AM (midnight, previous day)"\n    : formatTime(value);\n}\n\nexport function DeliveryInfo({
   tone = "default",
   showFee = true,
   className = "",
@@ -129,7 +129,7 @@ export function DeliveryInfo({
                 {formatTime(slot.startTime)}–{formatTime(slot.endTime)}
               </span>
               <span className={muted}>
-                Order by {formatTime(slot.orderCutoffTime)} · Cancel by{" "}
+                Order by {formatOrderCutoff(slot.orderCutoffTime)} · Cancel by{" "}
                 {formatTime(slot.cancellationDeadlineTime)}
               </span>
             </li>
