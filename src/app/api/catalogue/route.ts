@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { type ProductCategory } from "@/lib/services/catalogue-service";
 import { loadStorefrontCatalogueByCategory } from "@/lib/services/storefront-server";
-import { toPublicCatalogueProduct } from "@/lib/services/catalogue-public";
 
 const VALID_CATEGORIES = new Set<ProductCategory>([
   "all", "milk", "canteen-milk", "ghee", "butter", "cheese", "doi", "sweets",
@@ -18,7 +17,7 @@ export async function GET(request: Request) {
 
   try {
     const catalogue = await loadStorefrontCatalogueByCategory(category);
-    const publicProducts = catalogue.products.map(toPublicCatalogueProduct);
+    const publicProducts = catalogue.products;
     return NextResponse.json({
       success: true,
       data: {
