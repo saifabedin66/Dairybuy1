@@ -47,8 +47,8 @@ INSERT INTO public.carts(id,customer_id,status)
 VALUES ('$CART_A'::uuid,'$A'::uuid,'active'),('$CART_B'::uuid,'$B'::uuid,'active');
 
 INSERT INTO public.cart_items(cart_id,product_variant_id,vendor_id,milk_type,quantity,unit_price_paise,delivery_fee_paise)
-VALUES ('$CART_A'::uuid,'$VARIANT',NULL,NULL,1,17000,900),
-       ('$CART_B'::uuid,'$VARIANT',NULL,NULL,1,17000,900);
+VALUES ('$CART_A'::uuid,'$VARIANT',NULL,NULL,1,17900,0),
+       ('$CART_B'::uuid,'$VARIANT',NULL,NULL,1,17900,0);
 
 UPDATE public.inventory
 SET available_stock=1,reserved_stock=0,safety_stock=0
@@ -174,8 +174,8 @@ BEGIN
        SELECT 1 FROM public.orders o
        JOIN public.order_items oi ON oi.order_id=o.id
        WHERE o.customer_id IN ('$A'::uuid,'$B'::uuid)
-         AND o.subtotal_paise=17000 AND o.delivery_fee_paise=900 AND o.total_paise=17900
-         AND oi.unit_price_paise=17000 AND oi.delivery_fee_paise=900 AND oi.total_price_paise=17900
+         AND o.subtotal_paise=17900 AND o.delivery_fee_paise=0 AND o.total_paise=17900
+         AND oi.unit_price_paise=17900 AND oi.delivery_fee_paise=0 AND oi.total_price_paise=17900
      ) THEN
     RAISE EXCEPTION 'COD order did not preserve one line delivery fee';
   END IF;
@@ -191,6 +191,6 @@ SQL
 
 echo "PASS: two independent authenticated create_cod_order RPCs raced against one final pack"
 echo "PASS: exactly one order committed; losing RPC rolled back"
-echo "PASS: one-time delivery component is preserved in order and order-item snapshots"
+echo "PASS: final catalogue price is preserved in order snapshots with zero delivery fee"
 echo "PASS: order item, pending COD payment, inventory movement, checkout address snapshot and cart conversion are atomic"
 echo "PASS: same-customer idempotent retry returned the original order without duplicates"
