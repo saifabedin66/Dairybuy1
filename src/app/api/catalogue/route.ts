@@ -16,8 +16,7 @@ export async function GET(request: Request) {
     : "all";
 
   try {
-    const catalogue = await loadStorefrontCatalogueByCategory(category);
-    const publicProducts = catalogue.products;
+    const catalogue = await loadPublicCatalogueByCategory(category);
     return NextResponse.json({
       success: true,
       data: {
