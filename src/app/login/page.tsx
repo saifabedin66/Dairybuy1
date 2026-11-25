@@ -24,10 +24,7 @@ export default function LoginPage() {
 
           <form action={action} className="mt-7 space-y-5">
             <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-sm font-semibold text-[#141923]"
-              >
+              <label htmlFor="email" className="mb-2 block text-sm font-semibold text-[#141923]">
                 Email
               </label>
               <input
@@ -36,6 +33,21 @@ export default function LoginPage() {
                 type="email"
                 autoComplete="email"
                 required
+                className="min-h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password" className="mb-2 block text-sm font-semibold text-[#141923]">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  required
                   className="min-h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 pr-12"
                 />
                 <button
@@ -50,37 +62,13 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div>
-              <label
-                htmlFor="password"
-                className="mb-2 block text-sm font-semibold text-[#141923]"
-              >
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                required
-                className="min-h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4"
-              />
-            </div>
-
             {state.error ? (
-              <p
-                role="alert"
-                className="rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] px-4 py-3 text-sm text-[#9D174D]"
-              >
+              <p role="alert" className="rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] px-4 py-3 text-sm text-[#9D174D]">
                 {state.error}
               </p>
             ) : null}
 
-            <button
-              disabled={pending}
-              className={buttonClasses("primary", "w-full justify-center disabled:opacity-60")}
-            >
+            <button disabled={pending} className={buttonClasses("primary", "w-full justify-center disabled:opacity-60")}>
               {pending ? "Signing in…" : "Login"}
             </button>
           </form>
