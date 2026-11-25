@@ -53,3 +53,16 @@ This is a source-level performance correction on the isolated source-import bran
 - Full source integration PR #1 remains open; `main` is not yet the full app branch.
 - Subscription artwork binary must still be replaced in the repository's `public/images/banners/Subscription_banner.webp`; generating a separate WebP file alone does not update the website asset.
 - The 13-screenshot correction checklist still needs its final manual visual/device pass; see `CUSTOMER_FEEDBACK_CORRECTION_CHECKLIST.md`.
+
+
+## Deployment source-of-truth reconciliation
+
+Vercel project `dairybuy` is linked to GitHub repository `saif2345955/DairyBuy`, not this audit/import repository `aryankhanstudent19-a11y/Dairybuy1`.
+
+- Latest Vercel preview deployment: READY, branch `fix/customer-image-clickability`, commit `59bbe106f6c9c60a30602940ebfc8e0f2674a0a4`.
+- The preview history includes separate commits for public catalogue caching, product-page caching, active-only hero image loading, and anonymous-session refresh bypass.
+- Latest listed READY production deployment: branch `main`, commit `5599ac2a9a6e1c2f4cb4a13b927d32583984f7a9`.
+- The custom domains `dairybuy.com` and `www.dairybuy.com` are attached to the Vercel project; the domain responded HTTP 200 during this audit.
+- The performance changes authored in this Dairybuy1 source-import branch do not automatically deploy to the Vercel-linked original repository.
+
+Before release, reconcile the original `saif2345955/DairyBuy` source with this audit branch and port only missing fixes. Do not assume the new branch is deployed or replace the linked Git repository as part of a performance patch.
