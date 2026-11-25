@@ -24,8 +24,8 @@ VALUES
 
 INSERT INTO public.cart_items (id, cart_id, product_variant_id, vendor_id, milk_type, quantity_litres, quantity, unit_price_paise, delivery_fee_paise)
 VALUES
-  ('aaaaaaaa-0000-4000-8000-000000000002','aaaaaaaa-0000-4000-8000-000000000001','milk-cow-500ml','healthy-haryana','cow',0.5,1,4100,900),
-  ('bbbbbbbb-0000-4000-8000-000000000002','bbbbbbbb-0000-4000-8000-000000000001','milk-cow-500ml','healthy-haryana','cow',0.5,1,4100,900);
+  ('aaaaaaaa-0000-4000-8000-000000000002','aaaaaaaa-0000-4000-8000-000000000001','milk-cow-500ml','healthy-haryana','cow',0.5,1,4100,0),
+  ('bbbbbbbb-0000-4000-8000-000000000002','bbbbbbbb-0000-4000-8000-000000000001','milk-cow-500ml','healthy-haryana','cow',0.5,1,4100,0);
 
 -- Anonymous users must not persist or inspect carts.
 SELECT extensions.ok(

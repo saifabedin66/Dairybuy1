@@ -68,8 +68,8 @@ describe('authenticated cart persistence service', () => {
         vendor_id: null,
         milk_type: null,
         quantity: 2,
-        unit_price_paise: 17000,
-        delivery_fee_paise: 900,
+        unit_price_paise: 17900,
+        delivery_fee_paise: 0,
         quantity_litres: null,
       }],
     });

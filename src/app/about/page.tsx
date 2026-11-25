@@ -9,11 +9,11 @@ import { buttonClasses } from "@/components/ui/button";
 export const metadata: Metadata = {
   title: "About Us — Dairybuy",
   description:
-    "Meet Dairybuy: a centrally managed dairy business in Kolkata that collects milk from approved vendors and delivers dairy essentials in morning and evening windows.",
+    "Meet Dairybuy: a centrally managed dairy business in Kolkata that collects milk from local vendors and delivers dairy essentials in morning and evening windows.",
   openGraph: {
     title: "About Dairybuy",
     description:
-      "A centrally managed dairy business: approved milk vendors, Misti Doi, Tok Doi, ghee, butter, cheese and Firni in Kolkata.",
+      "A centrally managed dairy business: local milk vendors, Misti Doi, Tok Doi, ghee, butter, cheese and Firni in Kolkata.",
     type: "website",
   },
 };
@@ -21,8 +21,8 @@ export const metadata: Metadata = {
 const commitments = [
   {
     step: "01. Managed Sourcing",
-    title: "Milk collected from approved vendors",
-    body: "Dairybuy staff collect milk from approved vendors. For cow and buffalo milk you can choose the vendor; every other product comes from Dairybuy's own central catalogue.",
+    title: "Milk collected from local vendors",
+    body: "Dairybuy staff collect milk from local vendors. For cow and buffalo milk you can choose the vendor; every other product comes from Dairybuy's own central catalogue.",
   },
   {
     step: "02. Twice-Daily Freshness",
@@ -63,13 +63,13 @@ export default function AboutPage() {
               About Dairybuy · Kolkata
             </p>
             <h1 className="mt-2 text-[#141923]">
-              Pure neighbourhood dairy, without the queue.
+              Your local dairy, just a tap away
             </h1>
             <p className="mt-5 text-base leading-relaxed text-[#141923] sm:text-lg">
               Dairybuy started with a straightforward conviction: every Kolkata home deserves fresh, dependable milk and dairy without standing in morning queues or guessing about quality.
             </p>
             <p className="mt-4 text-base leading-relaxed text-[#4D596B]">
-              From daily cow and buffalo milk from approved vendors to traditional Misti Doi, Firni, curd, pure ghee, and breakfast staples, Dairybuy collects milk from approved vendors and delivers it to your doorstep in morning and evening windows.
+              Dairybuy collects buffalo and cow milk from vendors and deliver it to your doorstep in morning and evening window. Dairybuy also brings firni, traditional misti doi, pure ghee, butter and other breakfast items to your table.
             </p>
 
             <div className="mt-7 flex flex-wrap gap-3">
@@ -131,7 +131,7 @@ export default function AboutPage() {
                 One business, managed end to end
               </h2>
               <p className="mt-3 max-w-xl text-base leading-relaxed text-[#4D596B]">
-                Dairybuy is a single, centrally managed dairy business. Our staff collect milk from approved vendors and manage orders and delivery.
+                Dairybuy is a single, centrally managed dairy business. Our staff collect milk from local vendors and manage orders and delivery.
               </p>
               <ul className="mt-5 max-w-xl space-y-2.5 text-sm leading-relaxed text-[#141923]">
                 {[

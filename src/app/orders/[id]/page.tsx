@@ -180,7 +180,7 @@ export default async function OrderConfirmationPage({
               <div className="flex justify-between">
                 <dt className="text-[#4D596B]">Delivery fee</dt>
                 <dd className="tabular-nums">
-                  {formatInr(order.delivery_fee_paise)}
+                  {order.delivery_fee_paise === 0 ? "FREE" : formatInr(order.delivery_fee_paise)}
                 </dd>
               </div>
               <div className="flex justify-between text-base font-bold">
@@ -277,7 +277,7 @@ export default async function OrderConfirmationPage({
           </p>
 
           <div className="mt-7 flex flex-wrap gap-3">
-            {canCancel ? <CancelOrderButton orderId={order.id} /> : null}
+            {canCancel ? <CancelOrderButton orderId={order.id} cancellationDeadlineTime={slotResult.data.cancellation_deadline_time} /> : null}
             <Link
               href="/account/orders"
               className={buttonClasses("outline", "no-underline")}

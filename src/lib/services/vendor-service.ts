@@ -23,10 +23,10 @@ export type VendorMilkPriceRecord = {
   milkType: MilkType;
   packSize: MilkPackSize;
   unitQuantityLitres: 0.5 | 1.0;
-  pricePerDeliveryPaise: number; // CSV milk selling price excluding its delivery component
+  pricePerDeliveryPaise: number; // Final customer price per delivery; no additional delivery fee
   plan7DayPaise: number;
   plan30DayPaise: number;
-  deliveryFeePaise: number; // CSV delivery component for this selected pack
+  deliveryFeePaise: number; // Additional fee; zero for the current free-delivery price sheet
   totalCustomerPerDeliveryPaise: number;
 };
 
@@ -44,7 +44,7 @@ export type VendorDetails = {
 };
 
 /**
- * Confirmed Approved Milk Vendors:
+ * Confirmed Milk Vendors:
  * 1. Healthy Haryana Milk Centre
  * 2. VIP Pure Milk
  * 3. Ghosh Dairy
@@ -61,7 +61,7 @@ export const APPROVED_VENDORS: readonly VendorDetails[] = [
     suppliesCow: true,
     suppliesBuffalo: true,
     pricingStatus: 'confirmed',
-    description: 'Approved Dairybuy milk vendor. Complete workbook pricing confirmed. Cow & buffalo prices are intentionally equal.',
+    description: 'Dairybuy milk vendor. Cow & buffalo customer prices are equal.',
   },
   {
     id: 'vip-pure',
@@ -73,7 +73,7 @@ export const APPROVED_VENDORS: readonly VendorDetails[] = [
     suppliesCow: true,
     suppliesBuffalo: true,
     pricingStatus: 'confirmed',
-    description: 'Approved Dairybuy milk vendor. Complete workbook pricing confirmed. Buffalo prices differ from cow.',
+    description: 'Dairybuy milk vendor. Updated customer prices are confirmed.',
   },
   {
     id: 'ghosh-dairy',
@@ -85,7 +85,7 @@ export const APPROVED_VENDORS: readonly VendorDetails[] = [
     suppliesCow: true,
     suppliesBuffalo: true,
     pricingStatus: 'confirmed',
-    description: 'Approved Dairybuy milk vendor. Complete workbook pricing confirmed. Buffalo prices differ from cow.',
+    description: 'Dairybuy milk vendor. Updated customer prices are confirmed.',
   },
   {
     id: 'canteen-milk-centre',
@@ -97,99 +97,29 @@ export const APPROVED_VENDORS: readonly VendorDetails[] = [
     suppliesCow: false,
     suppliesBuffalo: false,
     pricingStatus: 'confirmed',
-    description: 'Special single-vendor canteen milk arrangement. Budget pricing confirmed.',
+    description: 'Single-vendor canteen milk arrangement with confirmed customer pricing.',
   },
 ] as const;
 
 /**
- * Exact workbook milk pricing in integer paise.
+ * Exact customer milk pricing from the updated three-screen price sheet, stored in integer paise.
  * App applies these prices to both one-time orders and subscriptions.
  */
 export const CONFIRMED_MILK_PRICING: readonly VendorMilkPriceRecord[] = [
-  {
-    vendorId: 'healthy-haryana', milkType: 'cow', packSize: '500 ml',
-    unitQuantityLitres: 0.5, pricePerDeliveryPaise: 4100,
-    plan7DayPaise: 35000, plan30DayPaise: 150000,
-    deliveryFeePaise: 900, totalCustomerPerDeliveryPaise: 5000,
-  },
-  {
-    vendorId: 'healthy-haryana', milkType: 'cow', packSize: '1 L',
-    unitQuantityLitres: 1, pricePerDeliveryPaise: 7800,
-    plan7DayPaise: 59500, plan30DayPaise: 255000,
-    deliveryFeePaise: 700, totalCustomerPerDeliveryPaise: 8500,
-  },
-  {
-    vendorId: 'healthy-haryana', milkType: 'buffalo', packSize: '500 ml',
-    unitQuantityLitres: 0.5, pricePerDeliveryPaise: 4100,
-    plan7DayPaise: 35000, plan30DayPaise: 150000,
-    deliveryFeePaise: 900, totalCustomerPerDeliveryPaise: 5000,
-  },
-  {
-    vendorId: 'healthy-haryana', milkType: 'buffalo', packSize: '1 L',
-    unitQuantityLitres: 1, pricePerDeliveryPaise: 7800,
-    plan7DayPaise: 59500, plan30DayPaise: 255000,
-    deliveryFeePaise: 700, totalCustomerPerDeliveryPaise: 8500,
-  },
-  {
-    vendorId: 'vip-pure', milkType: 'cow', packSize: '500 ml',
-    unitQuantityLitres: 0.5, pricePerDeliveryPaise: 4800,
-    plan7DayPaise: 39900, plan30DayPaise: 171000,
-    deliveryFeePaise: 900, totalCustomerPerDeliveryPaise: 5700,
-  },
-  {
-    vendorId: 'vip-pure', milkType: 'cow', packSize: '1 L',
-    unitQuantityLitres: 1, pricePerDeliveryPaise: 9200,
-    plan7DayPaise: 69300, plan30DayPaise: 297000,
-    deliveryFeePaise: 700, totalCustomerPerDeliveryPaise: 9900,
-  },
-  {
-    vendorId: 'vip-pure', milkType: 'buffalo', packSize: '500 ml',
-    unitQuantityLitres: 0.5, pricePerDeliveryPaise: 5600,
-    plan7DayPaise: 45500, plan30DayPaise: 195000,
-    deliveryFeePaise: 900, totalCustomerPerDeliveryPaise: 6500,
-  },
-  {
-    vendorId: 'vip-pure', milkType: 'buffalo', packSize: '1 L',
-    unitQuantityLitres: 1, pricePerDeliveryPaise: 10800,
-    plan7DayPaise: 80500, plan30DayPaise: 345000,
-    deliveryFeePaise: 700, totalCustomerPerDeliveryPaise: 11500,
-  },
-  {
-    vendorId: 'ghosh-dairy', milkType: 'cow', packSize: '500 ml',
-    unitQuantityLitres: 0.5, pricePerDeliveryPaise: 6100,
-    plan7DayPaise: 49000, plan30DayPaise: 210000,
-    deliveryFeePaise: 900, totalCustomerPerDeliveryPaise: 7000,
-  },
-  {
-    vendorId: 'ghosh-dairy', milkType: 'cow', packSize: '1 L',
-    unitQuantityLitres: 1, pricePerDeliveryPaise: 11300,
-    plan7DayPaise: 84000, plan30DayPaise: 360000,
-    deliveryFeePaise: 700, totalCustomerPerDeliveryPaise: 12000,
-  },
-  {
-    vendorId: 'ghosh-dairy', milkType: 'buffalo', packSize: '500 ml',
-    unitQuantityLitres: 0.5, pricePerDeliveryPaise: 6100,
-    plan7DayPaise: 49000, plan30DayPaise: 210000,
-    deliveryFeePaise: 900, totalCustomerPerDeliveryPaise: 7000,
-  },
-  {
-    vendorId: 'ghosh-dairy', milkType: 'buffalo', packSize: '1 L',
-    unitQuantityLitres: 1, pricePerDeliveryPaise: 11800,
-    plan7DayPaise: 87500, plan30DayPaise: 375000,
-    deliveryFeePaise: 700, totalCustomerPerDeliveryPaise: 12500,
-  },
-  {
-    vendorId: 'canteen-milk-centre', milkType: 'canteen', packSize: '500 ml',
-    unitQuantityLitres: 0.5, pricePerDeliveryPaise: 2900,
-    plan7DayPaise: 26600, plan30DayPaise: 114000,
-    deliveryFeePaise: 900, totalCustomerPerDeliveryPaise: 3800,
-  },
-  {
-    vendorId: 'canteen-milk-centre', milkType: 'canteen', packSize: '1 L',
-    unitQuantityLitres: 1, pricePerDeliveryPaise: 5200,
-    plan7DayPaise: 42000, plan30DayPaise: 180000,
-    deliveryFeePaise: 800, totalCustomerPerDeliveryPaise: 6000,
-  }
+  { vendorId: 'healthy-haryana', milkType: 'cow', packSize: '500 ml', unitQuantityLitres: 0.5, pricePerDeliveryPaise: 4100, plan7DayPaise: 28700, plan30DayPaise: 123000, deliveryFeePaise: 0, totalCustomerPerDeliveryPaise: 4100 },
+  { vendorId: 'healthy-haryana', milkType: 'cow', packSize: '1 L', unitQuantityLitres: 1.0, pricePerDeliveryPaise: 7800, plan7DayPaise: 54600, plan30DayPaise: 234000, deliveryFeePaise: 0, totalCustomerPerDeliveryPaise: 7800 },
+  { vendorId: 'healthy-haryana', milkType: 'buffalo', packSize: '500 ml', unitQuantityLitres: 0.5, pricePerDeliveryPaise: 4100, plan7DayPaise: 28700, plan30DayPaise: 123000, deliveryFeePaise: 0, totalCustomerPerDeliveryPaise: 4100 },
+  { vendorId: 'healthy-haryana', milkType: 'buffalo', packSize: '1 L', unitQuantityLitres: 1.0, pricePerDeliveryPaise: 7800, plan7DayPaise: 54600, plan30DayPaise: 234000, deliveryFeePaise: 0, totalCustomerPerDeliveryPaise: 7800 },
+  { vendorId: 'vip-pure', milkType: 'cow', packSize: '500 ml', unitQuantityLitres: 0.5, pricePerDeliveryPaise: 4800, plan7DayPaise: 33600, plan30DayPaise: 144000, deliveryFeePaise: 0, totalCustomerPerDeliveryPaise: 4800 },
+  { vendorId: 'vip-pure', milkType: 'cow', packSize: '1 L', unitQuantityLitres: 1.0, pricePerDeliveryPaise: 9200, plan7DayPaise: 64400, plan30DayPaise: 276000, deliveryFeePaise: 0, totalCustomerPerDeliveryPaise: 9200 },
+  { vendorId: 'vip-pure', milkType: 'buffalo', packSize: '500 ml', unitQuantityLitres: 0.5, pricePerDeliveryPaise: 4800, plan7DayPaise: 33600, plan30DayPaise: 144000, deliveryFeePaise: 0, totalCustomerPerDeliveryPaise: 4800 },
+  { vendorId: 'vip-pure', milkType: 'buffalo', packSize: '1 L', unitQuantityLitres: 1.0, pricePerDeliveryPaise: 9200, plan7DayPaise: 64400, plan30DayPaise: 276000, deliveryFeePaise: 0, totalCustomerPerDeliveryPaise: 9200 },
+  { vendorId: 'ghosh-dairy', milkType: 'cow', packSize: '500 ml', unitQuantityLitres: 0.5, pricePerDeliveryPaise: 5300, plan7DayPaise: 37100, plan30DayPaise: 159000, deliveryFeePaise: 0, totalCustomerPerDeliveryPaise: 5300 },
+  { vendorId: 'ghosh-dairy', milkType: 'cow', packSize: '1 L', unitQuantityLitres: 1.0, pricePerDeliveryPaise: 10000, plan7DayPaise: 70000, plan30DayPaise: 300000, deliveryFeePaise: 0, totalCustomerPerDeliveryPaise: 10000 },
+  { vendorId: 'ghosh-dairy', milkType: 'buffalo', packSize: '500 ml', unitQuantityLitres: 0.5, pricePerDeliveryPaise: 5800, plan7DayPaise: 40600, plan30DayPaise: 174000, deliveryFeePaise: 0, totalCustomerPerDeliveryPaise: 5800 },
+  { vendorId: 'ghosh-dairy', milkType: 'buffalo', packSize: '1 L', unitQuantityLitres: 1.0, pricePerDeliveryPaise: 11300, plan7DayPaise: 79100, plan30DayPaise: 339000, deliveryFeePaise: 0, totalCustomerPerDeliveryPaise: 11300 },
+  { vendorId: 'canteen-milk-centre', milkType: 'canteen', packSize: '500 ml', unitQuantityLitres: 0.5, pricePerDeliveryPaise: 2900, plan7DayPaise: 20300, plan30DayPaise: 87000, deliveryFeePaise: 0, totalCustomerPerDeliveryPaise: 2900 },
+  { vendorId: 'canteen-milk-centre', milkType: 'canteen', packSize: '1 L', unitQuantityLitres: 1.0, pricePerDeliveryPaise: 5000, plan7DayPaise: 35000, plan30DayPaise: 150000, deliveryFeePaise: 0, totalCustomerPerDeliveryPaise: 5000 },
 ];
 
 export function findVendor(vendorId: string): VendorDetails | undefined {

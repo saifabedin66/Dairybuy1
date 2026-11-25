@@ -72,8 +72,8 @@ export function validateAndCalculateCart(cartItems: readonly ClientCartItemInput
       }
       vendorName = findVendor(item.vendorId)?.name ?? item.vendorId;
     } else if (variant.finalPricePaise !== null) {
-      unitPricePaise = variant.purchasePricePaise;
-      deliveryFeePaise = variant.sheetDeliveryComponentPaise;
+      unitPricePaise = variant.finalPricePaise;
+      deliveryFeePaise = 0;
     }
 
     if (unitPricePaise === null) {

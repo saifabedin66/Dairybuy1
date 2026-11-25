@@ -9,24 +9,24 @@ describe('CSV-authoritative cart calculation', () => {
     ]);
     expect(result.isValid).toBe(true);
     expect(result.items[0]?.unitPricePaise).toBe(9200);
-    expect(result.items[0]?.deliveryFeePaise).toBe(700);
+    expect(result.items[0]?.deliveryFeePaise).toBe(0);
     expect(result.items[0]?.lineTotalPaise).toBe(18400);
-    expect(result.items[1]?.unitPricePaise).toBe(17000);
-    expect(result.items[1]?.deliveryFeePaise).toBe(900);
-    expect(result.subtotalPaise).toBe(35400);
-    expect(result.deliveryFeePaise).toBe(900);
+    expect(result.items[1]?.unitPricePaise).toBe(17900);
+    expect(result.items[1]?.deliveryFeePaise).toBe(0);
+    expect(result.subtotalPaise).toBe(36300);
+    expect(result.deliveryFeePaise).toBe(0);
     expect(result.totalPaise).toBe(36300);
   });
 
-  it('calculates custom volume with the 1 L delivery component applied once', () => {
+  it('calculates custom volume from 1 L and 500 ml final pack prices', () => {
     const result = validateAndCalculateCart([{
       key:'healthy-cow-15', productVariantId:'milk-cow-1l',
       vendorId:'healthy-haryana', milkType:'cow', litres:1.5, quantity:1,
     }]);
     expect(result.isValid).toBe(true);
-    expect(result.items[0]?.unitPricePaise).toBe(11700);
-    expect(result.items[0]?.deliveryFeePaise).toBe(700);
-    expect(result.totalPaise).toBe(12400);
+    expect(result.items[0]?.unitPricePaise).toBe(11900);
+    expect(result.items[0]?.deliveryFeePaise).toBe(0);
+    expect(result.totalPaise).toBe(11900);
   });
 
   it('rejects vendors whose ordering is disabled', () => {
@@ -43,10 +43,10 @@ describe('CSV-authoritative cart calculation', () => {
       vendorId:'canteen-milk-centre', milkType:'canteen', litres:1, quantity:1,
     }]);
     expect(result.isValid).toBe(true);
-    expect(result.items[0]?.unitPricePaise).toBe(5200);
-    expect(result.items[0]?.deliveryFeePaise).toBe(800);
-    expect(result.deliveryFeePaise).toBe(800);
-    expect(result.totalPaise).toBe(6000);
+    expect(result.items[0]?.unitPricePaise).toBe(5000);
+    expect(result.items[0]?.deliveryFeePaise).toBe(0);
+    expect(result.deliveryFeePaise).toBe(0);
+    expect(result.totalPaise).toBe(5000);
   });
 
   it('does not add another delivery fee to a mixed cart', () => {
@@ -55,8 +55,8 @@ describe('CSV-authoritative cart calculation', () => {
       { key:'ghee', productVariantId:'ghee-red-cow-200ml', quantity:1 },
     ]);
     expect(result.isValid).toBe(true);
-    expect(result.subtotalPaise).toBe(19900);
-    expect(result.deliveryFeePaise).toBe(900);
+    expect(result.subtotalPaise).toBe(20800);
+    expect(result.deliveryFeePaise).toBe(0);
     expect(result.totalPaise).toBe(20800);
   });
 
@@ -66,8 +66,8 @@ describe('CSV-authoritative cart calculation', () => {
       { key:'doi', productVariantId:'doi-misti-100g', quantity:3 },
     ]);
     expect(result.isValid).toBe(true);
-    expect(result.subtotalPaise).toBe(44500);
-    expect(result.deliveryFeePaise).toBe(900);
-    expect(result.totalPaise).toBe(45400);
+    expect(result.subtotalPaise).toBe(49000);
+    expect(result.deliveryFeePaise).toBe(0);
+    expect(result.totalPaise).toBe(49000);
   });
 });

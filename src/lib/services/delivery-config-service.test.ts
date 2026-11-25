@@ -7,8 +7,8 @@ const morning = {
   label: "Morning (8 AM - 11 AM)",
   start_time: "08:00:00",
   end_time: "11:00:00",
-  order_cutoff_time: "07:00:00",
-  cancellation_deadline_time: "07:30:00",
+  order_cutoff_time: "00:00:00",
+  cancellation_deadline_time: "07:00:00",
   is_active: true,
 };
 
@@ -18,8 +18,8 @@ const evening = {
   label: "Evening (5 PM - 9 PM)",
   start_time: "17:00:00",
   end_time: "21:00:00",
-  order_cutoff_time: "16:00:00",
-  cancellation_deadline_time: "16:30:00",
+  order_cutoff_time: "15:00:00",
+  cancellation_deadline_time: "16:00:00",
   is_active: true,
 };
 
@@ -32,8 +32,8 @@ describe("database delivery configuration mapping", () => {
         label: "Morning (8 AM - 11 AM)",
         startTime: "08:00:00",
         endTime: "11:00:00",
-        orderCutoffTime: "07:00:00",
-        cancellationDeadlineTime: "07:30:00",
+        orderCutoffTime: "00:00:00",
+        cancellationDeadlineTime: "07:00:00",
       },
       {
         id: "evening-id",
@@ -41,8 +41,8 @@ describe("database delivery configuration mapping", () => {
         label: "Evening (5 PM - 9 PM)",
         startTime: "17:00:00",
         endTime: "21:00:00",
-        orderCutoffTime: "16:00:00",
-        cancellationDeadlineTime: "16:30:00",
+        orderCutoffTime: "15:00:00",
+        cancellationDeadlineTime: "16:00:00",
       },
     ]);
   });

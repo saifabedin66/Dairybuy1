@@ -14,16 +14,22 @@ SELECT extensions.ok(
   'order items retain a deterministic fee allocation snapshot'
 );
 SELECT extensions.ok(
-  position('greatest(v_delivery_total,v_fee)' IN pg_get_functiondef(
+  position('v_delivery_total:=0;' IN pg_get_functiondef(
     'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
-  )) > 0,
-  'COD checkout selects the maximum eligible line fee instead of summing fees'
+  )) > 0
+  AND position('greatest(v_delivery_total,v_fee)' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) = 0,
+  'COD checkout enforces FREE delivery instead of adding legacy line fees'
 );
 SELECT extensions.ok(
   position('v_total:=v_subtotal+v_delivery_total' IN pg_get_functiondef(
     'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0
+  AND position('v_delivery_total:=0;' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
   )) > 0,
-  'COD order total adds the selected delivery fee once'
+  'COD order total equals final item subtotal with FREE delivery'
 );
 SELECT extensions.ok(
   position('SET delivery_fee=0' IN pg_get_functiondef(
@@ -32,7 +38,7 @@ SELECT extensions.ok(
   AND position('SET delivery_fee=v_delivery_total' IN pg_get_functiondef(
     'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
   )) > 0,
-  'COD line snapshots allocate the order fee once and keep other lines fee-free'
+  'COD order-item snapshots retain zero delivery fee on every line'
 );
 SELECT extensions.ok(
   (SELECT prosecdef AND proconfig @> ARRAY['search_path=""']

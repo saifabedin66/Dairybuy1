@@ -310,7 +310,7 @@ export function HomeMilkConfigurator({
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold tracking-wider text-[#0284C7] uppercase">
-                Step 2 · Pack Volume (500 ml to 10 L)
+                Step 2 · Select Quantity (500 ml to 10 L)
               </p>
               <span className="text-xs font-medium text-[#4D596B]">
                 Selected: <strong className="text-[#141923]">{selectedLabel}</strong>
@@ -336,7 +336,7 @@ export function HomeMilkConfigurator({
 
           <div>
             <p className="text-xs font-semibold tracking-wider text-[#0284C7] uppercase">
-              Step 3 · {milkType === "canteen" ? "Supply Centre" : "Approved Vendor"}
+              Step 3 · {milkType === "canteen" ? "Supply Centre" : "Milk Vendor"}
             </p>
 
             {milkType === "canteen" ? (
@@ -347,7 +347,7 @@ export function HomeMilkConfigurator({
                       {canteenVendor?.name ?? "Canteen Milk Centre"}
                     </h3>
                     <p className="mt-1 text-xs text-[#4D596B]">
-                      Single-vendor budget milk centre. {canteenPreview ? `Includes ${formatInr(canteenPreview.deliveryFee)} delivery.` : "Price unavailable."}
+                      Single-vendor budget milk centre. {canteenPreview ? `Delivery is ${canteenPreview.deliveryFee === 0 ? "FREE" : formatInr(canteenPreview.deliveryFee)}.` : "Price unavailable."}
                     </p>
                   </div>
                   <span className="text-sm font-bold text-[#141923] tabular-nums whitespace-nowrap">
@@ -420,7 +420,7 @@ export function HomeMilkConfigurator({
             <p className="mt-1 text-sm text-[#4D596B]">
               {milkType === "canteen"
                 ? (canteenVendor?.name ?? "Canteen Milk Centre")
-                : (activeVendor?.name ?? "Select an approved vendor")}
+                : (activeVendor?.name ?? "Select a milk vendor")}
             </p>
 
             <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3">
@@ -431,7 +431,7 @@ export function HomeMilkConfigurator({
                   aria-label="Decrease milk quantity"
                   disabled={quantity <= 1}
                   onClick={() => setQuantity((value) => Math.max(1, value - 1))}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#141923] hover:bg-[#F0F9FF] disabled:opacity-40"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#141923] hover:bg-[#F0F9FF] disabled:opacity-40"
                 >
                   <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -443,7 +443,7 @@ export function HomeMilkConfigurator({
                   aria-label="Increase milk quantity"
                   disabled={quantity >= 20}
                   onClick={() => setQuantity((value) => Math.min(20, value + 1))}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#141923] hover:bg-[#F0F9FF] disabled:opacity-40"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#141923] hover:bg-[#F0F9FF] disabled:opacity-40"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -466,7 +466,7 @@ export function HomeMilkConfigurator({
                   type="button"
                   onClick={chooseComplimentaryMilk}
                   disabled={!activeVendor || offerSaving || !activeVendor.orderingEnabled}
-                  className="mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-[#E11D48] bg-white px-3 py-2 text-sm font-bold text-[#BE123C] disabled:opacity-55"
+                  className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-[#E11D48] bg-white px-3 py-2 text-sm font-bold text-[#BE123C] disabled:opacity-55"
                 >
                   {offerSaving ? "Saving selection…" : offerSaved ? "Gift selection saved" : "Choose this free 250 ml"}
                 </button>
@@ -482,8 +482,8 @@ export function HomeMilkConfigurator({
                 <dd className="font-semibold text-[#141923]">{unitPriceInr !== null ? formatInr(unitPriceInr * quantity) : "—"}</dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-[#4D596B]">Delivery fee · once per product line</dt>
-                <dd className="font-semibold text-[#141923]">{currentQuote?.status === "ready" && currentQuote.deliveryFeePaise !== undefined ? formatInr(currentQuote.deliveryFeePaise / 100) : "—"}</dd>
+                <dt className="text-[#4D596B]">Delivery fee</dt>
+                <dd className="font-semibold text-[#141923]">{currentQuote?.status === "ready" && currentQuote.deliveryFeePaise !== undefined ? currentQuote.deliveryFeePaise === 0 ? "FREE" : formatInr(currentQuote.deliveryFeePaise / 100) : "—"}</dd>
               </div>
               <div className="flex items-baseline justify-between gap-2">
                 <dt className="text-[#4D596B]">Total payable</dt>

@@ -28,8 +28,8 @@ const cowVariants = [
   { id:'milk-cow-1l', product_id:'milk-cow', variant_name:'Cow Milk 1 L', brand:'Dairybuy Standard', unit_quantity:1, purchase_price_paise:null, sheet_delivery_component_paise:null, final_price_paise:null, is_orderable:true },
 ];
 const cowPrices = [
-  { vendor_id:'healthy-haryana', product_variant_id:'milk-cow-500ml', milk_type:'cow', price_per_delivery_paise:4100, delivery_fee_paise:900, total_customer_delivery_paise:5000, is_current:true, effective_from:'2026-01-01T00:00:00.000Z', effective_to:null },
-  { vendor_id:'healthy-haryana', product_variant_id:'milk-cow-1l', milk_type:'cow', price_per_delivery_paise:7800, delivery_fee_paise:700, total_customer_delivery_paise:8500, is_current:true, effective_from:'2026-01-01T00:00:00.000Z', effective_to:null },
+  { vendor_id:'healthy-haryana', product_variant_id:'milk-cow-500ml', milk_type:'cow', price_per_delivery_paise:4100, delivery_fee_paise:0, total_customer_delivery_paise:4100, is_current:true, effective_from:'2026-01-01T00:00:00.000Z', effective_to:null },
+  { vendor_id:'healthy-haryana', product_variant_id:'milk-cow-1l', milk_type:'cow', price_per_delivery_paise:7800, delivery_fee_paise:0, total_customer_delivery_paise:7800, is_current:true, effective_from:'2026-01-01T00:00:00.000Z', effective_to:null },
 ];
 
 function milkRows(vendorEnabled = true) {
@@ -50,21 +50,21 @@ describe('database-authoritative cart pricing', () => {
     }]);
     expect(result.isValid).toBe(true);
     expect(result.items[0]?.unitPricePaise).toBe(7800);
-    expect(result.items[0]?.deliveryFeePaise).toBe(700);
+    expect(result.items[0]?.deliveryFeePaise).toBe(0);
     expect(result.subtotalPaise).toBe(15600);
-    expect(result.deliveryFeePaise).toBe(700);
-    expect(result.totalPaise).toBe(16300);
+    expect(result.deliveryFeePaise).toBe(0);
+    expect(result.totalPaise).toBe(15600);
   });
 
-  it('calculates 1.5 L linearly from the 1 L base rate with one 1 L component', async () => {
+  it('calculates 1.5 L from one 1 L pack and one 500 ml pack', async () => {
     const result = await validateAndCalculateDatabaseCart(mockSupabase(milkRows()), [{
       key:'line-1', productVariantId:'milk-cow-1l', vendorId:'healthy-haryana',
       milkType:'cow', litres:1.5, quantity:1,
     }]);
     expect(result.isValid).toBe(true);
-    expect(result.items[0]?.unitPricePaise).toBe(11700);
-    expect(result.items[0]?.deliveryFeePaise).toBe(700);
-    expect(result.totalPaise).toBe(12400);
+    expect(result.items[0]?.unitPricePaise).toBe(11900);
+    expect(result.items[0]?.deliveryFeePaise).toBe(0);
+    expect(result.totalPaise).toBe(11900);
   });
 
   it('uses final catalogue price for non-milk products without adding another fee', async () => {
@@ -73,21 +73,21 @@ describe('database-authoritative cart pricing', () => {
       products: [{ id:'ghee-red-cow', name:'Red Cow Ghee', product_type:'grocery_dairy', is_active:true }],
     }), [{ key:'line-1', productVariantId:'ghee-red-cow-200ml', quantity:1, clientReportedPricePaise:1 }]);
     expect(result.isValid).toBe(true);
-    expect(result.subtotalPaise).toBe(17000);
-    expect(result.deliveryFeePaise).toBe(900);
+    expect(result.subtotalPaise).toBe(17900);
+    expect(result.deliveryFeePaise).toBe(0);
     expect(result.totalPaise).toBe(17900);
   });
 
-  it('applies the catalogue delivery component once when quantity is greater than one', async () => {
+  it('uses the catalogue final price for every unit without an extra fee', async () => {
     const result = await validateAndCalculateDatabaseCart(mockSupabase({
       product_variants: [{ id:'ghee-red-cow-200ml', product_id:'ghee-red-cow', variant_name:'Red Cow Ghee 200 ml', brand:'Red Cow', unit_quantity:0.2, purchase_price_paise:17000, sheet_delivery_component_paise:900, final_price_paise:17900, is_orderable:true }],
       products: [{ id:'ghee-red-cow', name:'Red Cow Ghee', product_type:'grocery_dairy', is_active:true }],
     }), [{ key:'line-1', productVariantId:'ghee-red-cow-200ml', quantity:3 }]);
     expect(result.isValid).toBe(true);
-    expect(result.items[0]?.lineTotalPaise).toBe(51000);
-    expect(result.subtotalPaise).toBe(51000);
-    expect(result.deliveryFeePaise).toBe(900);
-    expect(result.totalPaise).toBe(51900);
+    expect(result.items[0]?.lineTotalPaise).toBe(53700);
+    expect(result.subtotalPaise).toBe(53700);
+    expect(result.deliveryFeePaise).toBe(0);
+    expect(result.totalPaise).toBe(53700);
   });
 
   it('rejects disabled vendors even when mappings and prices exist', async () => {

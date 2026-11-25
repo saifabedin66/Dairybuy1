@@ -23,6 +23,17 @@ export function BagDrawer() {
     flushCart,
   } = useBag();
   const router = useRouter();
+  const hasCompletePrices = items.every((item) => item.unitPriceInr !== null);
+  const subtotalInr = items.reduce(
+    (sum, item) => sum + (item.unitPriceInr ?? 0) * item.quantity,
+    0,
+  );
+  const formatInr = (amount: number) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2,
+    }).format(amount);
 
   useEffect(() => {
     if (!isOpen) {
@@ -157,7 +168,7 @@ export function BagDrawer() {
                       type="button"
                       onClick={() => removeItem(item.key)}
                       aria-label={`Remove ${item.name} from bag`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#4D596B] transition-colors hover:bg-[#FFF5F8] hover:text-[#9D174D]"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#4D596B] transition-colors hover:bg-[#FFF5F8] hover:text-[#9D174D]"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -167,7 +178,7 @@ export function BagDrawer() {
                         type="button"
                         onClick={() => decrementItem(item.key)}
                         aria-label={`Decrease quantity of ${item.name}`}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#141923] transition-colors hover:bg-[#F0F9FF]"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#141923] transition-colors hover:bg-[#F0F9FF]"
                       >
                         <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -178,7 +189,7 @@ export function BagDrawer() {
                         type="button"
                         onClick={() => incrementItem(item.key)}
                         aria-label={`Increase quantity of ${item.name}`}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#141923] transition-colors hover:bg-[#F0F9FF]"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#141923] transition-colors hover:bg-[#F0F9FF]"
                       >
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
@@ -189,20 +200,27 @@ export function BagDrawer() {
             </ul>
 
             <div className="mt-4 space-y-3 border-t border-[#E2E8F0] pt-4">
-              <dl className="space-y-1.5 text-sm">
-                <div className="flex items-start justify-between gap-4">
-                  <dt className="text-[#4D596B]">Item pricing</dt>
-                  <dd className="text-right font-medium text-[#141923]">
-                    Verified at checkout
+              <dl className="space-y-2 text-sm">
+                <div className="flex items-center justify-between gap-4">
+                  <dt className="text-[#4D596B]">Subtotal</dt>
+                  <dd className="font-semibold text-[#141923] tabular-nums">
+                    {hasCompletePrices ? formatInr(subtotalInr) : "Confirming prices…"}
                   </dd>
                 </div>
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center justify-between gap-4">
                   <dt className="text-[#4D596B]">Delivery fee</dt>
-                  <dd className="text-right font-semibold text-[#141923]">
-                    Highest applicable fee, charged once at checkout
+                  <dd className="font-semibold text-[#141923]">FREE</dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 border-t border-[#E2E8F0] pt-2 text-base">
+                  <dt className="font-bold text-[#141923]">Total payable</dt>
+                  <dd className="font-bold text-[#141923] tabular-nums">
+                    {hasCompletePrices ? formatInr(subtotalInr) : "Review at checkout"}
                   </dd>
                 </div>
               </dl>
+              <p className="text-xs text-[#4D596B]">
+                Current catalogue prices are revalidated before your order is placed.
+              </p>
 
               <DeliveryInfo showFee={false} />
 

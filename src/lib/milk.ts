@@ -6,10 +6,10 @@ export type MilkOption = {
   type: MilkType;
   variantId500ml?: string | null;
   variantId1l?: string | null;
-  /** Customer-facing CSV final price including the pack's delivery component. */
+  /** Final customer price per 1 L pack. */
   pricePerLitreInr: number | null;
   price500mlInr: number | null;
-  /** Raw approved workbook components used to preview 1.5 L–10 L prices. */
+  /** Verified per-pack price components used to preview 1.5 L–10 L prices. */
   price500mlPaise?: number | null;
   delivery500mlPaise?: number | null;
   price1lPaise?: number | null;
@@ -32,16 +32,16 @@ export type MilkVendor = {
 
 const confirmed: Record<string, { name: string; summary: string; cow: [number,number,number,number] ; buffalo: [number,number,number,number] }> = {
   "healthy-haryana": {
-    name: "Healthy Haryana Milk Centre", summary: "Approved Dairybuy vendor. Cow & buffalo milk prices confirmed equal.",
-    cow: [50,85,350,595], buffalo: [50,85,350,595],
+    name: "Healthy Haryana Milk Centre", summary: "Cow & buffalo milk prices confirmed equal.",
+    cow: [41,78,287,1230], buffalo: [41,78,287,1230],
   },
   "vip-pure": {
-    name: "VIP Pure Milk", summary: "Approved Dairybuy vendor. Verified cow and buffalo milk batches.",
-    cow: [57,99,399,693], buffalo: [65,115,455,805],
+    name: "VIP Pure Milk", summary: "Updated customer prices confirmed for cow and buffalo milk.",
+    cow: [48,92,336,1440], buffalo: [48,92,336,1440],
   },
   "ghosh-dairy": {
-    name: "Ghosh Dairy", summary: "Approved Dairybuy vendor. Traditional local dairy supply.",
-    cow: [70,120,490,840], buffalo: [70,125,490,875],
+    name: "Ghosh Dairy", summary: "Updated customer prices confirmed for cow and buffalo milk.",
+    cow: [53,100,371,1590], buffalo: [58,113,406,3390],
   },
 };
 
@@ -50,6 +50,10 @@ function makeOption(type: "cow" | "buffalo", values: [number,number,number,numbe
     type,
     price500mlInr: values[0],
     pricePerLitreInr: values[1],
+    price500mlPaise: values[0] * 100,
+    delivery500mlPaise: 0,
+    price1lPaise: values[1] * 100,
+    delivery1lPaise: 0,
     plan7DayInr: values[2],
     plan30DayInr: values[3],
   };
@@ -78,8 +82,8 @@ export const canteenMilkVendor = {
   vendorChoiceShown: false,
   orderable: true,
   pricing: [
-    { size: "500 ml", litres: 0.5, milkPriceInr: 29, deliveryFeeInr: 9, totalPerDeliveryInr: 38, plan7DayInr: 266, plan30DayInr: 1140 },
-    { size: "1 L", litres: 1, milkPriceInr: 52, deliveryFeeInr: 8, totalPerDeliveryInr: 60, plan7DayInr: 420, plan30DayInr: 1800 },
+    { size: "500 ml", litres: 0.5, milkPriceInr: 29, deliveryFeeInr: 0, totalPerDeliveryInr: 29, plan7DayInr: 203, plan30DayInr: 870 },
+    { size: "1 L", litres: 1, milkPriceInr: 50, deliveryFeeInr: 0, totalPerDeliveryInr: 50, plan7DayInr: 350, plan30DayInr: 1500 },
   ],
 } as const;
 
@@ -127,7 +131,7 @@ export function getMilkPackPrice(vendorId: string, type: MilkType, litres: numbe
   return null;
 }
 
-/** Customer-facing per-delivery price using the same approved base components as the server validator. */
+/** Customer-facing per-delivery price using the same verified base prices as the server validator. */
 export function getMilkOptionPriceInr(option: MilkOption, litres: number): number | null {
   if (!isOrderableMilkQuantity(litres)) return null;
   if (litres === 0.5) return option.price500mlInr;

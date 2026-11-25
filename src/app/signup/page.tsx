@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { signUpAction, type AuthState } from "@/app/auth/actions";
 import { Container } from "@/components/brand/Container";
 import { buttonClasses } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { buttonClasses } from "@/components/ui/button";
 const initial: AuthState = {};
 
 export default function SignupPage() {
+  const [showPassword, setShowPassword] = useState(false);
   const [state, action, pending] = useActionState(signUpAction, initial);
 
   return (
@@ -22,10 +24,7 @@ export default function SignupPage() {
 
           <form action={action} className="mt-7 space-y-5">
             <div>
-              <label
-                htmlFor="full_name"
-                className="mb-2 block text-sm font-semibold text-[#141923]"
-              >
+              <label htmlFor="full_name" className="mb-2 block text-sm font-semibold text-[#141923]">
                 Full name
               </label>
               <input
@@ -39,10 +38,7 @@ export default function SignupPage() {
             </div>
 
             <div>
-              <label
-                htmlFor="email"
-                className="mb-2 block text-sm font-semibold text-[#141923]"
-              >
+              <label htmlFor="email" className="mb-2 block text-sm font-semibold text-[#141923]">
                 Email
               </label>
               <input
@@ -56,46 +52,45 @@ export default function SignupPage() {
             </div>
 
             <div>
-              <label
-                htmlFor="password"
-                className="mb-2 block text-sm font-semibold text-[#141923]"
-              >
+              <label htmlFor="password" className="mb-2 block text-sm font-semibold text-[#141923]">
                 Password
               </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                required
-                className="min-h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4"
-              />
+              <div className="relative">
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                  className="min-h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 pr-12"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  className="absolute inset-y-0 right-2 inline-flex w-10 items-center justify-center rounded-lg text-[#64748B] hover:bg-[#F0F9FF] hover:text-[#0284C7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
+                >
+                  {showPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+                </button>
+              </div>
               <p className="mt-1 text-xs text-[#4D596B]">Minimum 8 characters.</p>
             </div>
 
             {state.error ? (
-              <p
-                role="alert"
-                className="rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] px-4 py-3 text-sm text-[#9D174D]"
-              >
+              <p role="alert" className="rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] px-4 py-3 text-sm text-[#9D174D]">
                 {state.error}
               </p>
             ) : null}
 
             {state.message ? (
-              <p
-                role="status"
-                className="rounded-xl border border-[#BAE6FD] bg-[#ECFDF5] px-4 py-3 text-sm text-[#0F5132]"
-              >
+              <p role="status" className="rounded-xl border border-[#BAE6FD] bg-[#ECFDF5] px-4 py-3 text-sm text-[#0F5132]">
                 {state.message}
               </p>
             ) : null}
 
-            <button
-              disabled={pending}
-              className={buttonClasses("primary", "w-full justify-center disabled:opacity-60")}
-            >
+            <button disabled={pending} className={buttonClasses("primary", "w-full justify-center disabled:opacity-60")}>
               {pending ? "Creating account…" : "Create account"}
             </button>
           </form>

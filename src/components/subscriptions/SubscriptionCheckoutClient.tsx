@@ -13,7 +13,7 @@ type Address = {
 };
 type Props = { vendors: MilkVendor[]; canteen: CanteenMilkData | null; addresses: Address[]; slots: DeliverySlotInfo[] };
 type Line = { key: string; product_variant_id: string; vendor_id: string; milk_type: "cow"|"buffalo"|"canteen"; quantity: number; quantity_litres: number; title: string; vendorName: string };
-type Quote = { plan_type: string; duration_days: number; start_date: string; end_date: string; subtotal_paise: number; discount_paise: number; total_paise: number; items: Array<{product_name_snapshot:string;variant_name_snapshot:string;vendor_name_snapshot:string;quantity:number;quantity_litres:number;price_per_delivery_paise:number;line_total_paise:number}> };
+type Quote = { plan_type: string; duration_days: number; start_date: string; end_date: string; subtotal_paise: number; delivery_fee_paise: number; discount_paise: number; total_paise: number; items: Array<{product_name_snapshot:string;variant_name_snapshot:string;vendor_name_snapshot:string;quantity:number;quantity_litres:number;price_per_delivery_paise:number;line_total_paise:number}> };
 
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
 const tomorrow = () => {
@@ -92,7 +92,7 @@ export function SubscriptionCheckoutClient({ vendors, canteen, addresses, slots 
     <div className="space-y-5">
       <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
         <h2 className="font-bold text-[#141923]">1. Choose your milk</h2>
-        <p className="mt-1 text-xs text-[#64748B]">Select one or more approved milk options. Quantities are 500 ml to 10 L in 500 ml steps per delivery.</p>
+        <p className="mt-1 text-xs text-[#64748B]">Select one or more available milk options. Quantities are 500 ml to 10 L in 500 ml steps per delivery.</p>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {vendors.flatMap(vendor => vendor.verifiedOptions.map(option => {
             const key=vendor.id+":"+option.type, selected=lines[key];
@@ -195,7 +195,8 @@ export function SubscriptionCheckoutClient({ vendors, canteen, addresses, slots 
               ))}
             </div>
             <div className="flex justify-between text-sm"><span>Plan subtotal</span><strong>{money(quote.subtotal_paise)}</strong></div>
-            <div className="mt-2 flex justify-between text-sm"><span>Plan discount</span><strong>− {money(quote.discount_paise)}</strong></div>
+            {quote.delivery_fee_paise === 0 ? <div className="mt-2 flex justify-between text-sm"><span>Delivery fee</span><strong>FREE</strong></div> : <div className="mt-2 flex justify-between text-sm"><span>Delivery fee</span><strong>{money(quote.delivery_fee_paise)}</strong></div>}
+            {quote.discount_paise > 0 ? <div className="mt-2 flex justify-between text-sm"><span>Plan discount</span><strong>− {money(quote.discount_paise)}</strong></div> : null}
             <div className="mt-3 flex justify-between border-t border-[#BAE6FD] pt-3 text-lg font-bold"><span>Total for {quote.duration_days} days</span><strong>{money(quote.total_paise)}</strong></div>
             <p className="mt-2 text-xs text-[#64748B]">From {quote.start_date} to {quote.end_date}. Per-delivery prices are frozen in your subscription record.</p>
             <div className="mt-4 border-t border-[#BAE6FD] pt-3">

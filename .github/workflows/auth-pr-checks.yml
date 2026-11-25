@@ -8,6 +8,8 @@ on:
     paths:
       - "src/**"
       - "e2e/**"
+      - "src/components/**"
+      - "src/lib/**"
       - "playwright.config.ts"
       - "supabase/migrations/**"
       - "supabase/tests/**"
@@ -64,6 +66,15 @@ jobs:
           src/app/api/orders/[id]/cancel/route.test.ts
           src/app/account/orders/page.tsx
           src/components/orders/CancelOrderButton.tsx
+          src/components/milk/HomeMilkConfigurator.tsx
+          src/components/bag/BagDrawer.tsx
+          src/components/delivery/DeliveryInfo.tsx
+          src/lib/services/pricing-service.ts
+          src/lib/services/vendor-service.ts
+          src/lib/services/catalogue-service.ts
+          src/lib/services/database-cart-service.ts
+          src/lib/services/cart-service.ts
+          src/lib/milk.ts
           src/app/checkout/page.tsx
           src/app/orders/[id]/page.tsx
           src/components/checkout/CheckoutClient.tsx
@@ -114,6 +125,11 @@ jobs:
           src/app/milk/page.tsx
           src/components/subscriptions/SubscriptionCheckoutClient.tsx
           e2e/subscription-checkout.spec.ts
+          e2e/mobile-touch-smoke.spec.ts
+          src/components/home/HeroCarousel.tsx
+          src/components/catalogue/ProductCard.tsx
+          src/components/milk/MilkVendorSelector.tsx
+          src/components/layout/LocationStrip.tsx
 
       - name: Run TypeScript checks
         run: npm run typecheck
@@ -147,6 +163,10 @@ jobs:
 
       - name: Run RBAC pgTAP regression test against local database
         run: supabase test db supabase/tests/database/rbac_customer_admin_boundary.test.sql
+      - name: Run authenticated cart persistence regression
+        run: supabase test db supabase/tests/database/cart_persistence.test.sql
+      - name: Run cart security regression
+        run: supabase test db supabase/tests/database/cart_security_regression.test.sql
 
       - name: Run two-customer subscription RLS isolation regression
         run: supabase test db supabase/tests/database/customer_auth_isolation.test.sql
@@ -282,6 +302,9 @@ jobs:
 
       - name: Run customer authentication and checkout browser tests
         run: npx playwright test --grep-invert "Customer subscription checkout"
+
+      - name: Run mobile touch and navigation smoke tests
+        run: npx playwright test e2e/mobile-touch-smoke.spec.ts
 
       - name: Install PostgreSQL client for isolated database assertions
         run: sudo apt-get update && sudo apt-get install -y postgresql-client

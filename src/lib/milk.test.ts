@@ -34,25 +34,25 @@ describe("milk quantity rules", () => {
       Array.from({ length: 20 }, (_, index) => (index + 1) * 0.5),
     );
   });
-  it("calculates customer display prices from approved database components", () => {
+  it("calculates customer display prices from verified database components", () => {
     const option = {
       type: "cow" as const,
-      price500mlInr: 50,
-      pricePerLitreInr: 85,
+      price500mlInr: 41,
+      pricePerLitreInr: 78,
       price500mlPaise: 4100,
-      delivery500mlPaise: 900,
+      delivery500mlPaise: 0,
       price1lPaise: 7800,
-      delivery1lPaise: 700,
-      plan7DayInr: 595,
-      plan30DayInr: 2550,
+      delivery1lPaise: 0,
+      plan7DayInr: 546,
+      plan30DayInr: 2340,
     };
-    expect(getMilkOptionPriceInr(option, 0.5)).toBe(50);
-    expect(getMilkOptionPriceInr(option, 1)).toBe(85);
-    expect(getMilkOptionPriceInr(option, 1.5)).toBe(124);
-    expect(getMilkOptionPriceInr(option, 2)).toBe(163);
-    expect(getMilkOptionPriceInr(option, 2.5)).toBe(202);
-    expect(getMilkOptionPriceInr(option, 4)).toBe(319);
-    expect(getMilkOptionPriceInr(option, 10)).toBe(787);
+    expect(getMilkOptionPriceInr(option, 0.5)).toBe(41);
+    expect(getMilkOptionPriceInr(option, 1)).toBe(78);
+    expect(getMilkOptionPriceInr(option, 1.5)).toBe(119);
+    expect(getMilkOptionPriceInr(option, 2)).toBe(156);
+    expect(getMilkOptionPriceInr(option, 2.5)).toBe(197);
+    expect(getMilkOptionPriceInr(option, 4)).toBe(312);
+    expect(getMilkOptionPriceInr(option, 10)).toBe(780);
     expect(getMilkOptionPriceInr(option, 10.5)).toBeNull();
   });
   it("formats half-litre and multi-litre volumes", () => {

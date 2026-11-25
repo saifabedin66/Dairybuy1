@@ -41,7 +41,7 @@ SELECT extensions.ok(
 );
 
 SELECT extensions.ok(
-  position('v_delivery_total:=greatest(v_delivery_total,v_fee)' IN pg_get_functiondef(
+  position('v_delivery_total:=0;' IN pg_get_functiondef(
     'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
   )) > 0
   AND position('v_total:=v_subtotal+v_delivery_total' IN pg_get_functiondef(
@@ -49,8 +49,11 @@ SELECT extensions.ok(
   )) > 0
   AND position('SET delivery_fee=v_delivery_total' IN pg_get_functiondef(
     'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0
+  AND position('ORDER BY variant_id,COALESCE(vendor_id' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
   )) > 0,
-  'COD RPC charges the maximum delivery component once and snapshots it on one deterministic order item'
+  'COD RPC preserves FREE delivery and deterministic zero-fee order-item snapshots'
 );
 
 SELECT * FROM extensions.finish();

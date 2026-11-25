@@ -1,8 +1,8 @@
 /**
  * Dairybuy authoritative pricing helpers.
  * All amounts are integer paise. Product values scale with quantity; delivery
- * components are selected per line and the highest applicable component is
- * charged once for the complete order.
+ * Current customer-facing prices are final per-item/per-delivery amounts;
+ * the additional delivery component remains zero for the active price sheet.
  */
 
 export const PAISE_PER_RUPEE = 100;
@@ -66,9 +66,11 @@ export function calculateMilkDeliveryBreakdownPaise(input: {
   if (!isSupportedMilkLitres(litres)) return null;
   if ([price500mlPaise, delivery500mlPaise, price1lPaise, delivery1lPaise]
     .some((value) => !Number.isSafeInteger(value) || value < 0)) return null;
+  const wholeLitres = Math.floor(litres);
+  const halfLitreRemainder = litres - wholeLitres === 0.5;
   const productAmountPaise = litres === 0.5
     ? price500mlPaise
-    : Math.round(litres * price1lPaise);
+    : wholeLitres * price1lPaise + (halfLitreRemainder ? price500mlPaise : 0);
   const deliveryFeePaise = litres === 0.5 ? delivery500mlPaise : delivery1lPaise;
   return { productAmountPaise, deliveryFeePaise, totalPaise: productAmountPaise + deliveryFeePaise };
 }
