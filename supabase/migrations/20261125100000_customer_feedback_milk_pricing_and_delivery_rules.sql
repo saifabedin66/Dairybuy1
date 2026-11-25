@@ -35,7 +35,9 @@ INSERT INTO public.vendor_prices (
   ('canteen-milk-centre','milk-canteen-1l','canteen',5000,35000,150000,0,5000,pg_catalog.now(),NULL,TRUE);
 
 -- Keep the public catalogue cards aligned with the single-vendor canteen rates.
--- The ₹6 / ₹5 difference from purchase price is the vendor margin, not a delivery fee.
+-- The public catalogue variant stores the final customer price as its base because the
+-- existing price-component constraint requires base + component = final. Purchase and
+-- margin figures from the source sheet remain internal and are not shown to customers.
 UPDATE public.product_variants
 SET purchase_price_paise = 2900,
     sheet_delivery_component_paise = 0,
