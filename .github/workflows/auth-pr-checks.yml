@@ -4,10 +4,12 @@ on:
   workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main]
+    branches: [main, import/dairybuy-source-audit]
     paths:
       - "src/**"
       - "e2e/**"
+      - "src/components/**"
+      - "src/lib/**"
       - "playwright.config.ts"
       - "supabase/migrations/**"
       - "supabase/tests/**"
@@ -64,6 +66,15 @@ jobs:
           src/app/api/orders/[id]/cancel/route.test.ts
           src/app/account/orders/page.tsx
           src/components/orders/CancelOrderButton.tsx
+          src/components/milk/HomeMilkConfigurator.tsx
+          src/components/bag/BagDrawer.tsx
+          src/components/delivery/DeliveryInfo.tsx
+          src/lib/services/pricing-service.ts
+          src/lib/services/vendor-service.ts
+          src/lib/services/catalogue-service.ts
+          src/lib/services/database-cart-service.ts
+          src/lib/services/cart-service.ts
+          src/lib/milk.ts
           src/app/checkout/page.tsx
           src/app/orders/[id]/page.tsx
           src/components/checkout/CheckoutClient.tsx
@@ -183,6 +194,10 @@ jobs:
         run: supabase test db supabase/tests/database/first_order_250ml_offer.test.sql
       - name: Run Stage B3 subscription lifecycle and inventory contract regression
         run: supabase test db supabase/tests/database/stage_b3_subscription_operations_contract.test.sql
+      - name: Run customer feedback milk pricing and delivery policy regression
+        run: supabase test db supabase/tests/database/customer_feedback_milk_pricing_and_delivery_rules.test.sql
+      - name: Run customer feedback COD free-delivery contract regression
+        run: supabase test db supabase/tests/database/order_level_delivery_fee_contract.test.sql
 
       - name: Run inventory reservation concurrency regression
         run: bash supabase/tests/concurrency/inventory-reservation-concurrency.sh
