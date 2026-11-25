@@ -113,10 +113,33 @@ Vendor: Canteen Milk Centre
 
 ## Current implementation notes
 
-Initial changes on `feat/customer-feedback-corrections`:
-- Location strip copy updated to "Kolkata, West Bengal"; existing pincode API validation retained.
-- About heading and second paragraph updated to exact requested copy.
-- Subscription banner accessibility labels no longer inject the brand name; the actual image artwork still needs a separate asset edit.
-- Homepage announcement and Fresh Picks copy updated; configurator eyebrow simplified and "approved vendor" removed from that paragraph.
+Branch: `feat/customer-feedback-corrections`
+Review PR: https://github.com/aryankhanstudent19-a11y/Dairybuy1/pull/2
+Base: `import/dairybuy-source-audit` (not production)
 
-These are partial UI/content changes only. The full checklist remains open until each item is implemented and verified.
+### Implemented in source; CI verification pending
+
+- Homepage announcement copy says FREE delivery and COD; location strip says Kolkata, West Bengal and retains the configured pincode lookup.
+- Fresh Picks copy updated; the redundant pink configurator intro and red Product Catalogue intro were removed while retaining the main headings.
+- About heading and second paragraph updated to the exact requested copy.
+- Firni product category remains `sweets`; the product page no longer normalizes it into Doi, and homepage discovery links to `/products?category=sweets`.
+- Customer-facing "Approved" wording removed from the identified homepage, milk, catalogue, vendor and About copy. Internal database authorization fields and internal identifiers remain unchanged.
+- Subscription artwork accessibility labels no longer add the brand name. The actual banner image artwork still needs the asset-level edit.
+- Password show/hide controls added to login and signup; Playwright coverage added.
+- Delivery slots updated in a forward-only migration: morning 8–11 AM, evening 5–9 PM, morning order cutoff midnight on the previous day, evening order cutoff 3 PM, cancellation deadlines 7 AM and 4 PM.
+- Cancellation deadline is now shown only beside the cancellation action; general delivery information shows delivery windows and order cutoff only.
+- Cart uses final catalogue prices as line prices, no extra delivery fee, and shows subtotal, FREE delivery and total payable. Checkout and order confirmation label a zero delivery fee as FREE.
+- Updated 14 vendor/milk-type/pack customer price rows in the application source. Canteen public catalogue prices updated to ₹29 / ₹50.
+- Added a forward-only migration that preserves prior vendor-price rows, inserts the 14 new rows, updates Canteen catalogue prices, sets the general delivery fee to zero, updates slot times, and removes the previous 30-day discount so plan totals match the supplied updated price sheet.
+- Added unit tests for updated vendor pricing, cart totals, delivery cutoffs, password visibility, and a pgTAP database contract test.
+
+### Still open
+
+- Remove the actual Dairybuy logo/name from the subscription banner image artwork.
+- Remove the three repetitive homepage sections named in the screenshots. Their exact section names are not present in the text checklist, so they have not been guessed or deleted.
+- Complete the full mobile touch/CTA navigation audit and two-customer concurrent cart/order isolation tests.
+- Run and fix the full CI suite. Do not mark source changes complete until CI passes.
+- Review the migration on a disposable local database. Do not apply it to hosted dev or production without approval.
+- No production deployment, hosted migration or PR merge has been performed.
+
+All checklist boxes remain open until code and test evidence are available.
