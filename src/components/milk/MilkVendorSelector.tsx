@@ -411,7 +411,7 @@ export function MilkVendorSelector() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="text-xs font-semibold text-[#0284C7]">
-                          Approved Dairybuy Vendor
+                          Dairybuy Milk Vendor
                         </p>
                         <h2
                           id={`vendor-${vendor.id}`}
@@ -443,7 +443,7 @@ export function MilkVendorSelector() {
                           >
                             {vendor.pendingReason ||
                               "Rates are awaiting owner confirmation."}{" "}
-                            This vendor will become orderable as soon as its approved rates are added.
+                            This vendor will become orderable as soon as its confirmed rates are added.
                           </p>
                           <button
                             type="button"
