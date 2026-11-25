@@ -53,10 +53,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
       <Container as="section" className="py-(--section-y)">
         <div className="flex flex-col justify-between gap-6 rounded-3xl border border-[#BAE6FD] bg-[#F0F9FF] p-6 sm:p-9 md:flex-row md:items-end">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-[#9D174D] uppercase">
-              Kolkata Daily Storefront · {deliveryFeeLabel()}
-            </p>
-            <h1 className="mt-2 text-[#141923]">Product Catalogue</h1>
+<h1 className="mt-2 text-[#141923]">Product Catalogue</h1>
             <p className="mt-3 text-base text-[#4D596B] sm:text-lg">
               Explore dairy products and Bengali sweets from the live Dairybuy catalogue. Looking for daily cow or buffalo milk by vendor and delivery volume?
             </p>
