@@ -55,7 +55,7 @@ async function signupAndConfirm(page: Page, request: APIRequestContext) {
   await page.goto('/signup');
   await page.getByLabel('Full name').fill('Dairybuy E2E Customer');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
+  await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
 
   await expect(page.getByRole('status')).toContainText('confirm your email address');
@@ -90,7 +90,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
   test('invalid credentials do not create an authenticated session', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel('Email').fill(newTestEmail());
-    await page.getByLabel('Password').fill('Definitely-Wrong-Password-2026!');
+    await page.getByRole('textbox', { name: 'Password', exact: true }).fill('Definitely-Wrong-Password-2026!');
     await page.getByRole('button', { name: 'Login' }).click();
 
     await expect(page.getByText('The email or password is incorrect.', { exact: true })).toBeVisible();
@@ -104,7 +104,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
 
     await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Password').fill(password);
+    await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
     await page.getByRole('button', { name: 'Login' }).click();
     await expectAccountRoute(page);
     await expect(page.getByText(email, { exact: true })).toBeVisible();
@@ -131,7 +131,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
   });
   test('password visibility toggles on login and signup without changing the value', async ({ page }) => {
     await page.goto('/login');
-    const loginPassword = page.getByLabel('Password');
+    const loginPassword = page.getByRole('textbox', { name: 'Password', exact: true });
     await loginPassword.fill('Private-Test-Password-2026!');
     await expect(loginPassword).toHaveAttribute('type', 'password');
     await page.getByRole('button', { name: 'Show password' }).click();
@@ -141,7 +141,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await expect(loginPassword).toHaveAttribute('type', 'password');
 
     await page.goto('/signup');
-    const signupPassword = page.getByLabel('Password');
+    const signupPassword = page.getByRole('textbox', { name: 'Password', exact: true });
     await signupPassword.fill('Private-Test-Password-2026!');
     await expect(signupPassword).toHaveAttribute('type', 'password');
     await page.getByRole('button', { name: 'Show password' }).click();
@@ -153,7 +153,8 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
 
-    const addToBag = page.getByRole('button', { name: /Add to Bag/i });
+    const featuredProducts = page.getByRole('region', { name: 'Featured products' });
+    const addToBag = featuredProducts.getByRole('button', { name: 'Add to Bag', exact: true }).first();
     await expect(addToBag).toBeVisible();
     await expect(addToBag).toBeEnabled({ timeout: 20000 });
     await addToBag.tap();
