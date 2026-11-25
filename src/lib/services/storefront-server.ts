@@ -51,19 +51,25 @@ function requireDatabaseConfiguration() {
   }
 }
 
+export async function loadPublicCatalogueByCategory(
+  category: ProductCategory = "all",
+) {
+  requireDatabaseConfiguration();
+  const result = await getCachedCatalogue(category);
+  return {
+    categories: result.categories,
+    products: result.products.map(toPublicCatalogueProduct),
+    totalCount: result.products.length,
+  };
+}
+
 export async function loadStorefrontCatalogueByCategory(
   category: ProductCategory = "all",
 ): Promise<StorefrontCatalogue> {
-  requireDatabaseConfiguration();
-  const result = await getCachedCatalogue(category);
-  const publicProducts = result.products.map(toPublicCatalogueProduct);
+  const catalogue = await loadPublicCatalogueByCategory(category);
   return mapApiCatalogue({
     success: true,
-    data: {
-      categories: result.categories,
-      products: publicProducts,
-      totalCount: publicProducts.length,
-    },
+    data: catalogue,
   });
 }
 
