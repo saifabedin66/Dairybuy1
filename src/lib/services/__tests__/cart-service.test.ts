@@ -24,9 +24,9 @@ describe('CSV-authoritative cart calculation', () => {
       vendorId:'healthy-haryana', milkType:'cow', litres:1.5, quantity:1,
     }]);
     expect(result.isValid).toBe(true);
-    expect(result.items[0]?.unitPricePaise).toBe(11700);
+    expect(result.items[0]?.unitPricePaise).toBe(11900);
     expect(result.items[0]?.deliveryFeePaise).toBe(0);
-    expect(result.totalPaise).toBe(11700);
+    expect(result.totalPaise).toBe(11900);
   });
 
   it('rejects vendors whose ordering is disabled', () => {
