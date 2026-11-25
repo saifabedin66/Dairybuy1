@@ -1,0 +1,124 @@
+name: Storefront performance regression
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [import/dairybuy-source-audit]
+    paths:
+      - "src/app/**"
+      - "src/lib/services/storefront-server.ts"
+      - "src/lib/services/catalogue-db-service.ts"
+      - "src/lib/services/vendor-db-service.ts"
+      - "src/lib/supabase/proxy.ts"
+      - "e2e/mobile-touch-smoke.spec.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/storefront-performance.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dairybuy-storefront-perf-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  load-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up isolated Supabase
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.0.0
+
+      - name: Start disposable local database
+        run: supabase start
+
+      - name: Export loopback-only database credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source <(supabase status -o env)
+          set +a
+          case "${API_URL:-}" in
+            http://127.0.0.1:*|http://localhost:*) ;;
+            *) echo "::error::Refusing non-loopback Supabase API URL"; exit 1 ;;
+          esac
+          ANON_KEY_VALUE="${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
+          test -n "$ANON_KEY_VALUE"
+          test -n "${SERVICE_ROLE_KEY:-}"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY_VALUE"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000"
+          } >> "$GITHUB_ENV"
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Build production app
+        run: npm run build
+
+      - name: Start production app
+        shell: bash
+        run: |
+          npm run start -- -H 127.0.0.1 > /tmp/dairybuy-next.log 2>&1 &
+          echo $! > /tmp/dairybuy-next.pid
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/dairybuy-next.log
+          echo "::error::Dairybuy did not become ready"
+          exit 1
+
+      - name: Install pinned open-source load tester
+        run: npm exec --yes --package=autocannon@8.0.0 -- autocannon --version
+
+      - name: Run 100-concurrent-connection smoke benchmarks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dairybuy-perf
+          for route in / /products /milk /api/catalogue /api/vendors/milk; do
+            safe_name="$(echo "$route" | tr '/?' '__')"
+            echo "Benchmarking $route with 100 concurrent connections for 15 seconds"
+            npm exec --yes --package=autocannon@8.0.0 -- autocannon \
+              --connections 100 --duration 15 --pipelining 1 --json \
+              "http://127.0.0.1:3000$route" > "/tmp/dairybuy-perf/$safe_name.json"
+            node - "$route" "/tmp/dairybuy-perf/$safe_name.json" <<'NODE'
+          const fs = require("node:fs");
+          const route = process.argv[2];
+          const result = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+          const p95 = result.latency?.p95 ?? Infinity;
+          const errors = result.errors ?? 0;
+          const timeouts = result.timeouts ?? 0;
+          const non2xx = result.non2xx ?? 0;
+          const rps = result.requests?.average ?? 0;
+          console.log(JSON.stringify({ route, p95_ms: p95, requests_per_second: rps, errors, timeouts, non2xx }));
+          if (errors || timeouts || non2xx || p95 > 2500 || rps < 10) {
+            console.error(`Performance budget failed for ${route}`);
+            process.exit(1);
+          }
+          NODE
+          done
+
+      - name: Stop disposable Supabase
+        if: always()
+        run: supabase stop --no-backup
