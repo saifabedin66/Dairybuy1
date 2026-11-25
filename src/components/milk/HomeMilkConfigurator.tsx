@@ -420,7 +420,7 @@ export function HomeMilkConfigurator({
             <p className="mt-1 text-sm text-[#4D596B]">
               {milkType === "canteen"
                 ? (canteenVendor?.name ?? "Canteen Milk Centre")
-                : (activeVendor?.name ?? "Select an approved vendor")}
+                : (activeVendor?.name ?? "Select a milk vendor")}
             </p>
 
             <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3">
