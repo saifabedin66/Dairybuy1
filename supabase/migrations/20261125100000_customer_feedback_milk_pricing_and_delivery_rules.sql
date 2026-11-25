@@ -11,7 +11,8 @@ WHERE is_current = TRUE
   AND vendor_id IN ('healthy-haryana','vip-pure','ghosh-dairy','canteen-milk-centre');
 
 -- Insert the 14 exact current rates supplied in the updated milk pricing screenshots.
--- plan totals are exactly per-delivery price × 7 / × 30 (no additional 30-day discount).
+-- plan totals are the undiscounted per-delivery price × 7 / × 30. The existing ₹60
+-- 30-day subscription promotion remains applied by the quote and daily delivery functions.
 INSERT INTO public.vendor_prices (
   vendor_id, product_variant_id, milk_type,
   price_per_delivery_paise, plan_7_day_paise, plan_30_day_paise,
@@ -70,36 +71,7 @@ SET label = 'Evening (5 PM - 9 PM)',
     cancellation_deadline_time = TIME '16:00'
 WHERE slot_code = 'evening_slot';
 
-DO $migration$
-DECLARE
-  v_def text;
-  v_old text;
-  v_new text;
-BEGIN
-  -- Remove the historical ₹60 30-day discount: customer screenshot totals are exact
-  -- per-delivery price × number of deliveries.
-  SELECT pg_catalog.pg_get_functiondef(
-    'private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure
-  ) INTO v_def;
-  v_old := '  IF p_plan_type=''30_day'' THEN v_discount:=6000; END IF;';
-  IF pg_catalog.strpos(v_def,v_old)=0 THEN
-    RAISE EXCEPTION 'Subscription quote discount anchor changed; manual review required';
-  END IF;
-  v_def := pg_catalog.replace(v_def,v_old,'  v_discount:=0;');
-  EXECUTE v_def;
 
-  -- Generated COD delivery amounts must not apply a second hidden 30-day discount.
-  SELECT pg_catalog.pg_get_functiondef(
-    'private.generate_subscription_deliveries(date)'::regprocedure
-  ) INTO v_def;
-  v_old := '    v_discount:=CASE WHEN v_sub.plan_type=''30_day'' THEN 200 ELSE 0 END;';
-  IF pg_catalog.strpos(v_def,v_old)=0 THEN
-    RAISE EXCEPTION 'Subscription delivery discount anchor changed; manual review required';
-  END IF;
-  v_def := pg_catalog.replace(v_def,v_old,'    v_discount:=0;');
-  EXECUTE v_def;
-END;
-$migration$;
 
 -- Guard exact row count and pricing integrity before commit.
 DO $validation$
