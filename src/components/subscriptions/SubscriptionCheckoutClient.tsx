@@ -195,7 +195,7 @@ export function SubscriptionCheckoutClient({ vendors, canteen, addresses, slots 
               ))}
             </div>
             <div className="flex justify-between text-sm"><span>Plan subtotal</span><strong>{money(quote.subtotal_paise)}</strong></div>
-            {quote.delivery_fee_paise === 0 ? <div className="mt-2 flex justify-between text-sm"><span>Delivery fee</span><strong>text-free</strong></div> : <div className="mt-2 flex justify-between text-sm"><span>Delivery fee</span><strong>{money(quote.delivery_fee_paise)}</strong></div>}
+            {quote.delivery_fee_paise === 0 ? <div className="mt-2 flex justify-between text-sm"><span>Delivery fee</span><strong>FREE</strong></div> : <div className="mt-2 flex justify-between text-sm"><span>Delivery fee</span><strong>{money(quote.delivery_fee_paise)}</strong></div>}
             {quote.discount_paise > 0 ? <div className="mt-2 flex justify-between text-sm"><span>Plan discount</span><strong>− {money(quote.discount_paise)}</strong></div> : null}
             <div className="mt-3 flex justify-between border-t border-[#BAE6FD] pt-3 text-lg font-bold"><span>Total for {quote.duration_days} days</span><strong>{money(quote.total_paise)}</strong></div>
             <p className="mt-2 text-xs text-[#64748B]">From {quote.start_date} to {quote.end_date}. Per-delivery prices are frozen in your subscription record.</p>
