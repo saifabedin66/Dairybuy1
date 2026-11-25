@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(13);
+SELECT plan(14);
 
 SELECT is(
   (SELECT count(*)::integer FROM public.vendor_prices
@@ -118,6 +118,18 @@ SELECT ok(
     'v_fee:=0;'
   ) > 0,
   'COD catalogue lines preserve the final customer price with FREE delivery'
+);
+
+SELECT ok(
+  pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('private.validate_cart_item_snapshot()'::regprocedure),
+    'NEW.unit_price_paise IS DISTINCT FROM v_final_price'
+  ) > 0
+  AND pg_catalog.strpos(
+    pg_catalog.pg_get_functiondef('private.validate_cart_item_snapshot()'::regprocedure),
+    'NEW.delivery_fee_paise IS DISTINCT FROM 0'
+  ) > 0,
+  'cart trigger accepts final catalogue price snapshots with FREE delivery'
 );
 
 SELECT * FROM finish();

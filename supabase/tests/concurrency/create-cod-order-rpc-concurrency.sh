@@ -47,8 +47,8 @@ INSERT INTO public.carts(id,customer_id,status)
 VALUES ('$CART_A'::uuid,'$A'::uuid,'active'),('$CART_B'::uuid,'$B'::uuid,'active');
 
 INSERT INTO public.cart_items(cart_id,product_variant_id,vendor_id,milk_type,quantity,unit_price_paise,delivery_fee_paise)
-VALUES ('$CART_A'::uuid,'$VARIANT',NULL,NULL,1,17000,900),
-       ('$CART_B'::uuid,'$VARIANT',NULL,NULL,1,17000,900);
+VALUES ('$CART_A'::uuid,'$VARIANT',NULL,NULL,1,17900,0),
+       ('$CART_B'::uuid,'$VARIANT',NULL,NULL,1,17900,0);
 
 UPDATE public.inventory
 SET available_stock=1,reserved_stock=0,safety_stock=0

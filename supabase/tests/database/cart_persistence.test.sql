@@ -27,7 +27,7 @@ SELECT set_config('request.jwt.claims','{"sub":"dddddddd-dddd-4ddd-8ddd-dddddddd
 SET LOCAL ROLE authenticated;
 
 SELECT extensions.ok(
-  public.sync_active_cart('[{"product_variant_id":"ghee-red-cow-200ml","vendor_id":null,"milk_type":null,"quantity":1,"unit_price_paise":17000,"delivery_fee_paise":900}]'::jsonb) IS NOT NULL,
+  public.sync_active_cart('[{"product_variant_id":"ghee-red-cow-200ml","vendor_id":null,"milk_type":null,"quantity":1,"unit_price_paise":17900,"delivery_fee_paise":0}]'::jsonb) IS NOT NULL,
   'customer A can create an authenticated cart'
 );
 SELECT set_config('test.phase42_a_cart_id', (
@@ -45,7 +45,7 @@ SELECT extensions.is(
 );
 
 SELECT extensions.ok(
-  public.sync_active_cart('[{"product_variant_id":"ghee-red-cow-200ml","vendor_id":null,"milk_type":null,"quantity":2,"unit_price_paise":17000,"delivery_fee_paise":900}]'::jsonb)
+  public.sync_active_cart('[{"product_variant_id":"ghee-red-cow-200ml","vendor_id":null,"milk_type":null,"quantity":2,"unit_price_paise":17900,"delivery_fee_paise":0}]'::jsonb)
     = current_setting('test.phase42_a_cart_id')::uuid,
   'repeated save reuses the same active cart'
 );
@@ -57,8 +57,8 @@ SELECT extensions.is(
 
 SELECT extensions.is(
   (SELECT unit_price_paise * quantity + delivery_fee_paise FROM public.cart_items LIMIT 1),
-  34900,
-  'delivery component is charged once for a two-quantity catalogue line'
+  35800,
+  'final catalogue price is multiplied by quantity with no extra delivery fee'
 );
 
 SELECT extensions.throws_ok(
@@ -69,14 +69,14 @@ SELECT extensions.throws_ok(
 );
 
 SELECT extensions.throws_ok(
-  'INSERT INTO public.cart_items (cart_id, product_variant_id, vendor_id, milk_type, quantity, unit_price_paise, delivery_fee_paise) SELECT id, ''ghee-red-cow-200ml'', NULL, NULL, 1, 17000, 900 FROM public.carts WHERE customer_id = auth.uid() AND status = ''active''',
+  'INSERT INTO public.cart_items (cart_id, product_variant_id, vendor_id, milk_type, quantity, unit_price_paise, delivery_fee_paise) SELECT id, ''ghee-red-cow-200ml'', NULL, NULL, 1, 17900, 0 FROM public.carts WHERE customer_id = auth.uid() AND status = ''active''',
   '23505',
   NULL,
   'unique index rejects duplicate product variant lines for the same cart'
 );
 
 SELECT extensions.ok(
-  public.sync_active_cart('[{"product_variant_id":"ghee-red-cow-200ml","vendor_id":null,"milk_type":null,"quantity":1,"unit_price_paise":17000,"delivery_fee_paise":900},{"product_variant_id":"milk-cow-500ml","vendor_id":"ghosh-dairy","milk_type":"cow","quantity":1,"unit_price_paise":5300,"delivery_fee_paise":0,"quantity_litres":0.5},{"product_variant_id":"milk-canteen-500ml","vendor_id":"canteen-milk-centre","milk_type":"canteen","quantity":1,"unit_price_paise":2900,"delivery_fee_paise":0,"quantity_litres":0.5}]'::jsonb)
+  public.sync_active_cart('[{"product_variant_id":"ghee-red-cow-200ml","vendor_id":null,"milk_type":null,"quantity":1,"unit_price_paise":17900,"delivery_fee_paise":0},{"product_variant_id":"milk-cow-500ml","vendor_id":"ghosh-dairy","milk_type":"cow","quantity":1,"unit_price_paise":5300,"delivery_fee_paise":0,"quantity_litres":0.5},{"product_variant_id":"milk-canteen-500ml","vendor_id":"canteen-milk-centre","milk_type":"canteen","quantity":1,"unit_price_paise":2900,"delivery_fee_paise":0,"quantity_litres":0.5}]'::jsonb)
     = current_setting('test.phase42_a_cart_id')::uuid,
   'valid standard milk and fixed canteen milk lines are accepted'
 );
@@ -87,7 +87,7 @@ SELECT extensions.is(
 );
 
 SELECT extensions.throws_ok(
-  'SELECT public.sync_active_cart(''[{"product_variant_id":"ghee-red-cow-200ml","vendor_id":null,"milk_type":null,"quantity":1,"unit_price_paise":17000,"delivery_fee_paise":900},{"product_variant_id":"milk-cow-500ml","vendor_id":"fresh-punjab","milk_type":"cow","quantity":1,"unit_price_paise":4100,"delivery_fee_paise":900,"quantity_litres":0.5}]''::jsonb)',
+  'SELECT public.sync_active_cart(''[{"product_variant_id":"ghee-red-cow-200ml","vendor_id":null,"milk_type":null,"quantity":1,"unit_price_paise":17900,"delivery_fee_paise":0},{"product_variant_id":"milk-cow-500ml","vendor_id":"fresh-punjab","milk_type":"cow","quantity":1,"unit_price_paise":4100,"delivery_fee_paise":900,"quantity_litres":0.5}]''::jsonb)',
   '23514',
   NULL,
   'database rejects a milk vendor whose ordering is disabled'
@@ -99,7 +99,7 @@ SELECT extensions.is(
 );
 
 SELECT extensions.throws_ok(
-  'SELECT public.sync_active_cart(''[{"product_variant_id":"ghee-red-cow-200ml","vendor_id":null,"milk_type":null,"quantity":101,"unit_price_paise":17000,"delivery_fee_paise":900}]''::jsonb)',
+  'SELECT public.sync_active_cart(''[{"product_variant_id":"ghee-red-cow-200ml","vendor_id":null,"milk_type":null,"quantity":101,"unit_price_paise":17900,"delivery_fee_paise":0}]''::jsonb)',
   '22023',
   NULL,
   'RPC rejects quantities above 100'
@@ -114,7 +114,7 @@ SELECT extensions.throws_ok(
 SELECT set_config('request.jwt.claim.sub','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',true);
 SELECT set_config('request.jwt.claims','{"sub":"eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee","role":"authenticated"}',true);
 SELECT extensions.ok(
-  public.sync_active_cart('[{"product_variant_id":"ghee-red-cow-200ml","vendor_id":null,"milk_type":null,"quantity":1,"unit_price_paise":17000,"delivery_fee_paise":900}]'::jsonb)
+  public.sync_active_cart('[{"product_variant_id":"ghee-red-cow-200ml","vendor_id":null,"milk_type":null,"quantity":1,"unit_price_paise":17900,"delivery_fee_paise":0}]'::jsonb)
     <> current_setting('test.phase42_a_cart_id')::uuid,
   'customer B receives a different cart'
 );
