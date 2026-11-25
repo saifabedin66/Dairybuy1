@@ -431,7 +431,7 @@ export function HomeMilkConfigurator({
                   aria-label="Decrease milk quantity"
                   disabled={quantity <= 1}
                   onClick={() => setQuantity((value) => Math.max(1, value - 1))}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#141923] hover:bg-[#F0F9FF] disabled:opacity-40"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#141923] hover:bg-[#F0F9FF] disabled:opacity-40"
                 >
                   <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -443,7 +443,7 @@ export function HomeMilkConfigurator({
                   aria-label="Increase milk quantity"
                   disabled={quantity >= 20}
                   onClick={() => setQuantity((value) => Math.min(20, value + 1))}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#141923] hover:bg-[#F0F9FF] disabled:opacity-40"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#141923] hover:bg-[#F0F9FF] disabled:opacity-40"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
