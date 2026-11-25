@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { getDatabaseCatalogue } from "@/lib/services/catalogue-db-service";
 import { toPublicCatalogueProduct } from "@/lib/services/catalogue-public";
 import {
@@ -6,10 +7,9 @@ import {
 } from "@/lib/services/vendor-db-service";
 import { mapApiCatalogue, type StorefrontCatalogue } from "@/lib/storefront-catalogue";
 import type { MilkVendor } from "@/lib/milk";
-import {
-  createSupabaseServerClient,
-  isServerSupabaseConfigured,
-} from "@/lib/supabase/server";
+import type { ProductCategory } from "@/lib/services/catalogue-service";
+import { createSupabaseServiceRoleClient } from "@/lib/supabase/admin";
+import { isServerSupabaseConfigured } from "@/lib/supabase/server";
 
 export type StorefrontHomeData = {
   catalogue: StorefrontCatalogue;
@@ -17,16 +17,43 @@ export type StorefrontHomeData = {
   canteenVendor: CanteenMilkData | null;
 };
 
+const STOREFRONT_CACHE_SECONDS = 15;
+
+/**
+ * Public catalogue rows only. Never cache customer carts, addresses, orders,
+ * account state, or any cookie-scoped response. Price changes become visible
+ * within 15 seconds; checkout continues to revalidate authoritative prices.
+ */
+const getCachedCatalogue = unstable_cache(
+  async (category: ProductCategory) => {
+    const supabase = createSupabaseServiceRoleClient();
+    return getDatabaseCatalogue(supabase, category);
+  },
+  ["dairybuy-public-catalogue-v1"],
+  { revalidate: STOREFRONT_CACHE_SECONDS, tags: ["storefront-catalogue"] },
+);
+
+const getCachedMilkCatalogue = unstable_cache(
+  async () => {
+    const supabase = createSupabaseServiceRoleClient();
+    return getDatabaseMilkCatalogue(supabase);
+  },
+  ["dairybuy-public-milk-catalogue-v1"],
+  { revalidate: STOREFRONT_CACHE_SECONDS, tags: ["storefront-milk"] },
+);
+
 function requireDatabaseConfiguration() {
   if (!isServerSupabaseConfigured()) {
     throw new Error("Dairybuy catalogue is unavailable because the database connection is not configured.");
+  }
+  if (!process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
+    throw new Error("Dairybuy public catalogue cache requires server-side database configuration.");
   }
 }
 
 export async function loadStorefrontCatalogueServer(): Promise<StorefrontCatalogue> {
   requireDatabaseConfiguration();
-  const supabase = await createSupabaseServerClient();
-  const result = await getDatabaseCatalogue(supabase, "all");
+  const result = await getCachedCatalogue("all");
   const publicProducts = result.products.map(toPublicCatalogueProduct);
   return mapApiCatalogue({
     success: true,
@@ -40,10 +67,9 @@ export async function loadStorefrontCatalogueServer(): Promise<StorefrontCatalog
 
 export async function loadStorefrontHomeData(): Promise<StorefrontHomeData> {
   requireDatabaseConfiguration();
-  const supabase = await createSupabaseServerClient();
   const [catResult, milkResult] = await Promise.all([
-    getDatabaseCatalogue(supabase, "all"),
-    getDatabaseMilkCatalogue(supabase),
+    getCachedCatalogue("all"),
+    getCachedMilkCatalogue(),
   ]);
   const publicProducts = catResult.products.map(toPublicCatalogueProduct);
   return {
