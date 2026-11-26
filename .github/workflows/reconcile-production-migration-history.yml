@@ -87,7 +87,7 @@ jobs:
           )
 
           # Accept either the original, verified alias or the canonical version.
-          # This makes a repeat run safe after a successful or partially completed repair.
+          # This makes a repeat run safe after a fully successful repair.
           for pair in "${pairs[@]}"; do
             old_version="${pair%%:*}"
             canonical_version="${pair##*:}"
@@ -116,7 +116,7 @@ jobs:
           for item in "${expected_hashes[@]}"; do
             migration_name="${item%%:*}"
             expected_hash="${item##*:}"
-            actual_hash=$(psql "$SUPABASE_DB_URL" -Atqc               "SELECT md5(btrim(array_to_string(statements, E'\\\\n'), E' \\t\\n\\r')) FROM supabase_migrations.schema_migrations WHERE name = '$migration_name'")
+            actual_hash=$(psql "$SUPABASE_DB_URL" -Atqc               "SELECT md5(btrim(array_to_string(statements, E'\\n'), E' \\t\\n\\r')) FROM supabase_migrations.schema_migrations WHERE name = '$migration_name'")
             test "$actual_hash" = "$expected_hash" || {
               echo "::error::Stored SQL body hash mismatch for $migration_name; refusing ledger repair"
               exit 1
