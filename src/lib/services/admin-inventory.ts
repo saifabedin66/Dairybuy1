@@ -13,9 +13,9 @@ export function parseRupeesToPaise(value: string): number | null {
   if (!match) return null;
 
   const [whole = "0", fraction = ""] = normalized.split(".");
-  const paise = BigInt(whole) * 100n + BigInt((fraction + "00").slice(0, 2));
-  if (paise > 2_147_483_647n) return null;
-  return Number(paise);
+  const paise = Number(whole) * 100 + Number((fraction + "00").slice(0, 2));
+  if (!Number.isSafeInteger(paise) || paise > 2_147_483_647) return null;
+  return paise;
 }
 
 export function parseReceiptQuantity(value: string): number | null {
