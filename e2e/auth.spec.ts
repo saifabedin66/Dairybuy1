@@ -162,7 +162,9 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
       await expect(configurator).toBeVisible();
 
       const milkTypes = configurator.getByRole('group', { name: 'Choose milk type' });
-      await milkTypes.getByRole('button', { name: 'Buffalo Milk' }).tap();
+      const buffaloMilk = milkTypes.getByRole('button', { name: 'Buffalo Milk' });
+      await buffaloMilk.tap();
+      await expect(buffaloMilk).toHaveAttribute('aria-pressed', 'true');
       const volume = configurator.getByRole('combobox', { name: 'Select delivery volume from 500 ml to 10 L' });
       await volume.selectOption('0.5');
 
