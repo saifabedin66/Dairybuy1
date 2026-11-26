@@ -13,10 +13,10 @@ import { SubscriptionBanner } from "@/components/home/SubscriptionBanner";
 import { buttonClasses } from "@/components/ui/button";
 import { loadStorefrontHomeData } from "@/lib/services/storefront-server";
 
-// The homepage is public catalogue content. Cache the complete rendered page
-// briefly so concurrent visitors share the same SSR result instead of each
-// rebuilding the full storefront tree. Checkout still revalidates live prices.
-export const revalidate = 15;
+// The homepage reads the live database-backed catalogue at request time.
+// Cache public catalogue data in storefront-server.ts, not the full route,
+// so builds without production Supabase credentials can prerender safely.
+export const dynamic = "force-dynamic";
 
 type DiscoveryCategory = {
   id: string;
