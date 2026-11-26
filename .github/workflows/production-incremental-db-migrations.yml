@@ -74,9 +74,10 @@ jobs:
           latest=$(tail -n 1 /tmp/dairybuy-production-migrations.txt)
           public_table_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")
 
-          test "$local_count" = "64"
-          test "$remote_count" = "64"
-          test "$latest" = "20261126100000"
+          test "$local_count" -gt 0
+          test "$remote_count" = "$local_count"
+          local_latest=$(tail -n 1 /tmp/dairybuy-local-migrations.txt)
+          test "$latest" = "$local_latest"
           test "$public_table_count" -gt 0
 
           {
