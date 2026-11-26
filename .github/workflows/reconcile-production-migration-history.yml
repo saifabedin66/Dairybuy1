@@ -1,10 +1,6 @@
 name: Reconcile production migration history
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/reconcile-production-migration-history.yml"
   workflow_dispatch:
     inputs:
       confirm_history_repair:
@@ -21,7 +17,7 @@ concurrency:
 
 jobs:
   repair-ledger:
-    if: ${{ github.event_name == 'push' || inputs.confirm_history_repair == 'REPAIR-PRODUCTION-HISTORY' }}
+    if: ${{ inputs.confirm_history_repair == 'REPAIR-PRODUCTION-HISTORY' }}
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 15
@@ -90,6 +86,8 @@ jobs:
             "20261126144639:20261126134053"
           )
 
+          # Accept either the original, verified alias or the canonical version.
+          # This makes a repeat run safe after a successful or partially completed repair.
           for pair in "${pairs[@]}"; do
             old_version="${pair%%:*}"
             canonical_version="${pair##*:}"
@@ -107,7 +105,25 @@ jobs:
             }
           done
 
-          echo "Preflight passed: 66 production records, with only the five documented timestamp aliases differing."
+          # Verify that each stored migration body is exactly the reviewed SQL body.
+          expected_hashes=(
+            "customer_feedback_milk_pricing_and_delivery_rules:c12cd5a4677c343a8ec6144000dd09b5"
+            "cod_final_catalogue_price_free_delivery:8cd851cdff7a83e246bb5c32d5023d3a"
+            "free_delivery_cart_price_snapshot:b90c3d37b656ad9c39af3ed6cc86e6cb"
+            "add_first_order_offer_vendor_fk_indexes:3955303234fcff54bd89ea728d494f56"
+            "finalize_customer_delivery_cancellation_policy:240a1d095ff1f981d51355ad40024ab3"
+          )
+          for item in "${expected_hashes[@]}"; do
+            migration_name="${item%%:*}"
+            expected_hash="${item##*:}"
+            actual_hash=$(psql "$SUPABASE_DB_URL" -Atqc               "SELECT md5(btrim(array_to_string(statements, E'\\\\n'), E' \\t\\n\\r')) FROM supabase_migrations.schema_migrations WHERE name = '$migration_name'")
+            test "$actual_hash" = "$expected_hash" || {
+              echo "::error::Stored SQL body hash mismatch for $migration_name; refusing ledger repair"
+              exit 1
+            }
+          done
+
+          echo "Preflight passed: 66 production records; five documented aliases and their SQL bodies verified."
 
       - name: Repair only verified migration history aliases
         shell: bash
