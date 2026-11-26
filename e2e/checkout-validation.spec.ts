@@ -180,7 +180,7 @@ test.describe('Dairybuy authenticated checkout validation against local Supabase
     expect(morningSlot).toMatchObject({
       startTime: '08:00:00',
       endTime: '11:00:00',
-      label: 'Morning (8 AM - 11 AM)',
+      label: 'Morning',
     });
     expect(morningSlot).toBeTruthy();
 
@@ -223,7 +223,7 @@ test.describe('Dairybuy authenticated checkout validation against local Supabase
     expect(validData['delivery']).toMatchObject({
       slotId: morningSlot!.id,
       slotCode: 'morning_slot',
-      label: 'Morning (8 AM - 11 AM)',
+      label: 'Morning',
       startTime: '08:00:00',
       endTime: '11:00:00',
       timezone: 'Asia/Kolkata',

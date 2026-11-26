@@ -10,8 +10,6 @@ type DeliverySlot = {
   label: string;
   startTime: string;
   endTime: string;
-  orderCutoffTime: string;
-  cancellationDeadlineTime: string;
 };
 
 type DeliveryInfoProps = {
@@ -53,12 +51,6 @@ function formatTime(value: string): string {
   return minuteText === "00"
     ? `${displayHour} ${suffix}`
     : `${displayHour}:${minuteText} ${suffix}`;
-}
-
-function formatOrderCutoff(value: string): string {
-  return value === "00:00:00" || value === "00:00"
-    ? "12 AM (midnight, previous day)"
-    : formatTime(value);
 }
 
 export function DeliveryInfo({
@@ -133,9 +125,6 @@ export function DeliveryInfo({
               <span className="font-semibold">{slot.label}</span>
               <span className="block">
                 {formatTime(slot.startTime)}–{formatTime(slot.endTime)}
-              </span>
-              <span className={muted}>
-                Order by {formatOrderCutoff(slot.orderCutoffTime)}
               </span>
             </li>
           ))}

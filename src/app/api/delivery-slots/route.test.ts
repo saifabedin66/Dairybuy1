@@ -21,20 +21,16 @@ const slots = [
   {
     id: "morning-id",
     slotCode: "morning_slot",
-    label: "Morning (8 AM - 11 AM)",
+    label: "Morning",
     startTime: "08:00:00",
     endTime: "11:00:00",
-    orderCutoffTime: "07:00:00",
-    cancellationDeadlineTime: "07:30:00",
   },
   {
     id: "evening-id",
     slotCode: "evening_slot",
-    label: "Evening (5 PM - 9 PM)",
+    label: "Evening",
     startTime: "17:00:00",
     endTime: "21:00:00",
-    orderCutoffTime: "16:00:00",
-    cancellationDeadlineTime: "16:30:00",
   },
 ];
 
@@ -46,7 +42,7 @@ describe("GET /api/delivery-slots", () => {
     mocks.getDatabaseDeliverySlots.mockResolvedValue(slots);
   });
 
-  it("returns DB-backed slot rules and the shared business timezone", async () => {
+  it("returns only customer-facing delivery windows and the shared business timezone", async () => {
     const response = await GET();
     const payload = await response.json();
 
@@ -54,6 +50,8 @@ describe("GET /api/delivery-slots", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(payload.data.timezone).toBe("Asia/Kolkata");
     expect(payload.data.slots).toEqual(slots);
+    expect(payload.data.slots[0]).not.toHaveProperty("orderCutoffTime");
+    expect(payload.data.slots[0]).not.toHaveProperty("cancellationDeadlineTime");
     expect(mocks.getDatabaseDeliverySlots).toHaveBeenCalledOnce();
   });
 
