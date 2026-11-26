@@ -13,10 +13,9 @@ import { SubscriptionBanner } from "@/components/home/SubscriptionBanner";
 import { buttonClasses } from "@/components/ui/button";
 import { loadStorefrontHomeData } from "@/lib/services/storefront-server";
 
-// The homepage reads the live database-backed catalogue at request time.
-// Cache public catalogue data in storefront-server.ts, not the full route,
-// so builds without production Supabase credentials can prerender safely.
-export const dynamic = "force-dynamic";
+// Cache the public homepage HTML briefly. Checkout still revalidates all prices
+// against the database; public catalogue changes become visible within 15 seconds.
+export const revalidate = 15;
 
 type DiscoveryCategory = {
   id: string;

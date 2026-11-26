@@ -447,7 +447,182 @@ export type Database = {
           },
         ]
       }
-      inventory_movements: {
+      inventory_receipt_items: {
+        Row: {
+          created_at: string
+          id: string
+          inventory_id: string
+          line_total_paise: number | null
+          product_variant_id: string
+          quantity_received: number
+          receipt_id: string
+          unit_cost_paise: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          inventory_id: string
+          line_total_paise?: number | null
+          product_variant_id: string
+          quantity_received: number
+          receipt_id: string
+          unit_cost_paise: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          inventory_id?: string
+          line_total_paise?: number | null
+          product_variant_id?: string
+          quantity_received?: number
+          receipt_id?: string
+          unit_cost_paise?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_receipt_items_inventory_id_fkey"
+            columns: ["inventory_id"]
+            isOneToOne: false
+            referencedRelation: "inventory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_receipt_items_product_variant_id_fkey"
+            columns: ["product_variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_receipt_items_product_variant_id_fkey"
+            columns: ["product_variant_id"]
+            isOneToOne: false
+            referencedRelation: "public_catalogue"
+            referencedColumns: ["variant_id"]
+          },
+          {
+            foreignKeyName: "inventory_receipt_items_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_receipts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+            inventory_receipts: {
+        Row: {
+          created_at: string
+          id: string
+          idempotency_key: string
+          notes: string | null
+          receipt_number: string
+          received_at: string
+          received_by: string
+          request_fingerprint: string
+          service_area_id: string
+          total_cost_paise: number
+          total_units: number
+          vendor_id: string
+          vendor_reference: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          idempotency_key: string
+          notes?: string | null
+          receipt_number: string
+          received_at?: string
+          received_by: string
+          request_fingerprint: string
+          service_area_id: string
+          total_cost_paise?: number
+          total_units?: number
+          vendor_id: string
+          vendor_reference?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          idempotency_key?: string
+          notes?: string | null
+          receipt_number?: string
+          received_at?: string
+          received_by?: string
+          request_fingerprint?: string
+          service_area_id?: string
+          total_cost_paise?: number
+          total_units?: number
+          vendor_id?: string
+          vendor_reference?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_receipts_service_area_id_fkey"
+            columns: ["service_area_id"]
+            isOneToOne: false
+            referencedRelation: "service_areas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_receipts_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+            inventory_stock_adjustments: {
+        Row: {
+          adjusted_by: string
+          adjustment_number: string
+          adjustment_type: string
+          created_at: string
+          evidence_reference: string | null
+          id: string
+          idempotency_key: string
+          inventory_id: string
+          quantity_delta: number
+          reason: string
+          request_fingerprint: string
+        }
+        Insert: {
+          adjusted_by: string
+          adjustment_number: string
+          adjustment_type: string
+          created_at?: string
+          evidence_reference?: string | null
+          id?: string
+          idempotency_key: string
+          inventory_id: string
+          quantity_delta: number
+          reason: string
+          request_fingerprint: string
+        }
+        Update: {
+          adjusted_by?: string
+          adjustment_number?: string
+          adjustment_type?: string
+          created_at?: string
+          evidence_reference?: string | null
+          id?: string
+          idempotency_key?: string
+          inventory_id?: string
+          quantity_delta?: number
+          reason?: string
+          request_fingerprint?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_stock_adjustments_inventory_id_fkey"
+            columns: ["inventory_id"]
+            isOneToOne: false
+            referencedRelation: "inventory"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+            inventory_movements: {
         Row: {
           change_amount: number
           created_at: string
@@ -1656,7 +1831,44 @@ export type Database = {
       }
     }
     Functions: {
-      get_auth_uid: { Args: never; Returns: string }
+      adjust_inventory_stock: {
+        Args: {
+          p_adjustment_type: string
+          p_evidence_reference: string
+          p_idempotency_key: string
+          p_inventory_id: string
+          p_quantity: number
+          p_reason: string
+        }
+        Returns: {
+          adjustment_id: string
+          adjustment_number: string
+          adjustment_type: string
+          available_stock: number
+          inventory_id: string
+          quantity_delta: number
+          reserved_stock: number
+          was_replayed: boolean
+        }[]
+      }
+            receive_inventory_stock: {
+        Args: {
+          p_idempotency_key: string
+          p_items: Json
+          p_notes: string
+          p_service_area_id: string
+          p_vendor_id: string
+          p_vendor_reference: string
+        }
+        Returns: {
+          receipt_id: string
+          receipt_number: string
+          total_cost_paise: number
+          total_units: number
+          was_replayed: boolean
+        }[]
+      }
+            get_auth_uid: { Args: never; Returns: string }
       get_user_roles: {
         Args: { lookup_user_id: string }
         Returns: Database["public"]["Enums"]["user_role_enum"][]

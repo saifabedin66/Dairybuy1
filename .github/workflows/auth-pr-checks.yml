@@ -138,6 +138,11 @@ jobs:
           src/components/catalogue/ProductCard.tsx
           src/components/milk/MilkVendorSelector.tsx
           src/components/layout/LocationStrip.tsx
+          src/app/admin/inventory/page.tsx
+          src/app/admin/inventory/actions.ts
+          src/app/admin/inventory/InventoryOperations.tsx
+          src/lib/services/admin-inventory.ts
+          src/lib/services/admin-inventory.test.ts
 
       - name: Run TypeScript checks
         run: npm run typecheck
@@ -213,6 +218,8 @@ jobs:
         run: supabase test db supabase/tests/database/stage_b3_subscription_operations_contract.test.sql
       - name: Run customer feedback milk pricing and delivery policy regression
         run: supabase test db supabase/tests/database/customer_feedback_milk_pricing_and_delivery_rules.test.sql
+      - name: Run physical inventory receiving and adjustment security regression
+        run: supabase test db supabase/tests/database/phase4_6_1_inventory_receiving_adjustments.test.sql
 
       - name: Run inventory reservation concurrency regression
         run: bash supabase/tests/concurrency/inventory-reservation-concurrency.sh

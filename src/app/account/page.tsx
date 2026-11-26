@@ -136,6 +136,14 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
                 Subscription deliveries
               </Link>
             ) : null}
+            {canManageOrders ? (
+              <Link
+                href="/admin/inventory"
+                className={buttonClasses("secondary", "no-underline")}
+              >
+                Physical inventory
+              </Link>
+            ) : null}
             <form action={signOutAction}>
               <button
                 type="submit"
