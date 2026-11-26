@@ -4,10 +4,16 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
 
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+
 export async function customerSubscriptionAction(formData: FormData) {
   const subscriptionId = String(formData.get("subscription_id") ?? "").trim();
   const action = String(formData.get("subscription_action") ?? "");
   const skipDate = String(formData.get("skip_date") ?? "").trim();
+  const itemId = String(formData.get("subscription_item_id") ?? "").trim();
+  const newVendorId = String(formData.get("new_vendor_id") ?? "").trim();
+  const effectiveFrom = String(formData.get("effective_from") ?? "").trim();
   const idempotencyKey = String(formData.get("idempotency_key") ?? "").trim();
   const path = "/account/subscriptions/" + encodeURIComponent(subscriptionId);
 
@@ -45,8 +51,7 @@ export async function customerSubscriptionAction(formData: FormData) {
       });
       if (error) throw error;
     } else if (action === "skip") {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(skipDate) ||
-          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+      if (!datePattern.test(skipDate) || !uuidPattern.test(idempotencyKey)) {
         throw new Error("Invalid skip request");
       }
       const { data: existingSkip, error: existingSkipError } = await supabase
@@ -65,6 +70,23 @@ export async function customerSubscriptionAction(formData: FormData) {
         });
         if (error) throw error;
       }
+    } else if (action === "change_vendor") {
+      if (!uuidPattern.test(itemId) || !newVendorId || newVendorId.length > 128 ||
+          !datePattern.test(effectiveFrom) || !uuidPattern.test(idempotencyKey)) {
+        throw new Error("Invalid vendor change request");
+      }
+      const rpc = supabase.rpc as unknown as (
+        name: string,
+        args: Record<string, string>,
+      ) => Promise<{ error: { message?: string } | null }>;
+      const { error } = await rpc("change_subscription_item_vendor", {
+        p_subscription_id: subscriptionId,
+        p_subscription_item_id: itemId,
+        p_new_vendor_id: newVendorId,
+        p_effective_from: effectiveFrom,
+        p_idempotency_key: idempotencyKey,
+      });
+      if (error) throw error;
     } else {
       throw new Error("Unsupported subscription action");
     }
