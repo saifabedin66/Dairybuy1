@@ -21,6 +21,8 @@ on:
       - "tsconfig.json"
       - ".github/workflows/auth-pr-checks.yml"
       - ".github/workflows/production-health-verification.yml"
+      - ".github/workflows/production-db-migrations.yml"
+      - ".github/workflows/production-incremental-db-migrations.yml"
   push:
     branches: ["main", "feature/supabase-auth-flow"]
 
@@ -53,6 +55,12 @@ jobs:
 
       - name: Install locked dependencies
         run: npm ci
+
+      - name: Validate GitHub Actions workflow YAML syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          ruby -e 'require "yaml"; ARGV.each { |path| YAML.load_file(path, aliases: true); puts "Valid YAML: #{path}" }' .github/workflows/*.yml
 
       - name: Run lint on authentication changes
         run: >-
