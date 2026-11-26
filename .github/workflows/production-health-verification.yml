@@ -69,7 +69,7 @@ jobs:
           set -euo pipefail
           curl --fail --show-error --silent --max-time 30 \
             --output /tmp/dairybuy-catalogue.json \
-            --write-out "Catalogue HTTP status: %{http_code}\\n" \
+            --write-out "Catalogue HTTP status: %{http_code}\n" \
             "${BASE_URL}/api/catalogue"
           jq -e '
             .success == true and
