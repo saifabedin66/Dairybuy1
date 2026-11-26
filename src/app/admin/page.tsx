@@ -159,6 +159,11 @@ export default async function AdminHomePage() {
               title="Subscription deliveries"
               description="Review generated subscription deliveries, inspect customer delivery details and process guarded dispatch outcomes."
             />
+            <ModuleLink
+              href="/admin/inventory"
+              title="Physical inventory"
+              description="Record vendor receipts, manage audited stock adjustments and review available, reserved and free stock by service area."
+            />
           </div>
         </section>
 
