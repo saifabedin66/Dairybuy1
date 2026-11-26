@@ -34,7 +34,7 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
 
   const [itemsResult, deliveriesResult, slotResult, addressResult] = await Promise.all([
     supabase.from("subscription_items")
-      .select("product_variant_id,quantity,quantity_litres,milk_type,vendor_id,price_per_delivery_paise,line_total_paise")
+      .select("id,product_variant_id,quantity,quantity_litres,milk_type,vendor_id,price_per_delivery_paise,line_total_paise")
       .eq("subscription_id", subscription.id),
     supabase.from("subscription_deliveries")
       .select("id,delivery_date,status,delivered_at,delivery_notes,delivery_slot_id")
@@ -56,17 +56,45 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
   }
   const variantIds = [...new Set((itemsResult.data ?? []).map((item) => item.product_variant_id))];
   const vendorIds = [...new Set((itemsResult.data ?? []).map((item) => item.vendor_id).filter((value): value is string => Boolean(value)))];
-  const [variantsResult, vendorsResult] = await Promise.all([
-    variantIds.length
-      ? supabase.from("product_variants").select("id,variant_name,brand,pack_size").in("id", variantIds)
+  const variantsResult = variantIds.length
+    ? await supabase.from("product_variants").select("id,product_id,variant_name,brand,pack_size").in("id", variantIds)
+    : { data: [], error: null };
+  if (variantsResult.error) throw new Error("Unable to load subscription product information.");
+  const productIds = [...new Set((variantsResult.data ?? []).map((variant) => variant.product_id))];
+  const [vendorProductsResult, productsResult] = await Promise.all([
+    productIds.length
+      ? supabase.from("vendor_products").select("vendor_id,product_id,milk_type").in("product_id", productIds).eq("is_active", true)
       : Promise.resolve({ data: [], error: null }),
-    vendorIds.length
-      ? supabase.from("vendors").select("id,name").in("id", vendorIds)
+    productIds.length
+      ? supabase.from("products").select("id,product_type").in("id", productIds)
       : Promise.resolve({ data: [], error: null }),
   ]);
-  if (variantsResult.error || vendorsResult.error) throw new Error("Unable to load subscription product information.");
+  if (vendorProductsResult.error || productsResult.error) {
+    throw new Error("Unable to load replacement vendor options.");
+  }
+  const candidateVendorIds = (vendorProductsResult.data ?? []).map((row) => row.vendor_id);
+  const allVendorIds = [...new Set([...vendorIds, ...candidateVendorIds])];
+  const vendorsResult = allVendorIds.length
+    ? await supabase.from("vendors").select("id,name,vendor_type,is_approved,ordering_enabled").in("id", allVendorIds)
+    : { data: [], error: null };
+  if (vendorsResult.error) throw new Error("Unable to load subscription vendor information.");
   const variantById = new Map((variantsResult.data ?? []).map((variant) => [variant.id, variant]));
+  const productById = new Map((productsResult.data ?? []).map((product) => [product.id, product]));
   const vendorById = new Map((vendorsResult.data ?? []).map((vendor) => [vendor.id, vendor]));
+  const vendorOptionsByItem = new Map((itemsResult.data ?? []).map((item) => {
+    const variant = variantById.get(item.product_variant_id);
+    const product = variant ? productById.get(variant.product_id) : undefined;
+    const expectedVendorType = product?.product_type === "canteen_milk" ? "canteen_vendor" : "milk_vendor";
+    const options = (vendorProductsResult.data ?? [])
+      .filter((row) => row.product_id === variant?.product_id && row.milk_type === item.milk_type && row.vendor_id !== item.vendor_id)
+      .map((row) => vendorById.get(row.vendor_id))
+      .filter((vendor) => vendor && vendor.is_approved && vendor.ordering_enabled && vendor.vendor_type === expectedVendorType &&
+        (expectedVendorType !== "canteen_vendor" || vendor.id === "canteen-milk-centre"));
+    return [item.id, options];
+  }));
+  const vendorChangeDate = subscription.next_delivery_date && subscription.next_delivery_date >= tomorrowKolkata
+    ? subscription.next_delivery_date
+    : tomorrowKolkata;
 
   return (
     <main className="db-page py-(--section-y)">
@@ -125,6 +153,56 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
           </dl>
         </section>
 
+        {subscription.status === "active" ? (
+          <section className="mt-5 rounded-2xl border border-[#E2E8F0] bg-white p-5">
+            <h2 className="font-bold text-[#141923]">Change milk vendor</h2>
+            <p className="mt-2 text-sm text-[#4D596B]">
+              Choose an approved replacement vendor for a future delivery. The change is confirmed only when the replacement has the same per-delivery price as your current subscription.
+            </p>
+            <div className="mt-3 divide-y divide-[#E2E8F0]">
+              {(itemsResult.data ?? []).filter((item) => item.milk_type && item.vendor_id).map((item) => {
+                const variant = variantById.get(item.product_variant_id);
+                const currentVendor = vendorById.get(item.vendor_id!);
+                const options = vendorOptionsByItem.get(item.id) ?? [];
+                return (
+                  <div key={item.id} className="py-4">
+                    <p className="font-semibold text-[#141923]">
+                      {variant?.brand ? variant.brand + " " : ""}{variant?.variant_name ?? "Milk product"}
+                    </p>
+                    <p className="mt-1 text-xs text-[#64748B]">
+                      Current vendor: {currentVendor?.name ?? "Unavailable"} · {label(item.milk_type!)}
+                    </p>
+                    {options.length ? (
+                      <form action={customerSubscriptionAction} className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                        <input type="hidden" name="subscription_id" value={subscription.id} />
+                        <input type="hidden" name="subscription_action" value="change_vendor" />
+                        <input type="hidden" name="subscription_item_id" value={item.id} />
+                        <input type="hidden" name="idempotency_key" value={randomUUID()} />
+                        <label className="grid gap-1 text-xs font-semibold text-[#141923]">
+                          Replacement vendor
+                          <select name="new_vendor_id" required defaultValue="" className="min-h-11 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-normal">
+                            <option value="" disabled>Select vendor</option>
+                            {options.map((vendor) => <option key={vendor!.id} value={vendor!.id}>{vendor!.name}</option>)}
+                          </select>
+                        </label>
+                        <label className="grid gap-1 text-xs font-semibold text-[#141923]">
+                          Effective from
+                          <input type="date" name="effective_from" min={tomorrowKolkata} max={subscription.end_date ?? undefined} defaultValue={vendorChangeDate} required className="min-h-11 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-normal" />
+                        </label>
+                        <button type="submit" className="min-h-11 rounded-xl bg-[#0284C7] px-4 text-sm font-semibold text-white hover:bg-[#0369A1]">
+                          Request change
+                        </button>
+                      </form>
+                    ) : (
+                      <p className="mt-2 text-sm text-[#64748B]">No approved alternative vendor is currently available for this milk type.</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
+
         <section className="mt-5 rounded-2xl border border-[#E2E8F0] bg-white p-5">
           <h2 className="font-bold text-[#141923]">Delivery history</h2>
           {(deliveriesResult.data ?? []).length ? (
@@ -181,7 +259,7 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
             </form>
           ) : null}
           <p className="mt-4 text-xs leading-relaxed text-[#64748B]">
-            Changes are checked by Dairybuy&apos;s subscription rules and delivery cut-offs. Assigned or dispatched deliveries cannot be changed. Vendor changes are not offered here because the current backend requires the replacement vendor to have the exact same per-delivery price.
+            Changes are checked by Dairybuy&apos;s subscription rules and delivery cut-offs. Assigned or dispatched deliveries cannot be changed. Vendor changes apply only to future, unassigned deliveries and require an identical per-delivery price.
           </p>
         </section>
       </Container>
