@@ -62,7 +62,6 @@ export default async function AdminInventoryPage() {
     supabase
       .from("product_variants")
       .select("id,product_id,variant_name,brand,pack_size,is_orderable")
-      .eq("is_orderable", true)
       .order("product_id")
       .order("unit_quantity"),
     supabase
@@ -107,11 +106,12 @@ export default async function AdminInventoryPage() {
 
   const products = productResult.data ?? [];
   const productById = new Map(products.map((product) => [product.id, product]));
-  const variants = (variantResult.data ?? []).filter((variant) => {
+  const allVariants = variantResult.data ?? [];
+  const variants = allVariants.filter((variant) => {
     const product = productById.get(variant.product_id);
-    return product?.is_active && product.product_type === "grocery_dairy";
+    return variant.is_orderable && product?.is_active && product.product_type === "grocery_dairy";
   });
-  const variantById = new Map((variantResult.data ?? []).map((variant) => [variant.id, variant]));
+  const variantById = new Map(allVariants.map((variant) => [variant.id, variant]));
   const areaById = new Map((areaResult.data ?? []).map((area) => [area.id, area]));
   const vendorById = new Map((vendorResult.data ?? []).map((vendor) => [vendor.id, vendor]));
   const inventoryById = new Map((inventoryResult.data ?? []).map((row) => [row.id, row]));
@@ -129,7 +129,8 @@ export default async function AdminInventoryPage() {
 
   const physicalInventory = (inventoryResult.data ?? []).filter((row) => {
     const variant = variantById.get(row.product_variant_id);
-    return variant && variants.some((candidate) => candidate.id === variant.id);
+    const product = variant ? productById.get(variant.product_id) : undefined;
+    return product?.product_type === "grocery_dairy";
   });
 
   const vendorOptions = (vendorResult.data ?? []).map((vendor) => ({
