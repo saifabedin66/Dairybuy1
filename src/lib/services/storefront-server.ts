@@ -8,7 +8,11 @@ import {
 } from "@/lib/services/vendor-db-service";
 import { mapApiCatalogue, type StorefrontCatalogue } from "@/lib/storefront-catalogue";
 import type { MilkVendor } from "@/lib/milk";
-import type { ProductCategory } from "@/lib/services/catalogue-service";
+import {
+  CATALOGUE_CATEGORIES,
+  CATALOGUE_PRODUCTS,
+  type ProductCategory,
+} from "@/lib/services/catalogue-service";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/admin";
 import { isServerSupabaseConfigured } from "@/lib/supabase/server";
 
@@ -93,8 +97,64 @@ export async function loadStorefrontMilkCatalogue() {
   return loadCachedMilkCatalogue();
 }
 
+function buildTimeStorefrontFallback(): StorefrontHomeData {
+  const products = CATALOGUE_PRODUCTS.map((product) => ({
+    id: product.id,
+    slug: product.slug,
+    categoryId: product.categoryId,
+    name: product.name,
+    subtitle: product.subtitle,
+    description: product.description,
+    image: product.image,
+    imageAlt: product.imageAlt,
+    requiresVendorSelection: product.requiresVendorSelection,
+    featured: product.featured,
+    ...(product.breakfastBoxIncluded === undefined
+      ? {}
+      : { breakfastBoxIncluded: product.breakfastBoxIncluded }),
+    variants: product.variants.map((variant) => ({
+      id: variant.id,
+      variantName: variant.variantName,
+      brand: variant.brand,
+      packSize: variant.packSize,
+      finalPricePaise: variant.finalPricePaise,
+      isOrderable: variant.isOrderable,
+    })),
+  }));
+
+  return {
+    catalogue: mapApiCatalogue({
+      success: true,
+      data: {
+        categories: CATALOGUE_CATEGORIES.map(({ id, label, description }) => ({
+          id,
+          label,
+          description,
+        })),
+        products,
+        totalCount: products.length,
+      },
+    }),
+    milkVendors: [],
+    canteenVendor: null,
+  };
+}
+
 export async function loadStorefrontHomeData(): Promise<StorefrontHomeData> {
-  requireDatabaseConfiguration();
+  const hasDatabaseConfiguration =
+    isServerSupabaseConfigured() && Boolean(process.env["SUPABASE_SERVICE_ROLE_KEY"]);
+
+  // Some CI jobs intentionally build without production database secrets.
+  // Use the static catalogue only for build-time prerendering; ISR refreshes
+  // from the authoritative database after deployment. Runtime requests still
+  // require real database credentials and never silently use static pricing.
+  if (!hasDatabaseConfiguration) {
+    if (process.env["NEXT_PHASE"] === "phase-production-build") {
+      return buildTimeStorefrontFallback();
+    }
+    requireDatabaseConfiguration();
+  }
+
   const [catResult, milkResult] = await Promise.all([
     loadCachedCatalogue("all"),
     loadCachedMilkCatalogue(),
