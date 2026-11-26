@@ -1,6 +1,10 @@
 name: Reconcile production migration history
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/reconcile-production-migration-history.yml"
   workflow_dispatch:
     inputs:
       confirm_history_repair:
@@ -17,7 +21,7 @@ concurrency:
 
 jobs:
   repair-ledger:
-    if: ${{ inputs.confirm_history_repair == 'REPAIR-PRODUCTION-HISTORY' }}
+    if: ${{ github.event_name == 'push' || inputs.confirm_history_repair == 'REPAIR-PRODUCTION-HISTORY' }}
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 15
