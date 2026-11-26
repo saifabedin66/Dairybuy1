@@ -81,7 +81,7 @@ export default async function AdminHomePage() {
       .from("orders")
       .select("id", { count: "exact", head: true })
       .eq("order_type", "one_time")
-      .in("status", ["placed", "confirmed", "preparing", "ready_for_dispatch"]),
+      .in("status", ["pending_confirmation", "confirmed", "processing", "out_for_delivery"]),
     supabase
       .from("subscription_deliveries")
       .select("id", { count: "exact", head: true })
