@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import {
   adjustInventoryStockAction,
   receiveInventoryStockAction,
@@ -54,8 +54,10 @@ export function InventoryOperations({
     adjustInventoryStockAction,
     INITIAL_STATE,
   );
-  const [receiptKey, setReceiptKey] = useState(() => globalThis.crypto.randomUUID());
-  const [adjustmentKey, setAdjustmentKey] = useState(() => globalThis.crypto.randomUUID());
+  const receiptFormRef = useRef<HTMLFormElement>(null);
+  const receiptKeyRef = useRef<HTMLInputElement>(null);
+  const adjustmentFormRef = useRef<HTMLFormElement>(null);
+  const adjustmentKeyRef = useRef<HTMLInputElement>(null);
   const [lines, setLines] = useState<ReceiptLine[]>([
     { id: 1, variantId: "", quantity: "1", unitCostRupees: "0.00" },
   ]);
@@ -79,8 +81,17 @@ export function InventoryOperations({
           </p>
         </div>
 
-        <form key={receiptKey} action={receiptAction} className="mt-4 grid gap-3">
-          <input type="hidden" name="idempotencyKey" value={receiptKey} />
+        <form
+          ref={receiptFormRef}
+          action={receiptAction}
+          onSubmit={() => {
+            if (receiptKeyRef.current && !receiptKeyRef.current.value) {
+              receiptKeyRef.current.value = globalThis.crypto.randomUUID();
+            }
+          }}
+          className="mt-4 grid gap-3"
+        >
+          <input ref={receiptKeyRef} type="hidden" name="idempotencyKey" defaultValue="" />
           <label className="grid gap-1 text-xs font-semibold text-[#334155]">
             Approved vendor
             <select
@@ -217,7 +228,7 @@ export function InventoryOperations({
           </label>
           <button
             type="submit"
-            disabled={receiptPending || !receiptKey || vendors.length === 0 || areas.length === 0 || variants.length === 0}
+            disabled={receiptPending || vendors.length === 0 || areas.length === 0 || variants.length === 0}
             className="min-h-11 rounded-xl bg-[#0284C7] px-4 text-sm font-semibold text-white hover:bg-[#0369A1] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {receiptPending ? "Recording receipt…" : "Record stock receipt"}
@@ -227,7 +238,8 @@ export function InventoryOperations({
             <button
               type="button"
               onClick={() => {
-                setReceiptKey(globalThis.crypto.randomUUID());
+                receiptFormRef.current?.reset();
+                if (receiptKeyRef.current) receiptKeyRef.current.value = globalThis.crypto.randomUUID();
                 setLines([{ id: 1, variantId: "", quantity: "1", unitCostRupees: "0.00" }]);
               }}
               className="min-h-10 rounded-xl border border-[#CBD5E1] px-4 text-sm font-semibold text-[#334155]"
@@ -249,8 +261,17 @@ export function InventoryOperations({
           </p>
         </div>
 
-        <form key={adjustmentKey} action={adjustmentAction} className="mt-4 grid gap-3">
-          <input type="hidden" name="idempotencyKey" value={adjustmentKey} />
+        <form
+          ref={adjustmentFormRef}
+          action={adjustmentAction}
+          onSubmit={() => {
+            if (adjustmentKeyRef.current && !adjustmentKeyRef.current.value) {
+              adjustmentKeyRef.current.value = globalThis.crypto.randomUUID();
+            }
+          }}
+          className="mt-4 grid gap-3"
+        >
+          <input ref={adjustmentKeyRef} type="hidden" name="idempotencyKey" defaultValue="" />
           <label className="grid gap-1 text-xs font-semibold text-[#334155]">
             Inventory item / service area
             <select
@@ -312,7 +333,7 @@ export function InventoryOperations({
           </label>
           <button
             type="submit"
-            disabled={adjustmentPending || !adjustmentKey || inventoryRows.length === 0}
+            disabled={adjustmentPending || inventoryRows.length === 0}
             className="min-h-11 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] px-4 text-sm font-semibold text-[#9D174D] hover:bg-[#FCE7F3] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {adjustmentPending ? "Saving adjustment…" : "Record stock adjustment"}
@@ -321,7 +342,10 @@ export function InventoryOperations({
           {adjustmentState.success ? (
             <button
               type="button"
-              onClick={() => setAdjustmentKey(globalThis.crypto.randomUUID())}
+              onClick={() => {
+                adjustmentFormRef.current?.reset();
+                if (adjustmentKeyRef.current) adjustmentKeyRef.current.value = globalThis.crypto.randomUUID();
+              }}
               className="min-h-10 rounded-xl border border-[#CBD5E1] px-4 text-sm font-semibold text-[#334155]"
             >
               Start another adjustment
