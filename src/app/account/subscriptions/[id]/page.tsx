@@ -19,6 +19,7 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
   const { id } = await params;
   const query = await searchParams;
   const todayKolkata = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const tomorrowKolkata = new Date(Date.parse(todayKolkata + "T00:00:00.000Z") + 86_400_000).toISOString().slice(0, 10);
   const skipIdempotencyKey = randomUUID();
   if (!isServerSupabaseConfigured()) redirect("/login?next=" + encodeURIComponent("/account/subscriptions/" + id));
   const supabase = await createSupabaseServerClient();
