@@ -69,10 +69,10 @@ SELECT is(
   (SELECT count(*)::integer FROM public.delivery_slots
    WHERE is_active AND (
      (slot_code='morning_slot' AND start_time=TIME '08:00' AND end_time=TIME '11:00'
-       AND order_cutoff_time=TIME '00:00' AND cancellation_deadline_time=TIME '07:00')
+       AND order_cutoff_time=TIME '07:00' AND cancellation_deadline_time=TIME '07:30')
      OR
      (slot_code='evening_slot' AND start_time=TIME '17:00' AND end_time=TIME '21:00'
-       AND order_cutoff_time=TIME '15:00' AND cancellation_deadline_time=TIME '16:00')
+       AND order_cutoff_time=TIME '16:00' AND cancellation_deadline_time=TIME '16:30')
    )),
   2,
   'delivery windows, order cutoffs and cancellation deadlines match the customer rules'
