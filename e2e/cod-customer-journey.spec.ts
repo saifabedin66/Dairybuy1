@@ -224,7 +224,10 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       // The delivery date defaults to tomorrow, so cancellation remains inside
       // the configured inclusive Kolkata deadline in the isolated test run.
       // Confirm through the in-page cancellation flow.
+      await expect(page.getByText(/^Cancel by /)).toHaveCount(0);
       await page.getByRole("button", { name: "Cancel order" }).click();
+      await expect(page.getByText(/^Cancel by /)).toBeVisible();
+      await page.getByRole("button", { name: "Confirm cancellation" }).click();
       await expect(page.getByText("Order cancelled successfully.", { exact: true })).toBeVisible();
       await expect(page.getByText("Order status", { exact: true }).locator("..").getByText("cancelled", { exact: true })).toBeVisible();
       await expect(page.getByText("Cash on delivery · no payment due", { exact: true })).toBeVisible();
