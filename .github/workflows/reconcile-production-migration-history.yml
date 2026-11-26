@@ -1,0 +1,168 @@
+name: Reconcile production migration history
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_history_repair:
+        description: "Type REPAIR-PRODUCTION-HISTORY to reconcile verified migration ledger timestamps only"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dairybuy-production-db-migrations
+  cancel-in-progress: false
+
+jobs:
+  repair-ledger:
+    if: ${{ inputs.confirm_history_repair == 'REPAIR-PRODUCTION-HISTORY' }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: wjnzlacgihdihqnrbflx
+      SUPABASE_POOLER_HOST: aws-1-ap-south-1.pooler.supabase.com
+
+    steps:
+      - name: Checkout exact main migration chain
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.0.0
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Validate production target and credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Missing SUPABASE_ACCESS_TOKEN"; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD"; exit 1; }
+          test "$SUPABASE_PROJECT_REF" = "wjnzlacgihdihqnrbflx"
+          count=$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')
+          test "$count" = "66" || { echo "::error::Expected 66 migration files, found $count"; exit 1; }
+
+      - name: Link the explicitly pinned production project
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Build masked production connection URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          encoded_password=$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"], safe=""))')
+          db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${encoded_password}@${SUPABASE_POOLER_HOST}:5432/postgres?sslmode=require"
+          echo "::add-mask::$db_url"
+          echo "SUPABASE_DB_URL=$db_url" >> "$GITHUB_ENV"
+
+      - name: Verify expected history-only drift before repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$SUPABASE_DB_URL" -Atqc "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" > /tmp/remote-before.txt
+          find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sed 's/\.sql$//' | cut -d_ -f1 | sort > /tmp/local-versions.txt
+
+          local_count=$(wc -l < /tmp/local-versions.txt | tr -d ' ')
+          remote_count=$(wc -l < /tmp/remote-before.txt | tr -d ' ')
+          test "$local_count" = "66"
+          test "$remote_count" = "66" || { echo "::error::Unexpected production migration count: $remote_count"; exit 1; }
+
+          pairs=(
+            "20261125193852:20261125100000"
+            "20261125193856:20261125110000"
+            "20261125193900:20261125120000"
+            "20261125194557:20261126100000"
+            "20261126144639:20261126134053"
+          )
+
+          # Accept either the original, verified alias or the canonical version.
+          # This makes a repeat run safe after a fully successful repair.
+          for pair in "${pairs[@]}"; do
+            old_version="${pair%%:*}"
+            canonical_version="${pair##*:}"
+            old_present=0
+            canonical_present=0
+            grep -Fxq "$old_version" /tmp/remote-before.txt && old_present=1 || true
+            grep -Fxq "$canonical_version" /tmp/remote-before.txt && canonical_present=1 || true
+            if [ "$old_present" -eq "$canonical_present" ]; then
+              echo "::error::Unexpected ledger state for $old_version -> $canonical_version"
+              exit 1
+            fi
+            grep -Fxq "$canonical_version" /tmp/local-versions.txt || {
+              echo "::error::Canonical version $canonical_version is not present in main migration files"
+              exit 1
+            }
+          done
+
+          # Verify that each stored migration body is exactly the reviewed SQL body.
+          expected_hashes=(
+            "customer_feedback_milk_pricing_and_delivery_rules:c12cd5a4677c343a8ec6144000dd09b5"
+            "cod_final_catalogue_price_free_delivery:8cd851cdff7a83e246bb5c32d5023d3a"
+            "free_delivery_cart_price_snapshot:b90c3d37b656ad9c39af3ed6cc86e6cb"
+            "add_first_order_offer_vendor_fk_indexes:3955303234fcff54bd89ea728d494f56"
+            "finalize_customer_delivery_cancellation_policy:240a1d095ff1f981d51355ad40024ab3"
+          )
+          for item in "${expected_hashes[@]}"; do
+            migration_name="${item%%:*}"
+            expected_hash="${item##*:}"
+            actual_hash=$(psql "$SUPABASE_DB_URL" -Atqc               "SELECT md5(btrim(array_to_string(statements, E'\\n'), E' \\t\\n\\r')) FROM supabase_migrations.schema_migrations WHERE name = '$migration_name'")
+            test "$actual_hash" = "$expected_hash" || {
+              echo "::error::Stored SQL body hash mismatch for $migration_name; refusing ledger repair"
+              exit 1
+            }
+          done
+
+          echo "Preflight passed: 66 production records; five documented aliases and their SQL bodies verified."
+
+      - name: Repair only verified migration history aliases
+        shell: bash
+        run: |
+          set -euo pipefail
+          pairs=(
+            "20261125193852:20261125100000"
+            "20261125193856:20261125110000"
+            "20261125193900:20261125120000"
+            "20261125194557:20261126100000"
+            "20261126144639:20261126134053"
+          )
+
+          for pair in "${pairs[@]}"; do
+            old_version="${pair%%:*}"
+            canonical_version="${pair##*:}"
+            if grep -Fxq "$old_version" /tmp/remote-before.txt; then
+              supabase migration repair "$old_version" --status reverted
+              supabase migration repair "$canonical_version" --status applied
+            fi
+          done
+
+      - name: Verify exact version parity and unchanged application schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sed 's/\.sql$//' | cut -d_ -f1 | sort > /tmp/local-after.txt
+          psql "$SUPABASE_DB_URL" -Atqc "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" > /tmp/remote-after.txt
+          diff -u /tmp/local-after.txt /tmp/remote-after.txt
+          applied_count=$(wc -l < /tmp/remote-after.txt | tr -d ' ')
+          test "$applied_count" = "66"
+          public_table_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")
+          test "$public_table_count" -gt 0
+          supabase migration list | tee /tmp/supabase-migration-list.txt
+
+          {
+            echo "## Production migration ledger reconciliation"
+            echo "- Migration versions: $applied_count / 66 exact"
+            echo "- Public base tables: $public_table_count"
+            echo "- Schema/data SQL executed by this workflow: none"
+            echo "- Operation: five verified migration-history timestamp aliases repaired"
+          } >> "$GITHUB_STEP_SUMMARY"
