@@ -24,8 +24,6 @@ const slots = [
     label: "Morning (8 AM - 11 AM)",
     startTime: "08:00:00",
     endTime: "11:00:00",
-    orderCutoffTime: "07:00:00",
-    cancellationDeadlineTime: "07:30:00",
   },
   {
     id: "evening-id",
@@ -33,8 +31,6 @@ const slots = [
     label: "Evening (5 PM - 9 PM)",
     startTime: "17:00:00",
     endTime: "21:00:00",
-    orderCutoffTime: "16:00:00",
-    cancellationDeadlineTime: "16:30:00",
   },
 ];
 
@@ -46,7 +42,7 @@ describe("GET /api/delivery-slots", () => {
     mocks.getDatabaseDeliverySlots.mockResolvedValue(slots);
   });
 
-  it("returns DB-backed slot rules and the shared business timezone", async () => {
+  it("returns only customer-facing delivery windows and the shared business timezone", async () => {
     const response = await GET();
     const payload = await response.json();
 
