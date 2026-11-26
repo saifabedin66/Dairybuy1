@@ -79,7 +79,7 @@ jobs:
 
           curl --fail --show-error --silent --max-time 30 \
             --output /tmp/dairybuy-milk-vendors.json \
-            --write-out "Milk vendor pricing HTTP status: %{http_code}\\n" \
+            --write-out "Milk vendor pricing HTTP status: %{http_code}\n" \
             "${BASE_URL}/api/vendors/milk"
           jq -e '
             .success == true and
