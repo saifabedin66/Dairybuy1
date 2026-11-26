@@ -21,14 +21,14 @@ const slots = [
   {
     id: "morning-id",
     slotCode: "morning_slot",
-    label: "Morning (8 AM - 11 AM)",
+    label: "Morning",
     startTime: "08:00:00",
     endTime: "11:00:00",
   },
   {
     id: "evening-id",
     slotCode: "evening_slot",
-    label: "Evening (5 PM - 9 PM)",
+    label: "Evening",
     startTime: "17:00:00",
     endTime: "21:00:00",
   },
