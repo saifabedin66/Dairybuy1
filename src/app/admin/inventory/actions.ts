@@ -202,6 +202,38 @@ export async function adjustInventoryStockAction(
   const { client, message } = await getAuthorizedInventoryClient();
   if (!client) return { success: false, message };
 
+  // Validate the submitted inventory row server-side; never trust the form's
+  // dropdown to enforce the rule that physical stock excludes milk products.
+  const { data: inventoryRow, error: inventoryError } = await client
+    .from("inventory")
+    .select("product_variant_id")
+    .eq("id", inventoryId)
+    .maybeSingle();
+  if (inventoryError || !inventoryRow) {
+    return { success: false, message: "The selected inventory row is unavailable." };
+  }
+
+  const { data: variant, error: variantError } = await client
+    .from("product_variants")
+    .select("product_id")
+    .eq("id", inventoryRow.product_variant_id)
+    .maybeSingle();
+  if (variantError || !variant) {
+    return { success: false, message: "The selected product SKU is unavailable." };
+  }
+
+  const { data: product, error: productError } = await client
+    .from("products")
+    .select("product_type")
+    .eq("id", variant.product_id)
+    .maybeSingle();
+  if (productError || product?.product_type !== "grocery_dairy") {
+    return {
+      success: false,
+      message: "Physical stock adjustments are restricted to non-milk dairy products.",
+    };
+  }
+
   const { data, error } = await client.rpc("adjust_inventory_stock", {
     p_inventory_id: inventoryId,
     p_adjustment_type: adjustmentType,
