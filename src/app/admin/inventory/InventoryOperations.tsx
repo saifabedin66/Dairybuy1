@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import {
   adjustInventoryStockAction,
   receiveInventoryStockAction,
@@ -54,29 +54,11 @@ export function InventoryOperations({
     adjustInventoryStockAction,
     INITIAL_STATE,
   );
-  const [receiptKey, setReceiptKey] = useState("");
-  const [adjustmentKey, setAdjustmentKey] = useState("");
+  const [receiptKey, setReceiptKey] = useState(() => globalThis.crypto.randomUUID());
+  const [adjustmentKey, setAdjustmentKey] = useState(() => globalThis.crypto.randomUUID());
   const [lines, setLines] = useState<ReceiptLine[]>([
     { id: 1, variantId: "", quantity: "1", unitCostRupees: "0.00" },
   ]);
-
-  useEffect(() => {
-    setReceiptKey(window.crypto.randomUUID());
-    setAdjustmentKey(window.crypto.randomUUID());
-  }, []);
-
-  useEffect(() => {
-    if (receiptState.success && receiptState.message) {
-      setReceiptKey(window.crypto.randomUUID());
-      setLines([{ id: 1, variantId: "", quantity: "1", unitCostRupees: "0.00" }]);
-    }
-  }, [receiptState.success, receiptState.message]);
-
-  useEffect(() => {
-    if (adjustmentState.success && adjustmentState.message) {
-      setAdjustmentKey(window.crypto.randomUUID());
-    }
-  }, [adjustmentState.success, adjustmentState.message]);
 
   function updateLine(id: number, patch: Partial<ReceiptLine>) {
     setLines((current) =>
@@ -97,7 +79,7 @@ export function InventoryOperations({
           </p>
         </div>
 
-        <form action={receiptAction} className="mt-4 grid gap-3">
+        <form key={receiptKey} action={receiptAction} className="mt-4 grid gap-3">
           <input type="hidden" name="idempotencyKey" value={receiptKey} />
           <label className="grid gap-1 text-xs font-semibold text-[#334155]">
             Approved vendor
@@ -241,6 +223,18 @@ export function InventoryOperations({
             {receiptPending ? "Recording receipt…" : "Record stock receipt"}
           </button>
           <ActionMessage state={receiptState} />
+          {receiptState.success ? (
+            <button
+              type="button"
+              onClick={() => {
+                setReceiptKey(globalThis.crypto.randomUUID());
+                setLines([{ id: 1, variantId: "", quantity: "1", unitCostRupees: "0.00" }]);
+              }}
+              className="min-h-10 rounded-xl border border-[#CBD5E1] px-4 text-sm font-semibold text-[#334155]"
+            >
+              Start another receipt
+            </button>
+          ) : null}
         </form>
       </section>
 
@@ -255,7 +249,7 @@ export function InventoryOperations({
           </p>
         </div>
 
-        <form action={adjustmentAction} className="mt-4 grid gap-3">
+        <form key={adjustmentKey} action={adjustmentAction} className="mt-4 grid gap-3">
           <input type="hidden" name="idempotencyKey" value={adjustmentKey} />
           <label className="grid gap-1 text-xs font-semibold text-[#334155]">
             Inventory item / service area
@@ -324,6 +318,15 @@ export function InventoryOperations({
             {adjustmentPending ? "Saving adjustment…" : "Record stock adjustment"}
           </button>
           <ActionMessage state={adjustmentState} />
+          {adjustmentState.success ? (
+            <button
+              type="button"
+              onClick={() => setAdjustmentKey(globalThis.crypto.randomUUID())}
+              className="min-h-10 rounded-xl border border-[#CBD5E1] px-4 text-sm font-semibold text-[#334155]"
+            >
+              Start another adjustment
+            </button>
+          ) : null}
         </form>
       </section>
     </div>
