@@ -50,6 +50,8 @@ describe("GET /api/delivery-slots", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(payload.data.timezone).toBe("Asia/Kolkata");
     expect(payload.data.slots).toEqual(slots);
+    expect(payload.data.slots[0]).not.toHaveProperty("orderCutoffTime");
+    expect(payload.data.slots[0]).not.toHaveProperty("cancellationDeadlineTime");
     expect(mocks.getDatabaseDeliverySlots).toHaveBeenCalledOnce();
   });
 
