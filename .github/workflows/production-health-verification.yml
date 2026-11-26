@@ -60,3 +60,38 @@ jobs:
             .supabase.databaseIntegrationActive == true
           ' /tmp/dairybuy-health.json >/dev/null
           echo "Production application and Supabase health checks passed."
+
+      - name: Verify live catalogue and milk vendor pricing
+        env:
+          BASE_URL: ${{ steps.target.outputs.base_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --silent --max-time 30 \
+            --output /tmp/dairybuy-catalogue.json \
+            --write-out "Catalogue HTTP status: %{http_code}\n" \
+            "${BASE_URL}/api/catalogue"
+          jq -e '
+            .success == true and
+            (.data.totalCount // 0) > 0 and
+            (.data.products | length) > 0
+          ' /tmp/dairybuy-catalogue.json >/dev/null
+
+          curl --fail --show-error --silent --max-time 30 \
+            --output /tmp/dairybuy-milk-vendors.json \
+            --write-out "Milk vendor pricing HTTP status: %{http_code}\n" \
+            "${BASE_URL}/api/vendors/milk"
+          jq -e '
+            .success == true and
+            (.data.count // 0) > 0 and
+            (.data.vendors | length) == .data.count and
+            all(.data.vendors[];
+              .orderingEnabled == true and
+              (.verifiedOptions | length) > 0 and
+              all(.verifiedOptions[];
+                (.price500mlInr // 0) > 0 and
+                (.pricePerLitreInr // 0) > 0
+              )
+            )
+          ' /tmp/dairybuy-milk-vendors.json >/dev/null
+          echo "Production catalogue and live vendor milk prices are present and orderable."

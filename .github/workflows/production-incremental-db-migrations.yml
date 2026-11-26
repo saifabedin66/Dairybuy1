@@ -1,12 +1,7 @@
-name: Production incremental database migrations
+name: Production migration parity audit
 
 on:
   workflow_dispatch:
-    inputs:
-      confirm_production_apply:
-        description: "Type YES to apply the pending Dairybuy-production migration"
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -16,19 +11,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  migrate:
-    if: ${{ inputs.confirm_production_apply == 'YES' }}
+  migration-parity:
+    name: read-only-production-migration-parity
     runs-on: ubuntu-latest
     environment: production
-    timeout-minutes: 30
+    timeout-minutes: 10
     env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       SUPABASE_PROJECT_REF: wjnzlacgihdihqnrbflx
       SUPABASE_POOLER_HOST: aws-1-ap-south-1.pooler.supabase.com
-      EXPECTED_BASE_MIGRATIONS: "59"
-      EXPECTED_TOTAL_MIGRATIONS: "60"
-      NEW_MIGRATION_VERSION: "20261122173000"
     steps:
       - name: Checkout exact main migration chain
         uses: actions/checkout@v4
@@ -36,25 +27,22 @@ jobs:
           ref: main
           persist-credentials: false
 
-      - name: Install Supabase CLI
-        uses: supabase/setup-cli@v3
-        with:
-          version: 3.0.0
-
-      - name: Validate target, credentials, and local migration chain
+      - name: Validate target and credentials
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Missing SUPABASE_ACCESS_TOKEN secret"; exit 1; }
           test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD secret"; exit 1; }
           test "$SUPABASE_PROJECT_REF" = "wjnzlacgihdihqnrbflx"
           test "$SUPABASE_POOLER_HOST" = "aws-1-ap-south-1.pooler.supabase.com"
           count=$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')
-          test "$count" = "$EXPECTED_TOTAL_MIGRATIONS" || { echo "::error::Expected $EXPECTED_TOTAL_MIGRATIONS migration files, found $count"; exit 1; }
-          test -f "supabase/migrations/20261122170000_first_order_250ml_offer_foundation.sql"
-          test -f "supabase/migrations/${NEW_MIGRATION_VERSION}_cod_first_order_offer_and_milk_stock_policy.sql"
+          test "$count" = "64" || { echo "::error::Expected 64 migration files in reviewed main, found $count"; exit 1; }
 
-      - name: Build IPv4 session-pooler connection URL
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Build masked IPv4 session-pooler connection URL
         shell: bash
         run: |
           set -euo pipefail
@@ -63,37 +51,52 @@ jobs:
           echo "::add-mask::$db_url"
           echo "SUPABASE_DB_URL=$db_url" >> "$GITHUB_ENV"
 
-      - name: Verify exact expected Production baseline before writes
+      - name: Compare every local migration with Production history (read only)
         shell: bash
         run: |
           set -euo pipefail
-          migration_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations")
-          public_table_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")
-          latest_version=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT max(version) FROM supabase_migrations.schema_migrations")
-          test "$migration_count" = "$EXPECTED_BASE_MIGRATIONS" || { echo "::error::Expected $EXPECTED_BASE_MIGRATIONS existing migrations, found $migration_count"; exit 1; }
-          test "$latest_version" = "20261122170000" || { echo "::error::Expected latest applied migration 20261122170000, found $latest_version"; exit 1; }
-          test "$public_table_count" -gt 0 || { echo "::error::Production public schema unexpectedly empty"; exit 1; }
-          if psql "$SUPABASE_DB_URL" -Atqc "SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '$NEW_MIGRATION_VERSION'" | grep -q 1; then
-            echo "::error::New migration is already recorded; refusing duplicate run"
+          migration_table_exists=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT to_regclass('supabase_migrations.schema_migrations') IS NOT NULL")
+          test "$migration_table_exists" = "t" || { echo "::error::Production migration history table is missing"; exit 1; }
+
+          find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' \
+            | sed 's/\.sql$//' | sort > /tmp/dairybuy-local-migrations.txt
+          psql "$SUPABASE_DB_URL" -Atqc \
+            "SELECT version || '_' || name FROM supabase_migrations.schema_migrations ORDER BY version" \
+            > /tmp/dairybuy-production-migrations.txt
+
+          if ! diff -u /tmp/dairybuy-local-migrations.txt /tmp/dairybuy-production-migrations.txt; then
+            echo "::error::Production migration history does not exactly match the reviewed main migration chain. No writes were performed."
             exit 1
           fi
-          echo "Verified expected Production baseline: $migration_count migrations, latest $latest_version, and $public_table_count public tables"
 
-      - name: Preview pending migration
-        run: supabase db push --db-url "$SUPABASE_DB_URL" --dry-run
+          local_count=$(wc -l < /tmp/dairybuy-local-migrations.txt | tr -d ' ')
+          remote_count=$(wc -l < /tmp/dairybuy-production-migrations.txt | tr -d ' ')
+          latest=$(tail -n 1 /tmp/dairybuy-production-migrations.txt)
+          public_table_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")
 
-      - name: Apply pending migration
-        run: supabase db push --db-url "$SUPABASE_DB_URL" --yes
+          test "$local_count" -gt 0
+          test "$remote_count" = "$local_count"
+          local_latest=$(tail -n 1 /tmp/dairybuy-local-migrations.txt)
+          test "$latest" = "$local_latest"
+          test "$public_table_count" -gt 0
 
-      - name: Verify applied migration and offer foundation
-        shell: bash
-        run: |
-          set -euo pipefail
-          supabase migration list --db-url "$SUPABASE_DB_URL" | tee migration-list.txt
-          grep -q "20261122170000" migration-list.txt
-          grep -q "$NEW_MIGRATION_VERSION" migration-list.txt
-          applied_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations")
-          test "$applied_count" = "$EXPECTED_TOTAL_MIGRATIONS" || { echo "::error::Expected $EXPECTED_TOTAL_MIGRATIONS applied migrations, found $applied_count"; exit 1; }
-          sku_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM public.product_variants WHERE id IN ('milk-cow-250ml-free','milk-buffalo-250ml-free') AND unit_quantity=0.25 AND NOT is_orderable")
-          test "$sku_count" = "2" || { echo "::error::Expected two non-purchasable complimentary milk SKUs, found $sku_count"; exit 1; }
-          echo "Verified migration $NEW_MIGRATION_VERSION and both complimentary SKUs."
+          {
+            echo "## Production migration parity"
+            echo "- Local migration files: $local_count"
+            echo "- Production applied migrations: $remote_count"
+            echo "- Latest migration: $latest"
+            echo "- Public base tables: $public_table_count"
+            echo "- Result: exact version parity"
+            echo "- Database writes: none"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain migration ledger evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dairybuy-production-migration-parity
+          path: |
+            /tmp/dairybuy-local-migrations.txt
+            /tmp/dairybuy-production-migrations.txt
+          if-no-files-found: warn
+          retention-days: 14

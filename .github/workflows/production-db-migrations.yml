@@ -47,7 +47,7 @@ jobs:
           test "$SUPABASE_PROJECT_REF" = "wjnzlacgihdihqnrbflx"
           test "$SUPABASE_POOLER_HOST" = "aws-1-ap-south-1.pooler.supabase.com"
           count=$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')
-          test "$count" = "60" || { echo "::error::Expected 60 migration files, found $count"; exit 1; }
+          test "$count" = "65" || { echo "::error::Expected 65 migration files, found $count"; exit 1; }
 
       - name: Build IPv4 session-pooler connection URL
         shell: bash
@@ -91,7 +91,7 @@ jobs:
           set -euo pipefail
           supabase migration list --db-url "$SUPABASE_DB_URL" | tee migration-list.txt
           grep -q "20261122124200" migration-list.txt
-          grep -q "20261122121809" migration-list.txt
+          grep -q "20261126100000" migration-list.txt
           applied_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations")
-          test "$applied_count" = "60" || { echo "::error::Expected 60 applied migrations, found $applied_count"; exit 1; }
-          echo "Verified all 60 migrations are recorded in Production."
+          test "$applied_count" = "65" || { echo "::error::Expected 65 applied migrations, found $applied_count"; exit 1; }
+          echo "Verified all 65 migrations are recorded in Production."
