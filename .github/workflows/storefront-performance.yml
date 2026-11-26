@@ -94,30 +94,61 @@ jobs:
       - name: Run 100-concurrent-connection smoke benchmarks
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
           mkdir -p /tmp/dairybuy-perf
+          failed=0
           for route in / /products /milk /api/catalogue /api/vendors/milk; do
             safe_name="$(echo "$route" | tr '/?' '__')"
+            echo "Warming public cache for $route before the steady-state benchmark"
+            if ! curl --fail --silent --show-error --max-time 20 "http://127.0.0.1:3000$route" -o /dev/null; then
+              echo "::warning::Warm-up request failed for $route"
+            fi
             echo "Benchmarking $route with 100 concurrent connections for 15 seconds"
-            npm exec --yes --package=autocannon@8.0.0 -- autocannon \
+            if ! npm exec --yes --package=autocannon@8.0.0 -- autocannon \
               --connections 100 --duration 15 --pipelining 1 --json \
-              "http://127.0.0.1:3000$route" > "/tmp/dairybuy-perf/$safe_name.json"
-            node - "$route" "/tmp/dairybuy-perf/$safe_name.json" <<'NODE'
+              "http://127.0.0.1:3000$route" > "/tmp/dairybuy-perf/$safe_name.json"; then
+              echo "::error::autocannon process failed for $route"
+              failed=1
+              continue
+            fi
+            if ! node - "$route" "/tmp/dairybuy-perf/$safe_name.json" <<'NODE'
           const fs = require("node:fs");
           const route = process.argv[2];
           const result = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
-          const p97_5 = result.latency?.p97_5 ?? Infinity;
+          const p97_5 = result.latency?.p97_5;
           const errors = result.errors ?? 0;
           const timeouts = result.timeouts ?? 0;
           const non2xx = result.non2xx ?? 0;
           const rps = result.requests?.average ?? 0;
-          console.log(JSON.stringify({ route, p97_5_ms: p97_5, requests_per_second: rps, errors, timeouts, non2xx }));
-          if (errors || timeouts || non2xx || p97_5 > 2500 || rps < 10) {
-            console.error(`Performance budget failed for ${route}`);
+          const metrics = { route, p97_5_ms: p97_5 ?? null, requests_per_second: rps, errors, timeouts, non2xx };
+          console.log(JSON.stringify(metrics));
+          if (typeof p97_5 !== "number" || !Number.isFinite(p97_5) ||
+              errors > 0 || timeouts > 0 || non2xx > 0 || p97_5 > 2500 || rps < 10) {
+            console.error(`Performance budget failed for ${route}: ${JSON.stringify(metrics)}`);
             process.exit(1);
           }
           NODE
+            then
+              failed=1
+            fi
           done
+          echo "=== Application server log (tail) ==="
+          tail -n 120 /tmp/dairybuy-next.log || true
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::One or more storefront routes failed the 100-connection performance budget"
+            exit 1
+          fi
+
+      - name: Upload benchmark diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dairybuy-storefront-performance-diagnostics
+          path: |
+            /tmp/dairybuy-perf/
+            /tmp/dairybuy-next.log
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Stop disposable Supabase
         if: always()
