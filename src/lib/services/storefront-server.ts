@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { singleFlight } from "@/lib/services/singleflight";
 import { getDatabaseCatalogue } from "@/lib/services/catalogue-db-service";
 import { toPublicCatalogueProduct } from "@/lib/services/catalogue-public";
 import {
@@ -42,6 +43,16 @@ const getCachedMilkCatalogue = unstable_cache(
   { revalidate: STOREFRONT_CACHE_SECONDS, tags: ["storefront-milk"] },
 );
 
+// Next's persistent cache handles reuse across requests. This in-process
+// single-flight layer additionally coalesces a burst of simultaneous cold misses.
+function loadCachedCatalogue(category: ProductCategory) {
+  return singleFlight(`catalogue:${category}`, () => getCachedCatalogue(category));
+}
+
+function loadCachedMilkCatalogue() {
+  return singleFlight("milk-catalogue:all", () => getCachedMilkCatalogue());
+}
+
 function requireDatabaseConfiguration() {
   if (!isServerSupabaseConfigured()) {
     throw new Error("Dairybuy catalogue is unavailable because the database connection is not configured.");
@@ -55,7 +66,7 @@ export async function loadPublicCatalogueByCategory(
   category: ProductCategory = "all",
 ) {
   requireDatabaseConfiguration();
-  const result = await getCachedCatalogue(category);
+  const result = await loadCachedCatalogue(category);
   return {
     categories: result.categories,
     products: result.products.map(toPublicCatalogueProduct),
@@ -79,14 +90,14 @@ export async function loadStorefrontCatalogueServer(): Promise<StorefrontCatalog
 
 export async function loadStorefrontMilkCatalogue() {
   requireDatabaseConfiguration();
-  return getCachedMilkCatalogue();
+  return loadCachedMilkCatalogue();
 }
 
 export async function loadStorefrontHomeData(): Promise<StorefrontHomeData> {
   requireDatabaseConfiguration();
   const [catResult, milkResult] = await Promise.all([
-    getCachedCatalogue("all"),
-    getCachedMilkCatalogue(),
+    loadCachedCatalogue("all"),
+    loadCachedMilkCatalogue(),
   ]);
   const publicProducts = catResult.products.map(toPublicCatalogueProduct);
   return {
