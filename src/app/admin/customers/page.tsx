@@ -118,6 +118,22 @@ export default async function AdminCustomersPage({
   const profiles = (profilesResult.data ?? []) as ProfileRow[];
   const activities = (activityResult.data ?? []) as ActivityRow[];
   const userIds = profiles.map((profile) => profile.id);
+  const activityUserIds = [...new Set(activities.map((activity) => activity.user_id))];
+  const activityProfilesResult = activityUserIds.length
+    ? await supabase
+        .from("profiles")
+        .select("id,full_name,email")
+        .in("id", activityUserIds)
+    : { data: [], error: null };
+  if (activityProfilesResult.error) {
+    throw new Error("Unable to load customer activity identities.");
+  }
+  const activityProfileById = new Map(
+    (activityProfilesResult.data ?? []).map((profile) => [
+      profile.id,
+      profile.full_name || profile.email || `Customer ${profile.id.slice(0, 8)}`,
+    ]),
+  );
   const rolesResult = userIds.length
     ? await supabase.from("user_roles").select("user_id,role").in("user_id", userIds)
     : { data: [], error: null };
@@ -264,7 +280,7 @@ export default async function AdminCustomersPage({
                   <li key={activity.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
                     <div>
                       <p className="text-sm font-semibold text-[#334155]">{eventLabel(activity.event_type)}</p>
-                      <p className="mt-1 text-xs text-[#64748B]">{profile?.full_name || profile?.email || `Customer ${activity.user_id.slice(0, 8)}`}</p>
+                      <p className="mt-1 text-xs text-[#64748B]">{activityProfileById.get(activity.user_id) ?? `Customer ${activity.user_id.slice(0, 8)}`}</p>
                     </div>
                     <time className="text-xs text-[#64748B]" dateTime={activity.created_at}>{formatDate(activity.created_at)}</time>
                   </li>
