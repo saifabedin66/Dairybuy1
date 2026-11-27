@@ -164,6 +164,11 @@ export default async function AdminHomePage() {
               title="Physical inventory"
               description="Record vendor receipts, manage audited stock adjustments and review available, reserved and free stock by service area."
             />
+            <ModuleLink
+              href="/admin/customers"
+              title="Customer management"
+              description="Search registered customer accounts, review contact details and inspect recent authentication activity."
+            />
           </div>
         </section>
 
