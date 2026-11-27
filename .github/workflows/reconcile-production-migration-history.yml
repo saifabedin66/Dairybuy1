@@ -84,7 +84,6 @@ jobs:
             "20261125193900:20261125120000"
             "20261125194557:20261126100000"
             "20261126144639:20261126134053"
-            "20261127165343:20261127145811"
           )
 
           # Accept either the original, verified alias or the canonical version.
@@ -125,7 +124,7 @@ jobs:
             }
           done
 
-          echo "Preflight passed: 67 production records; six documented aliases and their SQL bodies verified."
+          echo "Preflight passed: 67 production records; five documented aliases and six migration SQL bodies verified."
 
       - name: Repair only verified migration history aliases
         shell: bash
