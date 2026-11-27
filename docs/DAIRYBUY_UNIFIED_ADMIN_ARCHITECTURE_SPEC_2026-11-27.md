@@ -18,7 +18,24 @@ There are no seven staff roles, no permission tiers, no delivery-staff login, no
 
 One Admin role means every authorized Admin has the same application-level capabilities. It does not mean customers can access admin functions. Customer and Admin authorization must remain separate and enforced server-side and in PostgreSQL RLS.
 
-For safe transition, existing `owner` and `admin` rows must not be deleted or rewritten blindly. Treat them as legacy identities mapping to the one effective Admin experience until a reviewed migration proves a safe consolidation. Preserve at least one tested break-glass admin account.
+### Two full-control Admin accounts (owner-approved)
+The owner has explicitly confirmed **two separate Admin accounts**:
+1. **Primary Admin** — the normal day-to-day account.
+2. **Emergency Recovery Admin** — a separately secured break-glass account used if the primary account is unavailable or compromised.
+
+Both accounts have exactly the same full Admin permissions, routes, data visibility and operational capabilities. There is still only **one Admin role** and one Admin Panel; “primary” and “emergency recovery” describe account purpose, not separate roles or permission levels. Neither account is a customer account.
+
+Security requirements:
+- Create two distinct Supabase Auth identities; never share one login or password between people/accounts.
+- Keep admin provisioning private. Never add a public Admin signup route or let a customer-editable profile field grant Admin access.
+- Register separate, controlled recovery email addresses and enable MFA/passkeys for both accounts. Keep recovery codes offline in a secure location.
+- Store no passwords, MFA secrets, recovery codes or access tokens in source control, app settings, audit logs or this specification. Credentials must be set directly through the secure identity-provider flow.
+- Alert both accounts (or a separately controlled security contact) on Admin sign-in, MFA/recovery changes, role grants/revocations and sensitive account changes.
+- Test emergency sign-in and recovery periodically without disabling the primary account. Record the test as a safe Admin audit event.
+- Require explicit owner approval and a reviewed migration before granting either account Admin access in production. Verify both identities and a successful recovery drill before any role cleanup.
+- If one Admin account is compromised, revoke its sessions and credentials independently; the other account remains available for incident response.
+
+For safe transition, existing `owner` and `admin` rows must not be deleted or rewritten blindly. Map the two owner-approved identities to the same effective Admin experience after verifying identity ownership, RLS, grants and recovery. Preserve both tested accounts.
 
 ## 2. Application map
 
@@ -176,6 +193,8 @@ The following is verified from the current GitHub `main` source and hosted Supab
 
 ### Application identity
 - Two effective user classes only: `customer` and `admin`.
+- Two owner-approved Admin identities: Primary Admin and Emergency Recovery Admin. Both receive the exact same full-control Admin role; account purpose does not create a second role or permission tier.
+- Both identities require independent MFA, separate recovery channels, private provisioning, sign-in/security alerts and tested session revocation/recovery.
 - No permissions table or role matrix in the Admin UI.
 - Existing owner/admin legacy rows are preserved during transition. Normalize the application UI to one “Admin” identity only after verifying all admin access and recovery.
 - Admin account creation/role assignment is private and owner-controlled; never expose admin signup publicly.
@@ -255,6 +274,7 @@ Hostinger's Node.js cron docs state jobs run in UTC, stop after 30 minutes and d
 **Exit:** canonical main is deployable and CI green.
 
 ### Phase 2 — One-Admin security and customer activity
+- Provision and verify the Primary Admin and Emergency Recovery Admin as separate identities with identical full-control access; test recovery before removing legacy role mappings.
 - Reconcile owner/admin legacy identities into one effective Admin access model without lockout.
 - Fix all nine RLS-no-policy findings with least privilege.
 - Review the three SECURITY DEFINER wrappers and their private implementations/grants.
@@ -302,6 +322,8 @@ Hostinger's Node.js cron docs state jobs run in UTC, stop after 30 minutes and d
 - [ ] Admin can manage catalogue, prices, vendors and stock.
 - [ ] Admin can manage delivery slots, delivery queue and outcomes.
 - [ ] Admin can inspect payment events and reconcile COD without falsifying payment state.
+- [ ] Primary Admin and Emergency Recovery Admin are separate identities with identical full-control permissions.
+- [ ] Both Admin accounts have MFA, separate recovery channels, security alerts and a successful recovery drill.
 - [ ] Admin actions are audited; customers cannot read another customer's data.
 - [ ] Realtime events are authenticated, minimized and recoverable through refetch.
 - [ ] Hostinger staging build, health, auth, cron, SSL, load and mobile checks pass.
