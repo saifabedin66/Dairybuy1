@@ -89,7 +89,7 @@ export default async function AdminCustomerDetailPage({
         .limit(10),
       supabase
         .from("orders")
-        .select("id,order_number,status,payment_status,payment_method,total_paise,delivery_date,created_at")
+        .select("id,order_number,order_type,status,payment_status,payment_method,total_paise,delivery_date,created_at")
         .eq("customer_id", id)
         .order("created_at", { ascending: false })
         .limit(10),
@@ -211,9 +211,13 @@ export default async function AdminCustomerDetailPage({
                   {orders.map((order) => (
                     <tr key={order.id}>
                       <td className="px-5 py-4 font-semibold text-[#0284C7]">
-                        <Link href={`/admin/orders/${order.id}`} className="underline">
-                          {order.order_number}
-                        </Link>
+                        {order.order_type === "one_time" ? (
+                          <Link href={`/admin/orders/${order.id}`} className="underline">
+                            {order.order_number}
+                          </Link>
+                        ) : (
+                          <span className="text-[#334155]">{order.order_number}</span>
+                        )}
                       </td>
                       <td className="px-5 py-4 text-[#64748B]">{formatTimestamp(order.created_at)}</td>
                       <td className="px-5 py-4 capitalize text-[#334155]">{readableStatus(order.status)}</td>
