@@ -52,7 +52,7 @@ jobs:
           test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD"; exit 1; }
           test "$SUPABASE_PROJECT_REF" = "wjnzlacgihdihqnrbflx"
           count=$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')
-          test "$count" = "66" || { echo "::error::Expected 66 migration files, found $count"; exit 1; }
+          test "$count" = "67" || { echo "::error::Expected 67 migration files, found $count"; exit 1; }
 
       - name: Link the explicitly pinned production project
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
@@ -75,8 +75,8 @@ jobs:
 
           local_count=$(wc -l < /tmp/local-versions.txt | tr -d ' ')
           remote_count=$(wc -l < /tmp/remote-before.txt | tr -d ' ')
-          test "$local_count" = "66"
-          test "$remote_count" = "66" || { echo "::error::Unexpected production migration count: $remote_count"; exit 1; }
+          test "$local_count" = "67"
+          test "$remote_count" = "67" || { echo "::error::Unexpected production migration count: $remote_count (expected 67)"; exit 1; }
 
           pairs=(
             "20261125193852:20261125100000"
@@ -84,6 +84,7 @@ jobs:
             "20261125193900:20261125120000"
             "20261125194557:20261126100000"
             "20261126144639:20261126134053"
+            "20261127165343:20261127145811"
           )
 
           # Accept either the original, verified alias or the canonical version.
@@ -112,6 +113,7 @@ jobs:
             "free_delivery_cart_price_snapshot:b90c3d37b656ad9c39af3ed6cc86e6cb"
             "add_first_order_offer_vendor_fk_indexes:3955303234fcff54bd89ea728d494f56"
             "finalize_customer_delivery_cancellation_policy:240a1d095ff1f981d51355ad40024ab3"
+            "customer_activity_events:17af3ab45744d2e39484b48eaa5a18bd"
           )
           for item in "${expected_hashes[@]}"; do
             migration_name="${item%%:*}"
@@ -123,7 +125,7 @@ jobs:
             }
           done
 
-          echo "Preflight passed: 66 production records; five documented aliases and their SQL bodies verified."
+          echo "Preflight passed: 67 production records; six documented aliases and their SQL bodies verified."
 
       - name: Repair only verified migration history aliases
         shell: bash
@@ -154,14 +156,14 @@ jobs:
           psql "$SUPABASE_DB_URL" -Atqc "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" > /tmp/remote-after.txt
           diff -u /tmp/local-after.txt /tmp/remote-after.txt
           applied_count=$(wc -l < /tmp/remote-after.txt | tr -d ' ')
-          test "$applied_count" = "66"
+          test "$applied_count" = "67"
           public_table_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")
           test "$public_table_count" -gt 0
           supabase migration list | tee /tmp/supabase-migration-list.txt
 
           {
             echo "## Production migration ledger reconciliation"
-            echo "- Migration versions: $applied_count / 66 exact"
+            echo "- Migration versions: $applied_count / 67 exact"
             echo "- Public base tables: $public_table_count"
             echo "- Schema/data SQL executed by this workflow: none"
             echo "- Operation: five verified migration-history timestamp aliases repaired"
