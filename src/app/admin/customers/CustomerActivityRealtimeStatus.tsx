@@ -2,20 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 type LiveState = "connecting" | "connected" | "reconnecting" | "unavailable";
 
 export function CustomerActivityRealtimeStatus() {
   const router = useRouter();
-  const [state, setState] = useState<LiveState>("connecting");
+  const [state, setState] = useState<LiveState>(() =>
+    isSupabaseConfigured() ? "connecting" : "unavailable",
+  );
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setState("unavailable");
-      return;
-    }
+    if (!supabase) return;
 
     let refreshPending = false;
     const channel = supabase
