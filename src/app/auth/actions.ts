@@ -9,6 +9,24 @@ export type AuthState = { error?: string; message?: string };
 
 const genericError = 'We could not complete your request. Please check your details and try again.';
 
+type AuthActivityType = 'sign_in' | 'sign_out';
+
+async function recordAuthActivity(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  userId: string,
+  eventType: AuthActivityType,
+) {
+  try {
+    await supabase.from('customer_activity_events').insert({
+      user_id: userId,
+      event_type: eventType,
+      metadata: { source: 'server_auth_action' },
+    });
+  } catch {
+    // Activity telemetry must never block authentication or sign-out.
+  }
+}
+
 export async function signInAction(_state: AuthState, form: FormData): Promise<AuthState> {
   const email = String(form.get('email') || '').trim().toLowerCase();
   const password = String(form.get('password') || '');
@@ -18,6 +36,7 @@ export async function signInAction(_state: AuthState, form: FormData): Promise<A
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return { error: /invalid login credentials/i.test(error.message) ? 'The email or password is incorrect.' : genericError };
     if (!await hasExpectedAuthUser(supabase.auth, data.user?.id)) return { error: genericError };
+    if (data.user?.id) await recordAuthActivity(supabase, data.user.id, 'sign_in');
   } catch {
     return { error: 'The sign-in service is not configured correctly. Please try again later.' };
   }
@@ -64,6 +83,8 @@ export async function signUpAction(_state: AuthState, form: FormData): Promise<A
 export async function signOutAction() {
   if (isServerSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
+    const { data } = await supabase.auth.getUser();
+    if (data.user?.id) await recordAuthActivity(supabase, data.user.id, 'sign_out');
     await supabase.auth.signOut();
   }
   redirect('/login');
