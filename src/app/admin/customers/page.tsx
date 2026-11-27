@@ -275,7 +275,6 @@ export default async function AdminCustomersPage({
           {activities.length ? (
             <ol className="divide-y divide-[#E2E8F0]">
               {activities.map((activity) => {
-                const profile = profiles.find((entry) => entry.id === activity.user_id);
                 return (
                   <li key={activity.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
                     <div>
