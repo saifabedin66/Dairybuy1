@@ -63,10 +63,10 @@ export default async function AdminCustomersPage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
-  const rawQuery = typeof params.q === "string" ? params.q : "";
+  const rawQuery = typeof params["q"] === "string" ? params["q"] : "";
   // Restrict the search grammar before interpolating into PostgREST's .or filter.
   const query = rawQuery.replace(/[^\p{L}\p{N}\s@.+-]/gu, "").trim().slice(0, 80);
-  const requestedPage = Number(typeof params.page === "string" ? params.page : "1");
+  const requestedPage = Number(typeof params["page"] === "string" ? params["page"] : "1");
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
     ? Math.min(requestedPage, 10000)
     : 1;
