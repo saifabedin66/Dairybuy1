@@ -21,6 +21,16 @@ export async function GET(request: NextRequest) {
 
   // Use the deployment's configured canonical origin so staging auth callbacks
   // return to staging instead of sending users to the production domain.
+  try {
+    await supabase.from('customer_activity_events').insert({
+      user_id: data.user.id,
+      event_type: 'auth_callback_completed',
+      metadata: { source: 'email_auth_callback' },
+    });
+  } catch {
+    // Authentication callback success must not depend on optional telemetry.
+  }
+
   const redirectOrigin = getPublicSiteUrl();
   return NextResponse.redirect(new URL(safePath(request.nextUrl.searchParams.get('next')), redirectOrigin));
 }
