@@ -18,6 +18,7 @@ import {
   type MilkVendor,
 } from "@/lib/milk";
 import type { CanteenMilkData } from "@/lib/services/vendor-db-service";
+import { calculateMilkDeliveryBreakdownPaise } from "@/lib/services/pricing-service";
 
 type HomeMilkConfiguratorProps = {
   milkVendors: readonly MilkVendor[];
@@ -76,13 +77,21 @@ async function fetchMilkQuote(input: {
 }
 
 function previewCanteenPrice(pricing: CanteenMilkData["pricing"], litres: number) {
-  const reference = pricing.find((price) => price.litres === (litres === 0.5 ? 0.5 : 1));
-  if (!reference) return null;
-  const productPaise = litres === 0.5
-    ? Math.round(reference.milkPriceInr * 100)
-    : Math.round(litres * reference.milkPriceInr * 100);
-  const deliveryFeePaise = Math.round(reference.deliveryFeeInr * 100);
-  return { total: (productPaise + deliveryFeePaise) / 100, deliveryFee: deliveryFeePaise / 100 };
+  const half = pricing.find((price) => price.litres === 0.5);
+  const one = pricing.find((price) => price.litres === 1);
+  if (!half || !one) return null;
+  const breakdown = calculateMilkDeliveryBreakdownPaise({
+    litres,
+    price500mlPaise: Math.round(half.milkPriceInr * 100),
+    delivery500mlPaise: Math.round(half.deliveryFeeInr * 100),
+    price1lPaise: Math.round(one.milkPriceInr * 100),
+    delivery1lPaise: Math.round(one.deliveryFeeInr * 100),
+  });
+  if (!breakdown) return null;
+  return {
+    total: breakdown.totalPaise / 100,
+    deliveryFee: breakdown.deliveryFeePaise / 100,
+  };
 }
 
 export function HomeMilkConfigurator({
