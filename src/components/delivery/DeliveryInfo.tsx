@@ -10,6 +10,8 @@ type DeliverySlot = {
   label: string;
   startTime: string;
   endTime: string;
+  orderCutoffTime: string;
+  cancellationDeadlineTime: string;
 };
 
 type DeliveryInfoProps = {
@@ -125,6 +127,9 @@ export function DeliveryInfo({
               <span className="font-semibold">{slot.label}</span>
               <span className="block">
                 {formatTime(slot.startTime)}–{formatTime(slot.endTime)}
+              </span>
+              <span className="block text-[11px] font-medium opacity-80">
+                Order by {formatTime(slot.orderCutoffTime)} · Cancel by {formatTime(slot.cancellationDeadlineTime)} IST
               </span>
             </li>
           ))}

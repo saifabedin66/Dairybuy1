@@ -10,6 +10,8 @@ export type DeliverySlotInfo = {
   label: string;
   startTime: string;
   endTime: string;
+  orderCutoffTime: string;
+  cancellationDeadlineTime: string;
 };
 
 export function mapDeliverySlotRows(
@@ -20,6 +22,8 @@ export function mapDeliverySlotRows(
     | "label"
     | "start_time"
     | "end_time"
+    | "order_cutoff_time"
+    | "cancellation_deadline_time"
     | "is_active"
   >[],
 ): DeliverySlotInfo[] {
@@ -31,6 +35,8 @@ export function mapDeliverySlotRows(
       label: row.label,
       startTime: row.start_time,
       endTime: row.end_time,
+      orderCutoffTime: row.order_cutoff_time,
+      cancellationDeadlineTime: row.cancellation_deadline_time,
     }))
     .sort((a, b) => a.startTime.localeCompare(b.startTime));
 }
@@ -42,7 +48,7 @@ export async function getDatabaseDeliverySlots(
   const { data, error } = await supabase
     .from("delivery_slots")
     .select(
-      "id,slot_code,label,start_time,end_time,is_active",
+      "id,slot_code,label,start_time,end_time,order_cutoff_time,cancellation_deadline_time,is_active",
     )
     .eq("is_active", true)
     .order("start_time", { ascending: true });
