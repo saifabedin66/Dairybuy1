@@ -4,7 +4,12 @@ on:
   push:
     branches: [main]
     paths:
+      - "src/**"
+      - "supabase/migrations/**"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/production-health-verification.yml"
+      - ".github/workflows/production-apply-pending-migrations.yml"
   workflow_dispatch:
 
 permissions:
