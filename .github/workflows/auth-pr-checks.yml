@@ -82,6 +82,8 @@ jobs:
           src/lib/services/pricing-service.ts
           src/lib/services/vendor-service.ts
           src/lib/services/catalogue-service.ts
+          src/lib/services/catalogue-db-service.ts
+          src/lib/services/catalogue-db-service.test.ts
           src/lib/services/database-cart-service.ts
           src/lib/services/cart-service.ts
           src/lib/milk.ts
