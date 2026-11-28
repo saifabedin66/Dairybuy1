@@ -34,7 +34,7 @@ Never use the first-install migration workflow against the existing non-empty Pr
 
 - Production catalogue currently has 12 active products and 22 orderable variants.
 - Four standard-milk variants use vendor pricing rather than `product_variants.final_price_paise`; verify the live vendor selector returns positive 500 ml and 1 L prices.
-- The Production inventory ledger currently has 22 rows and zero non-zero stock rows. Enter only physically counted quantities before enabling/advertising non-milk grocery items. Do not seed guessed quantities.
+- The Production inventory ledger currently has 22 rows and zero non-zero stock rows. The customer catalogue now fails closed and marks physical grocery SKUs unavailable until free stock is recorded. Use Admin → Inventory to receive only physically counted quantities; never seed guessed stock.
 - Production has 4 approved/order-enabled vendors and 42 vendor-price history rows.
 - Current Production delivery windows are 08:00–11:00 and 17:00–21:00, with 07:00 and 16:00 order/cancellation cutoffs.
 
