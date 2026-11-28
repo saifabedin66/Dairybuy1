@@ -23,6 +23,8 @@ on:
       - ".github/workflows/production-health-verification.yml"
       - ".github/workflows/production-db-migrations.yml"
       - ".github/workflows/production-incremental-db-migrations.yml"
+      - ".github/workflows/reconcile-production-migration-history.yml"
+      - ".github/workflows/production-apply-pending-migrations.yml"
   push:
     branches: ["main", "feature/supabase-auth-flow"]
 
@@ -80,6 +82,8 @@ jobs:
           src/lib/services/pricing-service.ts
           src/lib/services/vendor-service.ts
           src/lib/services/catalogue-service.ts
+          src/lib/services/catalogue-db-service.ts
+          src/lib/services/catalogue-db-service.test.ts
           src/lib/services/database-cart-service.ts
           src/lib/services/cart-service.ts
           src/lib/milk.ts
@@ -236,7 +240,15 @@ jobs:
 
       - name: Stop disposable local Supabase stack
         if: always()
-        run: supabase stop --no-backup
+        timeout-minutes: 2
+        continue-on-error: true
+        shell: bash
+        run: |
+          timeout 90s supabase stop --no-backup || {
+            echo "::warning::Local Supabase cleanup exceeded 90 seconds; the hosted runner will be discarded."
+            docker ps -a --format 'table {{.Names}} {{.Status}}' || true
+            exit 0
+          }
 
   auth-e2e:
     if: github.actor != 'github-actions[bot]'
@@ -500,4 +512,12 @@ jobs:
 
       - name: Stop disposable local Supabase stack
         if: always()
-        run: supabase stop --no-backup
+        timeout-minutes: 2
+        continue-on-error: true
+        shell: bash
+        run: |
+          timeout 90s supabase stop --no-backup || {
+            echo "::warning::Local Supabase cleanup exceeded 90 seconds; the hosted runner will be discarded."
+            docker ps -a --format 'table {{.Names}} {{.Status}}' || true
+            exit 0
+          }

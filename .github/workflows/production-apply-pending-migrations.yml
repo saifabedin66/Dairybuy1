@@ -1,0 +1,125 @@
+name: Apply reviewed pending Production migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_pending_apply:
+        description: "Type APPLY-ONE-PENDING-MIGRATION to apply the single reviewed migration"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dairybuy-production-db-migrations
+  cancel-in-progress: false
+
+jobs:
+  apply-pending:
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm_pending_apply == 'APPLY-ONE-PENDING-MIGRATION' }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 25
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: wjnzlacgihdihqnrbflx
+      SUPABASE_POOLER_HOST: aws-1-ap-south-1.pooler.supabase.com
+    steps:
+      - name: Checkout reviewed main migration chain
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.0.0
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Validate credentials and exact Production target
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Missing SUPABASE_ACCESS_TOKEN"; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD"; exit 1; }
+          test "$SUPABASE_PROJECT_REF" = "wjnzlacgihdihqnrbflx"
+          test "$SUPABASE_POOLER_HOST" = "aws-1-ap-south-1.pooler.supabase.com"
+
+      - name: Build masked IPv4 session-pooler URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          encoded_password=$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"], safe=""))')
+          db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${encoded_password}@${SUPABASE_POOLER_HOST}:5432/postgres?sslmode=require"
+          echo "::add-mask::$db_url"
+          echo "SUPABASE_DB_URL=$db_url" >> "$GITHUB_ENV"
+
+      - name: Verify Production is exactly one migration behind reviewed main
+        shell: bash
+        run: |
+          set -euo pipefail
+          migration_table_exists=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT to_regclass('supabase_migrations.schema_migrations') IS NOT NULL")
+          test "$migration_table_exists" = "t" || { echo "::error::Production migration ledger is missing"; exit 1; }
+
+          find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' \
+            | sed 's/\.sql$//' | cut -d_ -f1 | sort > /tmp/local-versions.txt
+          psql "$SUPABASE_DB_URL" -Atqc "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" > /tmp/remote-versions.txt
+
+          local_count=$(wc -l < /tmp/local-versions.txt | tr -d ' ')
+          remote_count=$(wc -l < /tmp/remote-versions.txt | tr -d ' ')
+          test "$local_count" = "68" || { echo "::error::Expected 68 reviewed migrations, found $local_count"; exit 1; }
+          test "$remote_count" = "67" || { echo "::error::Expected exactly 67 Production migrations before applying the single pending migration, found $remote_count"; exit 1; }
+
+          pending_version=$(tail -n 1 /tmp/local-versions.txt)
+          test "$pending_version" = "20261128090000" || { echo "::error::Unexpected pending migration version $pending_version"; exit 1; }
+          head -n -1 /tmp/local-versions.txt > /tmp/local-prefix.txt
+          diff -u /tmp/local-prefix.txt /tmp/remote-versions.txt || {
+            echo "::error::Production is not an exact prefix of reviewed main. Refusing to apply."
+            exit 1
+          }
+
+          test -f supabase/migrations/20261128090000_correct_customer_delivery_order_cutoffs.sql
+
+          matching_slots=$(psql "$SUPABASE_DB_URL" -Atqc "
+            SELECT count(*) FROM public.delivery_slots
+            WHERE is_active AND (
+              (slot_code='morning_slot' AND start_time=TIME '08:00' AND end_time=TIME '11:00' AND cancellation_deadline_time=TIME '07:00')
+              OR
+              (slot_code='evening_slot' AND start_time=TIME '17:00' AND end_time=TIME '21:00' AND cancellation_deadline_time=TIME '16:00')
+            )")
+          test "$matching_slots" = "2" || { echo "::error::Production delivery windows differ from the reviewed migration preconditions"; exit 1; }
+
+          echo "Preflight passed: Production is exactly one reviewed migration behind main."
+
+      - name: Preview the single pending migration
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --dry-run
+
+      - name: Apply the single reviewed pending migration
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --yes
+
+      - name: Verify exact Production migration parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase migration list --db-url "$SUPABASE_DB_URL" | tee /tmp/supabase-migration-list.txt
+          psql "$SUPABASE_DB_URL" -Atqc "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" > /tmp/remote-after.txt
+          diff -u /tmp/local-versions.txt /tmp/remote-after.txt
+          applied_count=$(wc -l < /tmp/remote-after.txt | tr -d ' ')
+          test "$applied_count" = "68"
+          test "$(tail -n 1 /tmp/remote-after.txt)" = "20261128090000"
+          matching_cutoffs=$(psql "$SUPABASE_DB_URL" -Atqc "
+            SELECT count(*) FROM public.delivery_slots
+            WHERE is_active AND (
+              (slot_code='morning_slot' AND order_cutoff_time=TIME '07:00' AND cancellation_deadline_time=TIME '07:00')
+              OR
+              (slot_code='evening_slot' AND order_cutoff_time=TIME '16:00' AND cancellation_deadline_time=TIME '16:00')
+            )")
+          test "$matching_cutoffs" = "2" || { echo "::error::Production delivery order/cancellation cutoffs failed post-apply verification"; exit 1; }
+          echo "Production migration history and delivery cutoffs now match all 68 reviewed migrations."

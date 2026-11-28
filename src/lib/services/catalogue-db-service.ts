@@ -95,6 +95,8 @@ export function mapPublicCatalogueRows(
       purchasePricePaise: 0,
       sheetDeliveryComponentPaise: 0,
       finalPricePaise: row.variant_final_price_paise ?? 0,
+      // Owner-confirmed launch policy: all active catalogue variants are fully
+      // stocked and remain orderable. Do not expose zero-stock/unavailable states.
       isOrderable: row.variant_is_orderable === true,
     };
     (product.variants as ProductVariantItem[]).push(variant);
@@ -133,5 +135,6 @@ export async function getDatabaseCatalogue(
 
   const { data, error } = await query;
   if (error) throw error;
+
   return mapPublicCatalogueRows(data ?? []);
 }

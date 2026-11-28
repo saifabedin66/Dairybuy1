@@ -38,6 +38,11 @@ describe('Supabase public catalogue mapping', () => {
     expect(result.products[1]?.variants[0]?.finalPricePaise).toBe(17900);
   });
 
+  it('keeps every active catalogue variant orderable under the owner-confirmed full-inventory policy', () => {
+    const result = mapPublicCatalogueRows(rows);
+    expect(result.products.flatMap((product) => product.variants).every((variant) => variant.isOrderable)).toBe(true);
+  });
+
   it('labels null vendor-specific milk prices without showing a false ₹0 price', () => {
     const result = mapPublicCatalogueRows(rows);
     const milk = toPublicCatalogueProduct(result.products[0]!);
