@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
+import { CustomerActivityRealtimeStatus } from "./CustomerActivityRealtimeStatus";
 import { isAdminOrOwner } from "@/lib/services/auth-service";
 import {
   createSupabaseServerClient,
@@ -270,6 +271,7 @@ export default async function AdminCustomersPage({
         <section className="mt-7 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
           <div className="border-b border-[#E2E8F0] px-5 py-4">
             <h2 className="font-bold text-[#141923]">Recent customer activity</h2>
+            <CustomerActivityRealtimeStatus />
             <p className="mt-1 text-xs text-[#64748B]">Authentication events are recorded now. Product, cart and checkout events appear as those workflows are instrumented.</p>
           </div>
           {activities.length ? (
