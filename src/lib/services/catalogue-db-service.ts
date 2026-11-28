@@ -42,6 +42,7 @@ function required<T>(value: T | null, field: string): T {
 
 export function mapPublicCatalogueRows(
   rows: readonly PublicCatalogueRow[],
+  availableStockByVariant?: ReadonlyMap<string, number>,
 ): { categories: CategoryMeta[]; products: ProductItem[] } {
   const categoryMap = new Map<string, CategoryMeta>();
   const productMap = new Map<string, ProductItem>();
@@ -95,7 +96,14 @@ export function mapPublicCatalogueRows(
       purchasePricePaise: 0,
       sheetDeliveryComponentPaise: 0,
       finalPricePaise: row.variant_final_price_paise ?? 0,
-      isOrderable: row.variant_is_orderable === true,
+      // Centrally supplied milk is not constrained by the physical stock ledger.
+      // Grocery/dairy SKUs are orderable only when at least one active service area
+      // has free stock after reservations and safety stock.
+      isOrderable: row.variant_is_orderable === true && (
+        row.product_type !== 'grocery_dairy' ||
+        availableStockByVariant === undefined ||
+        (availableStockByVariant.get(row.variant_id ?? '') ?? 0) > 0
+      ),
     };
     (product.variants as ProductVariantItem[]).push(variant);
   }
@@ -133,5 +141,49 @@ export async function getDatabaseCatalogue(
 
   const { data, error } = await query;
   if (error) throw error;
-  return mapPublicCatalogueRows(data ?? []);
+
+  const rows = data ?? [];
+  const physicalVariantIds = [...new Set(rows
+    .filter((row) => row.product_type === 'grocery_dairy')
+    .map((row) => row.variant_id)
+    .filter((id): id is string => Boolean(id)))];
+
+  // If inventory cannot be verified, fail closed for physical grocery SKUs while
+  // keeping centrally supplied milk available. Production currently has one active
+  // service area; stock is aggregated across active areas until area-specific
+  // catalogue selection is introduced.
+  const availableStockByVariant = new Map<string, number>();
+  if (physicalVariantIds.length > 0) {
+    const { data: areas, error: areaError } = await supabase
+      .from('service_areas')
+      .select('id')
+      .eq('is_active', true);
+
+    if (areaError) {
+      console.error('[catalogue] Unable to verify active service areas; physical products will be unavailable.', areaError);
+    } else {
+      const areaIds = (areas ?? []).map((area) => area.id);
+      if (areaIds.length > 0) {
+        const { data: stockRows, error: stockError } = await supabase
+          .from('inventory')
+          .select('product_variant_id,available_stock,reserved_stock,safety_stock')
+          .in('product_variant_id', physicalVariantIds)
+          .in('service_area_id', areaIds);
+
+        if (stockError) {
+          console.error('[catalogue] Unable to verify physical inventory; physical products will be unavailable.', stockError);
+        } else {
+          for (const stock of stockRows ?? []) {
+            const freeStock = Math.max(0, stock.available_stock - stock.reserved_stock - stock.safety_stock);
+            availableStockByVariant.set(
+              stock.product_variant_id,
+              (availableStockByVariant.get(stock.product_variant_id) ?? 0) + freeStock,
+            );
+          }
+        }
+      }
+    }
+  }
+
+  return mapPublicCatalogueRows(rows, availableStockByVariant);
 }
