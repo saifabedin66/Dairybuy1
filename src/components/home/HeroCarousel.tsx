@@ -38,6 +38,18 @@ export function HeroCarousel() {
     return () => window.clearInterval(timer);
   }, [paused]);
 
+  // Warm the next hero asset before a customer taps the carousel. The slide
+  // text and controls can update immediately while the image is already cached.
+  useEffect(() => {
+    const nextScene = HERO_SCENES[(activeIndex + 1) % HERO_SCENES.length];
+    if (!nextScene) return;
+    const image = new window.Image();
+    image.decoding = "async";
+    image.src = window.matchMedia("(max-width: 767px)").matches
+      ? nextScene.mobileImage
+      : nextScene.desktopImage;
+  }, [activeIndex]);
+
   const changeSlide = (direction: -1 | 1) => setActiveIndex((current) => (current + direction + HERO_SCENES.length) % HERO_SCENES.length);
 
   return (
