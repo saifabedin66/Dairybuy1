@@ -76,7 +76,7 @@ jobs:
           local_count=$(wc -l < /tmp/local-versions.txt | tr -d ' ')
           remote_count=$(wc -l < /tmp/remote-before.txt | tr -d ' ')
           test "$local_count" = "68"
-          test "$remote_count" = "68" || { echo "::error::Unexpected production migration count: $remote_count (expected 67)"; exit 1; }
+          test "$remote_count" = "68" || { echo "::error::Unexpected production migration count: $remote_count (expected 68)"; exit 1; }
 
           pairs=(
             "20261125193852:20261125100000"
