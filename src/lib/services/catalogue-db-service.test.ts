@@ -38,19 +38,9 @@ describe('Supabase public catalogue mapping', () => {
     expect(result.products[1]?.variants[0]?.finalPricePaise).toBe(17900);
   });
 
-  it('marks physical products unavailable when no free stock is recorded', () => {
-    const result = mapPublicCatalogueRows(rows, new Map([['ghee-red-cow-200ml', 0]]));
-    expect(result.products[1]?.variants[0]?.isOrderable).toBe(false);
-  });
-
-  it('keeps physical products available only when free stock is positive', () => {
-    const result = mapPublicCatalogueRows(rows, new Map([['ghee-red-cow-200ml', 3]]));
-    expect(result.products[1]?.variants[0]?.isOrderable).toBe(true);
-  });
-
-  it('does not apply physical inventory gating to centrally supplied milk', () => {
-    const result = mapPublicCatalogueRows(rows, new Map());
-    expect(result.products[0]?.variants[0]?.isOrderable).toBe(true);
+  it('keeps every active catalogue variant orderable under the owner-confirmed full-inventory policy', () => {
+    const result = mapPublicCatalogueRows(rows);
+    expect(result.products.flatMap((product) => product.variants).every((variant) => variant.isOrderable)).toBe(true);
   });
 
   it('labels null vendor-specific milk prices without showing a false ₹0 price', () => {
