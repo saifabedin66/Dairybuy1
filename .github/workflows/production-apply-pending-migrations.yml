@@ -68,8 +68,8 @@ jobs:
           migration_table_exists=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT to_regclass('supabase_migrations.schema_migrations') IS NOT NULL")
           test "$migration_table_exists" = "t" || { echo "::error::Production migration ledger is missing"; exit 1; }
 
-          find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\\n' \
-            | sed 's/\\.sql$//' | cut -d_ -f1 | sort > /tmp/local-versions.txt
+          find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' \
+            | sed 's/\.sql$//' | cut -d_ -f1 | sort > /tmp/local-versions.txt
           psql "$SUPABASE_DB_URL" -Atqc "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" > /tmp/remote-versions.txt
 
           local_count=$(wc -l < /tmp/local-versions.txt | tr -d ' ')
