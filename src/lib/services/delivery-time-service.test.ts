@@ -13,11 +13,11 @@ describe("Dairybuy Asia/Kolkata delivery clock", () => {
   });
 
   it("uses Kolkata local time for the 07:00 morning cutoff", () => {
-    // 2026-11-12 18:29:59Z is 06:59:59 AM on Nov 13 in Kolkata.
+    // 2026-11-13 01:29:59Z is 06:59:59 AM on Nov 13 in Kolkata.
     expect(isDeliveryOrderAllowed(
       deliveryDate, "07:00:00", new Date("2026-11-13T01:29:59.000Z"),
     )).toBe(true);
-    // 2026-11-12 18:30:00Z is 07:00 AM on Nov 13 in Kolkata: cutoff has passed.
+    // 2026-11-13 01:30:00Z is 07:00 AM on Nov 13 in Kolkata: cutoff has passed.
     expect(isDeliveryOrderAllowed(
       deliveryDate, "07:00:00", new Date("2026-11-13T01:30:00.000Z"),
     )).toBe(false);
