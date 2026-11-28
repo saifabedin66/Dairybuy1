@@ -23,6 +23,8 @@ on:
       - ".github/workflows/production-health-verification.yml"
       - ".github/workflows/production-db-migrations.yml"
       - ".github/workflows/production-incremental-db-migrations.yml"
+      - ".github/workflows/reconcile-production-migration-history.yml"
+      - ".github/workflows/production-apply-pending-migrations.yml"
   push:
     branches: ["main", "feature/supabase-auth-flow"]
 
