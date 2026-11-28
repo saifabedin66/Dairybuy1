@@ -141,6 +141,7 @@ jobs:
           src/app/admin/inventory/page.tsx
           src/app/admin/page.tsx
           src/app/admin/customers/page.tsx
+          src/app/admin/customers/[id]/page.tsx
           src/app/admin/customers/CustomerActivityRealtimeStatus.tsx
           src/app/admin/inventory/actions.ts
           src/app/admin/inventory/InventoryOperations.tsx
