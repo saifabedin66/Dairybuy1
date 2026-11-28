@@ -230,7 +230,7 @@ export default async function AdminCustomersPage({
                     return (
                       <tr key={profile.id} className="align-top">
                         <td className="px-5 py-4">
-                          <Link href={`/admin/customers/${profile.id}`} className="font-semibold text-[#0284C7] underline decoration-[#BAE6FD] underline-offset-2 hover:text-[#0369A1]">{profile.full_name || "Name not provided"}</Link>
+                          <p className="font-semibold text-[#141923]">{profile.full_name || "Name not provided"}</p>
                           <p className="mt-1 break-all text-xs text-[#64748B]">{profile.email || "Email unavailable"}</p>
                         </td>
                         <td className="px-5 py-4 text-[#334155]">{profile.phone || "—"}</td>

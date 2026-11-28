@@ -94,4 +94,4 @@ jobs:
           grep -q "20261126134053" migration-list.txt
           applied_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations")
           test "$applied_count" = "67" || { echo "::error::Expected 67 applied migrations, found $applied_count"; exit 1; }
-          echo "Verified all 66 migrations are recorded in Production."
+          echo "Verified all 67 migrations are recorded in Production."
