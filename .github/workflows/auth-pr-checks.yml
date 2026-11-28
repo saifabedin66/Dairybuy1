@@ -238,7 +238,15 @@ jobs:
 
       - name: Stop disposable local Supabase stack
         if: always()
-        run: supabase stop --no-backup
+        timeout-minutes: 2
+        continue-on-error: true
+        shell: bash
+        run: |
+          timeout 90s supabase stop --no-backup || {
+            echo "::warning::Local Supabase cleanup exceeded 90 seconds; the hosted runner will be discarded."
+            docker ps -a --format 'table {{.Names}} {{.Status}}' || true
+            exit 0
+          }
 
   auth-e2e:
     if: github.actor != 'github-actions[bot]'
@@ -502,4 +510,12 @@ jobs:
 
       - name: Stop disposable local Supabase stack
         if: always()
-        run: supabase stop --no-backup
+        timeout-minutes: 2
+        continue-on-error: true
+        shell: bash
+        run: |
+          timeout 90s supabase stop --no-backup || {
+            echo "::warning::Local Supabase cleanup exceeded 90 seconds; the hosted runner will be discarded."
+            docker ps -a --format 'table {{.Names}} {{.Status}}' || true
+            exit 0
+          }
