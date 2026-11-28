@@ -35,7 +35,7 @@ jobs:
           test "$SUPABASE_PROJECT_REF" = "wjnzlacgihdihqnrbflx"
           test "$SUPABASE_POOLER_HOST" = "aws-1-ap-south-1.pooler.supabase.com"
           count=$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')
-          test "$count" = "67" || { echo "::error::Expected 67 migration files in reviewed main, found $count"; exit 1; }
+          test "$count" = "68" || { echo "::error::= "68" in reviewed main, found $count"; exit 1; }
 
       - name: Install PostgreSQL client
         run: |
