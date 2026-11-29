@@ -1,15 +1,17 @@
 BEGIN;
 
--- Match the existing customer delivery contract and regression suite:
--- Morning delivery (08:00–11:00): order cutoff 07:00; cancellation deadline 07:00.
--- Evening delivery (17:00–21:00): order cutoff 16:00; cancellation deadline 16:00.
+-- Keep order cutoffs separate from cancellation deadlines.
+-- Morning delivery (08:00–11:00): orders close at midnight at the start of
+-- the delivery day (the previous day ends immediately before this cutoff).
+-- Evening delivery (17:00–21:00): orders close at 15:00 on the delivery day.
+-- Cancellation remains independently available until 07:00 and 16:00.
 
 UPDATE public.delivery_slots
-SET order_cutoff_time = TIME '07:00'
+SET order_cutoff_time = TIME '00:00'
 WHERE slot_code = 'morning_slot';
 
 UPDATE public.delivery_slots
-SET order_cutoff_time = TIME '16:00'
+SET order_cutoff_time = TIME '15:00'
 WHERE slot_code = 'evening_slot';
 
 DO $validation$
@@ -22,17 +24,17 @@ BEGIN
         (slot_code = 'morning_slot'
           AND start_time = TIME '08:00'
           AND end_time = TIME '11:00'
-          AND order_cutoff_time = TIME '07:00'
+          AND order_cutoff_time = TIME '00:00'
           AND cancellation_deadline_time = TIME '07:00')
         OR
         (slot_code = 'evening_slot'
           AND start_time = TIME '17:00'
           AND end_time = TIME '21:00'
-          AND order_cutoff_time = TIME '16:00'
+          AND order_cutoff_time = TIME '15:00'
           AND cancellation_deadline_time = TIME '16:00')
       )
   ) <> 2 THEN
-    RAISE EXCEPTION 'Customer delivery windows, order cutoffs or cancellation deadlines do not match the approved policy';
+    RAISE EXCEPTION 'Delivery windows, order cutoffs or cancellation deadlines do not match the approved customer policy';
   END IF;
 END;
 $validation$;
