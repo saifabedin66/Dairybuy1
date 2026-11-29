@@ -10,6 +10,8 @@ import {
 
 export async function GET() {
   const headers = { "Cache-Control": "no-store" };
+  const cronSecretConfigured = Boolean(process.env["CRON_SECRET"]);
+  const scheduler = { cronSecretConfigured };
 
   if (!isServerSupabaseConfigured()) {
     return NextResponse.json(
@@ -21,6 +23,7 @@ export async function GET() {
           databaseIntegrationActive: false,
           checks: null,
         },
+        scheduler,
         timestamp: new Date().toISOString(),
       },
       { status: 503, headers },
@@ -30,11 +33,12 @@ export async function GET() {
   try {
     const supabase = await createSupabaseServerClient();
     const checks = await checkDatabaseIntegrations(supabase);
-    const healthy = areDatabaseIntegrationsHealthy(checks);
+    const databaseHealthy = areDatabaseIntegrationsHealthy(checks);
+    const ready = databaseHealthy && cronSecretConfigured;
 
     return NextResponse.json(
       {
-        status: healthy ? "healthy" : "degraded",
+        status: ready ? "healthy" : "degraded",
         phase: "Phase 3 — Database Integration",
         businessModel: "Centrally managed dairy delivery service",
         launchArea: "Topsia, Kolkata",
@@ -42,13 +46,14 @@ export async function GET() {
         currency: "INR (integer paise storage)",
         supabase: {
           credentialsConfigured: true,
-          databaseIntegrationActive: healthy,
+          databaseIntegrationActive: databaseHealthy,
           dataSource: "Supabase (RLS-protected publishable/anon access)",
           checks,
         },
+        scheduler,
         timestamp: new Date().toISOString(),
       },
-      { status: healthy ? 200 : 503, headers },
+      { status: ready ? 200 : 503, headers },
     );
   } catch (error) {
     console.error("[api/health] Database integration health check failed:", error);
@@ -61,6 +66,7 @@ export async function GET() {
           databaseIntegrationActive: false,
           checks: null,
         },
+        scheduler,
         timestamp: new Date().toISOString(),
       },
       { status: 503, headers },
