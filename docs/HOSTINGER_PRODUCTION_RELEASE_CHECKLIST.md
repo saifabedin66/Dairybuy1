@@ -69,8 +69,9 @@ Hostinger Node.js websites support scheduled Node.js cron jobs, and cron schedul
 6. Authorize Hostinger's GitHub integration for the private canonical repository.
 7. Deploy the exact reviewed main commit to a temporary Hostinger staging website/domain first; verify build, environment, Supabase integration, live catalogue/prices, auth, COD checkout, cancellations, Admin operations and subscription delivery scheduler.
 8. After staging passes, take/verify a backup and document rollback. Only then switch dairybuy.com to the new Hostinger deployment. Preserve the old website until post-switch smoke tests pass.
-9. Run Production health verification: homepage, /api/health, /api/catalogue, and /api/vendors/milk.
-10. Test customer signup/login, service-area validation, live milk pricing, cart price validation, COD checkout, order history and cancellation.
-11. Test admin login, customer directory/activity, inventory operations, one-time order fulfilment and subscription-delivery queue.
-12. Confirm the Hostinger cron job is saved and a controlled scheduler test returns HTTP 200. Do not trigger a manual generation unless the operator intentionally intends to generate the current Kolkata delivery date.
-13. Keep the public launch scope COD-only. Online payment collection/refunds are not launch-ready until a real payment gateway and verified webhook lifecycle are configured.
+9. After the canonical Hostinger website is connected and serving the reviewed main commit, set the GitHub repository variable HOSTINGER_CANONICAL_REPO_CONNECTED=true to enable automatic production health verification. Keep it unset/false before cutover so CI does not mistake the legacy Hostinger deployment for the canonical app.
+10. Run Production health verification: homepage, /api/health, /api/catalogue, /api/vendors/milk and /api/delivery-slots.
+11. Test customer signup/login, service-area validation, live milk pricing, cart price validation, COD checkout, order history and cancellation.
+12. Test admin login, customer directory/activity, inventory operations, one-time order fulfilment and subscription-delivery queue.
+13. Confirm the Hostinger cron job is saved and a controlled scheduler test returns HTTP 200. Do not trigger a manual generation unless the operator intentionally intends to generate the current Kolkata delivery date.
+14. Keep the public launch scope COD-only. Online payment collection/refunds are not launch-ready until a real payment gateway and verified webhook lifecycle are configured.
