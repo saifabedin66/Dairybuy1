@@ -219,3 +219,52 @@ The checkboxes above are the original acceptance checklist. The evidence below i
 6. Verify Dev prices, cart, checkout, COD, subscription quote and delivery scheduler after migration.
 7. Merge the source-import PR only after CI and review; the full app is still not the default `main` source.
 8. Production deployment/health check is a separate release step; no Production migration or deployment has been performed.
+
+
+## Superseding status reconciliation — 2026-11-29
+
+This section supersedes the older 2026-11-25 hosted-environment and release-status snapshot above. Earlier notes are retained as historical evidence, not as current live-state claims.
+
+### Source and branch status
+
+- Canonical repository is now aryankhanstudent19-a11y/Dairybuy1; current main is a complete application branch, not the earlier source-import-only state.
+- PRs #1–#23 are closed. 21 were merged; PR #3 (mobile CTA) and PR #5 (admin operations home) closed without merge. PR #5 was superseded by the identical admin operations home already present on main. Mobile touch target improvements and smoke coverage are present on current main through later merged changes.
+- Main includes the customer feedback corrections, admin customer directory/detail/activity, inventory operations, subscription vendor-change flow, migration audits, performance improvements, and customer delivery cutoff display.
+- The actual subscription banner binary still needs the logo/name retouch. Accessibility labels are not a substitute for editing the image asset.
+- Manual mobile review across every CTA, navigation path, authenticated cart and checkout on a physical device remains open. CI mobile smoke tests are not exhaustive manual device QA.
+
+### Current hosted data — read-only audit
+
+- Production and Development each report 67 migration records. Main has 68 migration files.
+- Production is an exact 67-version prefix of main and is missing only 20261128090000.
+- Development has a migration timestamp mismatch: it has 20261127145811_customer_activity_events where main/Production have 20261127165343_customer_activity_events. The two SQL migration files were compared and are byte-for-byte identical; Dev also lacks 20261128090000. The existing customer_activity_events table, indexes, RLS policies and realtime publication were confirmed present in both environments. Reconcile the Dev ledger deliberately; do not rerun the identical table-creation SQL.
+- Production currently has 14 current vendor-price rows matching the approved customer rates and zero additional delivery fee. Canteen catalogue variants are ₹29 and ₹50 and are orderable. The older 7/14 live-price discrepancy note above is no longer current.
+- Production has 12 active products, 22 orderable variants, 4 approved/order-enabled vendors, 42 vendor-price history rows and 22 inventory rows. All 22 inventory rows currently have available_stock=0. Do not invent physical quantities. Resolve whether Pro inventory is physically counted stock or a vendor-backed/unlimited-supply mode with proper reservation/fulfilment rules before changing availability.
+- Production delivery windows are 08:00–11:00 and 17:00–21:00. Cancellation deadlines are correctly 07:00 and 16:00. The currently applied order cutoffs are incorrectly 07:00 and 16:00; the approved order cutoffs are midnight at the start of the morning delivery day and 15:00 for evening.
+- The pending 20261128090000 migration was found to contain the wrong 07:00/16:00 order cutoffs. This branch corrects it to 00:00/15:00, updates the delivery-time, delivery-config, API and pgTAP regression tests, and clarifies the customer-facing morning label as “midnight before delivery day”. This correction must pass CI and be merged before any hosted application of that migration.
+- Production leaked-password protection is disabled. Enable it in Supabase Auth before public launch.
+- The Hostinger production Node.js environment did not contain CRON_SECRET, and its Hostinger cron-job list was empty. Subscription delivery scheduling is not production-configured.
+- Hostinger currently deploys the legacy saif2345955/DairyBuy repository at commit 5599ac2a9a6e1c2f4cb4a13b927d32583984f7a9. Its dependency scan reports next 16.4.3 and minimatch 10.2.6. The canonical repository lockfile resolves next 16.4.6 and minimatch 11.0.9; this newer source has not yet been deployed to Hostinger.
+- Hostinger's only connected GitHub installation is account saif2345955. The private canonical repository belongs to aryankhanstudent19-a11y and requires Hostinger GitHub authorization before deployment.
+- dairybuy.com is active in the same Hostinger account with SSL and CDN enabled. A registrar/domain transfer is unnecessary; use a temporary staging website first and preserve the existing website for rollback until the final cutover.
+
+### Performance evidence
+
+- The 100-concurrent-connection Autocannon workflow passed on 2026-11-28 (run 46144366546).
+- It exercised /, /products, /milk, /api/catalogue and /api/vendors/milk against a production build and isolated local Supabase.
+- The CI budget was p97.5 <= 2500 ms, at least 10 requests/second, and zero errors, timeouts or non-2xx responses. This is CI benchmark evidence, not a live Hostinger traffic benchmark.
+
+### Remaining release blockers
+
+1. Merge the corrected order-cutoff migration and regression coverage only after CI is green.
+2. Reconcile Dev's identical customer-activity migration timestamp using a guarded migration-history repair; then validate Dev's remaining pending cutoff migration.
+3. Apply the corrected cutoff migration to hosted Dev and verify 00:00/15:00 order cutoffs plus 07:00/16:00 cancellation deadlines.
+4. Obtain explicit approval before applying the corrected migration to Production.
+5. Enable Supabase leaked-password protection.
+6. Resolve Pro inventory supply semantics and record only verified physical stock or implement an approved vendor-backed supply model.
+7. Add CRON_SECRET in Hostinger without replacing masked existing variables; configure and verify the Hostinger UTC cron job.
+8. Authorize Hostinger's GitHub app for aryankhanstudent19-a11y/Dairybuy1.
+9. Finish the subscription banner binary edit and physical-device manual QA.
+10. Deploy the canonical main commit to a temporary Hostinger staging site, verify all launch journeys, then perform the dairybuy.com cutover with backup and rollback ready.
+
+No Production database migration, production data write, Hostinger DNS change, old-site deletion or canonical production deployment was performed in this audit.
