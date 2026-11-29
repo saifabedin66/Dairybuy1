@@ -24,7 +24,7 @@ const slots = [
     label: "Morning",
     startTime: "08:00:00",
     endTime: "11:00:00",
-    orderCutoffTime: "07:00:00",
+    orderCutoffTime: "00:00:00",
     cancellationDeadlineTime: "07:00:00",
   },
   {
@@ -33,7 +33,7 @@ const slots = [
     label: "Evening",
     startTime: "17:00:00",
     endTime: "21:00:00",
-    orderCutoffTime: "16:00:00",
+    orderCutoffTime: "15:00:00",
     cancellationDeadlineTime: "16:00:00",
   },
 ];
@@ -54,9 +54,9 @@ describe("GET /api/delivery-slots", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(payload.data.timezone).toBe("Asia/Kolkata");
     expect(payload.data.slots).toEqual(slots);
-    expect(payload.data.slots[0].orderCutoffTime).toBe("07:00:00");
+    expect(payload.data.slots[0].orderCutoffTime).toBe("00:00:00");
     expect(payload.data.slots[0].cancellationDeadlineTime).toBe("07:00:00");
-    expect(payload.data.slots[1].orderCutoffTime).toBe("16:00:00");
+    expect(payload.data.slots[1].orderCutoffTime).toBe("15:00:00");
     expect(payload.data.slots[1].cancellationDeadlineTime).toBe("16:00:00");
     expect(mocks.getDatabaseDeliverySlots).toHaveBeenCalledOnce();
   });
