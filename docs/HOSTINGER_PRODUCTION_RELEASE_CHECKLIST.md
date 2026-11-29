@@ -28,6 +28,8 @@ curl -fsS -H "Authorization: Bearer YOUR_CRON_SECRET" "https://dairybuy.com/api/
 
 The currently connected Production database has 67 migration records. The reviewed main branch has 68 SQL migration files; the only missing version is `20261128090000` (customer delivery order cutoffs). Use the dedicated protected workflow `.github/workflows/production-apply-pending-migrations.yml` only after its CI is green and the workflow preflight confirms Production is exactly the reviewed 67-migration prefix. The workflow applies only the single pending migration and verifies exact 68-version parity.
 
+The pending migration must set morning order_cutoff_time to 00:00 and evening order_cutoff_time to 15:00 while preserving cancellation deadlines at 07:00 and 16:00. PR #25 corrects the previous SQL that incorrectly reused cancellation deadlines as order cutoffs. Do not run the protected workflow until that correction is merged and its regression tests pass.
+
 Never use the first-install migration workflow against the existing non-empty Production database. It is intentionally guarded to refuse a non-empty target.
 
 ## Launch data gates
