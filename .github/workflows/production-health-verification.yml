@@ -71,6 +71,36 @@ jobs:
           ' /tmp/dairybuy-health.json >/dev/null
           echo "Production application, Supabase and subscription scheduler configuration checks passed."
 
+      - name: Verify approved delivery windows and order cutoffs
+        env:
+          BASE_URL: ${{ steps.target.outputs.base_url }}
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --silent --retry 8 --retry-all-errors --retry-delay 15 --retry-max-time 180 --max-time 30 \
+            --output /tmp/dairybuy-delivery-slots.json \
+            --write-out "Delivery slots HTTP status: %{http_code}\\n" \
+            "${BASE_URL}/api/delivery-slots"
+          jq -e '
+            .success == true and
+            .data.timezone == "Asia/Kolkata" and
+            (.data.slots | length) == 2 and
+            any(.data.slots[];
+              .slotCode == "morning_slot" and
+              .startTime == "08:00:00" and
+              .endTime == "11:00:00" and
+              .orderCutoffTime == "00:00:00" and
+              .cancellationDeadlineTime == "07:00:00"
+            ) and
+            any(.data.slots[];
+              .slotCode == "evening_slot" and
+              .startTime == "17:00:00" and
+              .endTime == "21:00:00" and
+              .orderCutoffTime == "15:00:00" and
+              .cancellationDeadlineTime == "16:00:00"
+            )
+          ' /tmp/dairybuy-delivery-slots.json >/dev/null
+          echo "Production delivery windows and customer cutoffs match the approved policy."
+
       - name: Verify live catalogue and milk vendor pricing
         env:
           BASE_URL: ${{ steps.target.outputs.base_url }}
