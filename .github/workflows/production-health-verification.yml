@@ -53,7 +53,7 @@ jobs:
             --write-out "Homepage HTTP status: %{http_code}\n" \
             "${BASE_URL}/"
 
-      - name: Verify production application and Supabase integration
+      - name: Verify production application, Supabase and scheduler configuration
         env:
           BASE_URL: ${{ steps.target.outputs.base_url }}
         run: |
@@ -66,9 +66,10 @@ jobs:
           jq -e '
             .status == "healthy" and
             .supabase.credentialsConfigured == true and
-            .supabase.databaseIntegrationActive == true
+            .supabase.databaseIntegrationActive == true and
+            .scheduler.cronSecretConfigured == true
           ' /tmp/dairybuy-health.json >/dev/null
-          echo "Production application and Supabase health checks passed."
+          echo "Production application, Supabase and subscription scheduler configuration checks passed."
 
       - name: Verify live catalogue and milk vendor pricing
         env:
