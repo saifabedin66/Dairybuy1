@@ -129,7 +129,9 @@ export function DeliveryInfo({
                 {formatTime(slot.startTime)}–{formatTime(slot.endTime)}
               </span>
               <span className="block text-[11px] font-medium opacity-80">
-                Order by {formatTime(slot.orderCutoffTime)} · Cancel by {formatTime(slot.cancellationDeadlineTime)} IST
+                Order by {slot.orderCutoffTime === "00:00:00"
+                  ? "midnight before delivery day"
+                  : formatTime(slot.orderCutoffTime)} · Cancel by {formatTime(slot.cancellationDeadlineTime)} IST
               </span>
             </li>
           ))}
