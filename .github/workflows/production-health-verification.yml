@@ -114,7 +114,12 @@ jobs:
           jq -e '
             .success == true and
             (.data.totalCount // 0) > 0 and
-            (.data.products | length) > 0
+            (.data.products | length) > 0 and
+            any(.data.products[];
+              .id == "milk-canteen" and
+              any(.variants[]; .id == "milk-canteen-500ml" and .finalPricePaise == 2900 and .isOrderable == true) and
+              any(.variants[]; .id == "milk-canteen-1l" and .finalPricePaise == 5000 and .isOrderable == true)
+            )
           ' /tmp/dairybuy-catalogue.json >/dev/null
 
           curl --fail --show-error --silent --retry 8 --retry-all-errors --retry-delay 15 --retry-max-time 180 --max-time 30 \
@@ -122,16 +127,33 @@ jobs:
             --write-out "Milk vendor pricing HTTP status: %{http_code}\n" \
             "${BASE_URL}/api/vendors/milk"
           jq -e '
+            def option_matches($vendor; $type; $half; $one):
+              any(.data.vendors[];
+                .name == $vendor and .orderingEnabled == true and
+                any(.verifiedOptions[];
+                  .type == $type and
+                  .price500mlInr == $half and .pricePerLitreInr == $one and
+                  .delivery500mlPaise == 0 and .delivery1lPaise == 0
+                )
+              );
             .success == true and
-            (.data.count // 0) > 0 and
+            (.data.count // 0) == 3 and
             (.data.vendors | length) == .data.count and
             all(.data.vendors[];
               .orderingEnabled == true and
-              (.verifiedOptions | length) > 0 and
+              (.verifiedOptions | length) == 2 and
               all(.verifiedOptions[];
                 (.price500mlInr // 0) > 0 and
-                (.pricePerLitreInr // 0) > 0
+                (.pricePerLitreInr // 0) > 0 and
+                .delivery500mlPaise == 0 and
+                .delivery1lPaise == 0
               )
-            )
+            ) and
+            option_matches("Healthy Haryana Milk Centre"; "cow"; 41; 78) and
+            option_matches("Healthy Haryana Milk Centre"; "buffalo"; 41; 78) and
+            option_matches("VIP Pure Milk"; "cow"; 48; 92) and
+            option_matches("VIP Pure Milk"; "buffalo"; 48; 92) and
+            option_matches("Ghosh Dairy"; "cow"; 53; 100) and
+            option_matches("Ghosh Dairy"; "buffalo"; 58; 113)
           ' /tmp/dairybuy-milk-vendors.json >/dev/null
-          echo "Production catalogue and live vendor milk prices are present and orderable."
+          echo "Production catalogue, exact approved customer prices, free delivery and orderability are verified."
