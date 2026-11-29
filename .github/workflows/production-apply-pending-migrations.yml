@@ -85,7 +85,12 @@ jobs:
             exit 1
           }
 
-          test -f supabase/migrations/20261128090000_correct_customer_delivery_order_cutoffs.sql
+          migration_file="supabase/migrations/20261128090000_correct_customer_delivery_order_cutoffs.sql"
+          test -f "$migration_file"
+          grep -Fq "SET order_cutoff_time = TIME '00:00'" "$migration_file"
+          grep -Fq "SET order_cutoff_time = TIME '15:00'" "$migration_file"
+          grep -Fq "cancellation_deadline_time = TIME '07:00'" "$migration_file"
+          grep -Fq "cancellation_deadline_time = TIME '16:00'" "$migration_file"
 
           matching_slots=$(psql "$SUPABASE_DB_URL" -Atqc "
             SELECT count(*) FROM public.delivery_slots
@@ -117,9 +122,9 @@ jobs:
           matching_cutoffs=$(psql "$SUPABASE_DB_URL" -Atqc "
             SELECT count(*) FROM public.delivery_slots
             WHERE is_active AND (
-              (slot_code='morning_slot' AND order_cutoff_time=TIME '07:00' AND cancellation_deadline_time=TIME '07:00')
+              (slot_code='morning_slot' AND order_cutoff_time=TIME '00:00' AND cancellation_deadline_time=TIME '07:00')
               OR
-              (slot_code='evening_slot' AND order_cutoff_time=TIME '16:00' AND cancellation_deadline_time=TIME '16:00')
+              (slot_code='evening_slot' AND order_cutoff_time=TIME '15:00' AND cancellation_deadline_time=TIME '16:00')
             )")
           test "$matching_cutoffs" = "2" || { echo "::error::Production delivery order/cancellation cutoffs failed post-apply verification"; exit 1; }
           echo "Production migration history and delivery cutoffs now match all 68 reviewed migrations."
