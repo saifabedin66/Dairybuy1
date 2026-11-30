@@ -31,7 +31,7 @@ const DISCOVERY_CATEGORIES: readonly DiscoveryCategory[] = [
     id: "cow-milk",
     name: "Cow Milk",
     image: "/images/Cow_milk.webp",
-    href: "/#milk-configurator",
+    href: "/milk",
     surface: "bg-[#F0F9FF]",
     check: (_ids, categories) => categories.has("milk"),
   },
@@ -255,7 +255,7 @@ export default async function Home() {
 
           <FeaturedCatalogue
             initialProducts={products}
-            milkHref="/#milk-configurator"
+            milkHref="/milk"
           />
         </Container>
       </section>
