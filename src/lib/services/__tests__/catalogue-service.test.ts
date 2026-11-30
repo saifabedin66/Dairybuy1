@@ -139,7 +139,7 @@ describe('Catalogue Service - 16 Non-Milk Variants & Confirmed Pricing', () => {
     const gheeProducts = getProductsByCategory('ghee');
     expect(gheeProducts).toHaveLength(2);
 
-    const sweets = getProductsByCategory('sweets');
+    const sweets = getProductsByCategory('firni');
     expect(sweets).toHaveLength(1);
 
     const all = getProductsByCategory('all');
