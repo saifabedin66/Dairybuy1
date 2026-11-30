@@ -44,13 +44,19 @@ export function FirstOrderOfferBanner() {
           </div>
           <div className="relative min-h-56 overflow-hidden p-4 sm:min-h-72 sm:p-6">
             <div className="absolute inset-4 rounded-[2rem] bg-white/65" />
-            <Image
-              src="/images/banners/Free-250ml.webp"
-              alt="Fresh milk for the complimentary 250 ml first-order offer"
-              fill
-              sizes="(min-width: 768px) 45vw, 100vw"
-              className="relative z-10 h-full w-full object-contain p-5 sm:p-8"
-            />
+            <Link
+              href="/#milk-configurator"
+              aria-label="Choose your complimentary 250 ml first-order milk offer"
+              className="relative z-10 block h-full min-h-48 w-full cursor-pointer sm:min-h-60"
+            >
+              <Image
+                src="/images/banners/Free-250ml.webp"
+                alt="Choose your complimentary 250 ml first-order milk offer"
+                fill
+                sizes="(min-width: 768px) 45vw, 100vw"
+                className="object-contain p-5 sm:p-8"
+              />
+            </Link>
             <span className="absolute bottom-5 right-5 z-20 rounded-full bg-white px-4 py-2 text-sm font-extrabold text-[#9D174D] shadow-sm">
               250 ml FREE
             </span>
