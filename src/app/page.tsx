@@ -299,7 +299,7 @@ export default async function Home() {
             <div className="mt-6 flex snap-x snap-mandatory scroll-smooth gap-3.5 overflow-x-auto overscroll-x-contain pb-3 sm:gap-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="region" tabIndex={0} aria-label="Fresh milk products">
               {freshMilkProducts.map((product) => (
                 <div key={product.id} className="w-[58%] shrink-0 snap-start sm:w-[32%] lg:w-[24%]">
-                  <ProductCard product={product} milkHref="/#milk-configurator" />
+                  <ProductCard product={product} milkHref="/milk" />
                 </div>
               ))}
             </div>
