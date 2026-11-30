@@ -13,7 +13,7 @@ export type ProductCategory =
   | 'butter'
   | 'cheese'
   | 'doi'
-  | 'sweets';
+  | 'firni';
 
 export type ProductVariantItem = {
   id: string;
@@ -59,7 +59,7 @@ export const CATALOGUE_CATEGORIES: readonly CategoryMeta[] = [
   { id: 'butter', label: 'Butter', description: 'Fresh table butter in 100g, 200g, and 500g packs' },
   { id: 'cheese', label: 'Cheese', description: 'Processed cheese slices and cooking cheese blocks' },
   { id: 'doi', label: 'Doi', description: 'Authentic Bengali Misti Doi and thick Tok Doi' },
-  { id: 'sweets', label: 'Dairy Products', description: 'Traditional Kolkata dairy products including Firni' },
+  { id: 'firni', label: 'Firni', description: 'Traditional creamy Kolkata Firni' },
 ] as const;
 
 /**
@@ -533,7 +533,7 @@ export const CATALOGUE_PRODUCTS: readonly ProductItem[] = [
   },
   {
     id: 'sweet-firni',
-    categoryId: 'sweets',
+    categoryId: 'firni',
     name: 'Firni',
     slug: 'firni',
     subtitle: 'Slow-cooked creamy rice dessert (1 piece ₹44)',
