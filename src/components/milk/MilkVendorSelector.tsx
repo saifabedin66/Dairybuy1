@@ -259,7 +259,7 @@ export function MilkVendorSelector() {
   const [filter, setFilter] = useState<MilkTypeFilter>(() => {
     if (typeof window === "undefined") return "all";
     const requestedType = new URLSearchParams(window.location.search).get("type");
-    return requestedType === "cow" || requestedType === "buffalo" ? requestedType : "all";
+    return requestedType === "cow" || requestedType === "buffalo" || requestedType === "canteen" ? requestedType : "all";
   });
   const [milkVendors, setMilkVendors] = useState<readonly MilkVendor[]>([]);
   const [canteenVendor, setCanteenVendor] = useState<CanteenMilkData | null>(
@@ -349,7 +349,7 @@ export function MilkVendorSelector() {
             aria-label="Filter milk vendors by milk type"
             className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white p-1.5"
           >
-            {(["all", "cow", "buffalo"] as const).map((type) => {
+            {(["all", "cow", "buffalo", "canteen"] as const).map((type) => {
               const active = filter === type;
               return (
                 <button
@@ -402,7 +402,7 @@ export function MilkVendorSelector() {
 
         {catalogueStatus === "ready" ? (
           <>
-            <div className="mt-6 grid gap-6 md:grid-cols-2">
+            {filter !== "canteen" ? <div className="mt-6 grid gap-6 md:grid-cols-2">
               {milkVendors.map((vendor) => {
                 const visibleOptions = getVisibleOptions(vendor, filter);
                 const pending = vendor.mappingStatus === "pending-verification";
@@ -473,8 +473,8 @@ export function MilkVendorSelector() {
                   </section>
                 );
               })}
-            </div>
-            {canteenVendor?.orderable ? (
+            </div> : null}
+            {(filter === "all" || filter === "canteen") && canteenVendor?.orderable ? (
               <CanteenMilkCard canteenMilkVendor={canteenVendor} />
             ) : null}
           </>
