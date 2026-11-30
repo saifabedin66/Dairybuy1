@@ -248,13 +248,8 @@ test.describe("mobile navigation and shopping interactions", () => {
     await catalogueLink.tap();
     await expect(page).toHaveURL(/\/products$/);
 
-    await page.goto("/");
-    const milkLink = page.getByRole("link", { name: "Compare milk options" });
-    const milkBox = await milkLink.boundingBox();
-    expect(milkBox).not.toBeNull();
-    expect(milkBox!.height).toBeGreaterThanOrEqual(44);
-    await milkLink.tap();
-    await expect(page).toHaveURL(/\/milk$/);
+    // The separate Fresh Milk carousel and its "Compare milk options" CTA
+    // were intentionally removed; the milk configurator is the single milk-ordering entry point.
 
     await page.goto("/");
     const vendorLink = page.getByRole("link", { name: "Compare all vendors & rate chart" });
