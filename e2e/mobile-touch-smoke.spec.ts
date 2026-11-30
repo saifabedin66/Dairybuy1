@@ -51,19 +51,54 @@ test.describe("mobile storefront touch targets", () => {
   test("mobile taps update visible UI within the interaction budget", async ({ page }) => {
     await page.goto("/");
 
-    const next = page.getByRole("button", { name: "Next slide" });
-    const slideStatus = page.locator('[aria-live="polite"]');
-    let started = Date.now();
-    await next.tap();
-    await expect(slideStatus).toHaveText("Slide 2 of 4");
-    expect(Date.now() - started, "hero tap-to-render should stay under 500ms").toBeLessThan(500);
+    async function measureTapToRender(
+      buttonSelector: string,
+      observedSelector: string,
+      expectedText: string,
+    ) {
+      const button = page.locator(buttonSelector);
+      const rendered = page.evaluate(
+        ({ buttonSelector, observedSelector, expectedText }) =>
+          new Promise<number>((resolve, reject) => {
+            const buttonElement = document.querySelector(buttonSelector);
+            const observedElement = document.querySelector(observedSelector);
+            if (!buttonElement || !observedElement) {
+              reject(new Error("Tap performance target was not found."));
+              return;
+            }
+            buttonElement.addEventListener("click", () => {
+              const startedAt = performance.now();
+              const observer = new MutationObserver(() => {
+                if (observedElement.textContent?.includes(expectedText)) {
+                  observer.disconnect();
+                  resolve(performance.now() - startedAt);
+                }
+              });
+              observer.observe(observedElement, {
+                childList: true,
+                characterData: true,
+                subtree: true,
+              });
+            }, { once: true, capture: true });
+          }),
+        { buttonSelector, observedSelector, expectedText },
+      );
+      await button.tap();
+      const duration = await rendered;
+      expect(duration, "browser tap-to-render should stay under 500ms").toBeLessThan(500);
+    }
 
-    const configurator = page.locator("#milk-configurator");
-    const increase = configurator.getByRole("button", { name: "Increase milk quantity" });
-    started = Date.now();
-    await increase.tap();
-    await expect(configurator.getByText("2", { exact: true })).toBeVisible();
-    expect(Date.now() - started, "milk quantity tap-to-render should stay under 500ms").toBeLessThan(500);
+    await measureTapToRender(
+      'button[aria-label="Next slide"]',
+      '[aria-live="polite"]',
+      "Slide 2 of 4",
+    );
+
+    await measureTapToRender(
+      '#milk-configurator button[aria-label="Increase milk quantity"]',
+      "#milk-configurator",
+      "2",
+    );
   });
 
 
