@@ -256,7 +256,11 @@ function CanteenMilkCard({
 }
 
 export function MilkVendorSelector() {
-  const [filter, setFilter] = useState<MilkTypeFilter>("all");
+  const [filter, setFilter] = useState<MilkTypeFilter>(() => {
+    if (typeof window === "undefined") return "all";
+    const requestedType = new URLSearchParams(window.location.search).get("type");
+    return requestedType === "cow" || requestedType === "buffalo" ? requestedType : "all";
+  });
   const [milkVendors, setMilkVendors] = useState<readonly MilkVendor[]>([]);
   const [canteenVendor, setCanteenVendor] = useState<CanteenMilkData | null>(
     null,
