@@ -49,7 +49,7 @@ function storefrontCategory(categoryId: ProductCategory): ProductCategory {
 }
 
 function categoryGroup(categoryId: ProductCategory): ProductCategory {
-  if (categoryId === "doi" || categoryId === "sweets") return "doi";
+  // Keep Firni as its own storefront category instead of merging it into Doi.
   return categoryId;
 }
 

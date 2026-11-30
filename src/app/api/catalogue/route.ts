@@ -3,7 +3,7 @@ import { type ProductCategory } from "@/lib/services/catalogue-service";
 import { loadPublicCatalogueByCategory } from "@/lib/services/storefront-server";
 
 const VALID_CATEGORIES = new Set<ProductCategory>([
-  "all", "milk", "canteen-milk", "ghee", "butter", "cheese", "doi", "sweets",
+  "all", "milk", "canteen-milk", "ghee", "butter", "cheese", "doi", "firni",
 ]);
 
 const PUBLIC_CACHE_CONTROL = "public, s-maxage=15, stale-while-revalidate=60";

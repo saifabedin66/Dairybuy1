@@ -13,7 +13,7 @@ export type ProductCategory =
   | 'butter'
   | 'cheese'
   | 'doi'
-  | 'sweets';
+  | 'firni';
 
 export type ProductVariantItem = {
   id: string;
@@ -53,13 +53,13 @@ export type CategoryMeta = {
 
 export const CATALOGUE_CATEGORIES: readonly CategoryMeta[] = [
   { id: 'all', label: 'All Essentials', description: 'Everything for your daily kitchen' },
-  { id: 'milk', label: 'Fresh Milk', description: 'Cow & buffalo milk from local vendors' },
+  { id: 'milk', label: 'Milk', description: 'Cow and buffalo milk from local vendors' },
   { id: 'canteen-milk', label: 'Canteen Milk', description: 'Budget canteen milk arrangement' },
   { id: 'ghee', label: 'Ghee', description: 'Pure aromatic clarified dairy ghee' },
   { id: 'butter', label: 'Butter', description: 'Fresh table butter in 100g, 200g, and 500g packs' },
   { id: 'cheese', label: 'Cheese', description: 'Processed cheese slices and cooking cheese blocks' },
   { id: 'doi', label: 'Doi', description: 'Authentic Bengali Misti Doi and thick Tok Doi' },
-  { id: 'sweets', label: 'Sweets', description: 'Traditional creamy Kolkata Firni' },
+  { id: 'firni', label: 'Firni', description: 'Traditional creamy Kolkata Firni' },
 ] as const;
 
 /**
@@ -297,7 +297,7 @@ export const CATALOGUE_PRODUCTS: readonly ProductItem[] = [
   {
     id: 'milk-cow',
     categoryId: 'milk',
-    name: 'Fresh Cow Milk',
+    name: 'Cow Milk',
     slug: 'cow-milk',
     subtitle: '500 ml & 1 L from local Kolkata milk vendors',
     description: 'Pure, wholesome cow milk collected daily from local milk vendors.',
@@ -339,7 +339,7 @@ export const CATALOGUE_PRODUCTS: readonly ProductItem[] = [
   {
     id: 'milk-buffalo',
     categoryId: 'milk',
-    name: 'Fresh Buffalo Milk',
+    name: 'Buffalo Milk',
     slug: 'buffalo-milk',
     subtitle: 'Rich, full-cream buffalo milk from local vendors',
     description: 'High-fat buffalo milk suitable for rich cooking, chai, and traditional homemade sweets.',
@@ -533,7 +533,7 @@ export const CATALOGUE_PRODUCTS: readonly ProductItem[] = [
   },
   {
     id: 'sweet-firni',
-    categoryId: 'sweets',
+    categoryId: 'firni',
     name: 'Firni',
     slug: 'firni',
     subtitle: 'Slow-cooked creamy rice dessert (1 piece ₹44)',

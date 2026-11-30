@@ -29,7 +29,7 @@ const VALID_CATEGORIES = new Set<ProductCategory>([
   "butter",
   "cheese",
   "doi",
-  "sweets",
+  "firni",
 ]);
 
 function normalizeCategory(raw: string | string[] | undefined): ProductCategory {

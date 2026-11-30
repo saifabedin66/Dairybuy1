@@ -11,7 +11,7 @@ type PublicCatalogueRow = Database['public']['Views']['public_catalogue']['Row']
 export type CatalogueQueryClient = SupabaseClient<Database>;
 
 const CATEGORY_IDS = new Set<ProductCategory>([
-  'milk', 'canteen-milk', 'ghee', 'butter', 'cheese', 'doi', 'sweets',
+  'milk', 'canteen-milk', 'ghee', 'butter', 'cheese', 'doi', 'firni',
 ]);
 
 /** Images and merchandising flags are presentation metadata, not price/catalogue facts. */

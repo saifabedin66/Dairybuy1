@@ -44,14 +44,6 @@ const DISCOVERY_CATEGORIES: readonly DiscoveryCategory[] = [
     check: (_ids, categories) => categories.has("milk"),
   },
   {
-    id: "fresh-milk",
-    name: "Fresh Milk",
-    image: "/images/Fresh_milk.webp",
-    href: "/milk",
-    surface: "bg-[#F0F9FF]",
-    check: (_ids, categories) => categories.has("milk"),
-  },
-  {
     id: "canteen-milk",
     name: "Canteen Milk",
     image: "/images/Canteen_milk.webp",
@@ -156,9 +148,6 @@ export default async function Home() {
     item.check(activeProductIds, activeCategories),
   );
 
-  const freshMilkProducts = products.filter((product) =>
-    product.category === "milk" || product.category === "canteen-milk",
-  );
   return (
     <main className="db-page">
       {/* 1. Compact delivery announcement strip */}
@@ -286,26 +275,6 @@ export default async function Home() {
         </Container>
       </section>
 
-      {freshMilkProducts.length > 0 ? (
-        <section aria-labelledby="fresh-milk-products-heading" className="border-t border-[#E2E8F0] bg-white py-10 sm:py-14">
-          <Container>
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold tracking-wider text-[#0284C7] uppercase">Fresh Milk</p>
-                <h2 id="fresh-milk-products-heading" className="mt-1.5 text-[#141923]">Choose your everyday milk</h2>
-              </div>
-              <Link href="/milk" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#0284C7] no-underline hover:underline">Compare milk options <ArrowRight className="inline h-4 w-4" aria-hidden="true" /></Link>
-            </div>
-            <div className="mt-6 flex snap-x snap-mandatory scroll-smooth gap-3.5 overflow-x-auto overscroll-x-contain pb-3 sm:gap-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="region" tabIndex={0} aria-label="Fresh milk products">
-              {freshMilkProducts.map((product) => (
-                <div key={product.id} className="w-[58%] shrink-0 snap-start sm:w-[32%] lg:w-[24%]">
-                  <ProductCard product={product} milkHref="/milk" />
-                </div>
-              ))}
-            </div>
-          </Container>
-        </section>
-      ) : null}
       {/* 10. Subscription discovery: plans are informational until customer subscription APIs are implemented. */}
       <section
         aria-labelledby="subscription-discovery-heading"
