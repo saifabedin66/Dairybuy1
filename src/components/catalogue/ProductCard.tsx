@@ -22,7 +22,12 @@ export function ProductCard({
 }: ProductCardProps) {
   const { addItem, openBag } = useBag();
   const isMilk = product.category === "milk" || product.category === "canteen-milk";
-  const href = isMilk ? milkHref : `/products/${product.slug}`;
+  const milkTypeQuery = product.name.toLowerCase().includes("buffalo")
+    ? "buffalo"
+    : product.name.toLowerCase().includes("cow")
+      ? "cow"
+      : "all";
+  const href = isMilk ? `${milkHref}?type=${milkTypeQuery}` : `/products/${product.slug}`;
 
   const orderableVariants = useMemo(
     () =>
@@ -181,7 +186,7 @@ export function ProductCard({
             href={href}
             className="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-3 py-2 text-xs font-semibold text-[#0284C7] whitespace-nowrap no-underline transition-colors hover:bg-[#0284C7] hover:text-white sm:text-sm"
           >
-            <span>{isMilk ? "Configure Milk" : "View Options"}</span>
+            <span>{isMilk ? "Select Quantity" : "View Options"}</span>
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </Link>
         )}
