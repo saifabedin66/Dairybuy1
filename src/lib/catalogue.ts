@@ -6,7 +6,7 @@ export type ProductCategory =
   | "butter"
   | "cheese"
   | "doi"
-  | "sweets";
+  | "firni";
 
 export type CatalogueCategoryMeta = {
   id: ProductCategory;
