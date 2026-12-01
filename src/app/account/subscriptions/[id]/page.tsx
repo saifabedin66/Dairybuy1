@@ -43,7 +43,7 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
       .order("delivery_date", { ascending: false })
       .limit(30),
     supabase.from("delivery_slots")
-      .select("label,start_time,end_time")
+      .select("label,start_time,end_time,cancellation_deadline_time")
       .eq("id", subscription.delivery_slot_id)
       .maybeSingle(),
     supabase.from("customer_addresses")
@@ -219,6 +219,11 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
         </section>
         <section className="mt-5 rounded-2xl border border-[#E2E8F0] bg-white p-5">
           <h2 className="font-bold text-[#141923]">Manage subscription</h2>
+          {slotResult.data?.cancellation_deadline_time ? (
+            <p className="mt-3 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-3 py-2 text-sm text-[#0369A1]">
+              For a delivery scheduled today, cancel before {slotResult.data.cancellation_deadline_time.slice(0, 5) === "07:00" ? "7 AM" : slotResult.data.cancellation_deadline_time.slice(0, 5) === "16:00" ? "4 PM" : slotResult.data.cancellation_deadline_time.slice(0, 5)} IST. After the deadline, today&apos;s delivery cannot be cancelled.
+            </p>
+          ) : null}
           {query["action"] === "success" ? (
             <p role="status" className="mt-3 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] px-3 py-2 text-sm font-medium text-[#0369A1]">Your subscription has been updated.</p>
           ) : query["action"] === "failed" ? (

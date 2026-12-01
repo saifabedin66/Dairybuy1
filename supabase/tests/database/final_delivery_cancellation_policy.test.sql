@@ -1,5 +1,5 @@
 BEGIN;
-SELECT plan(4);
+SELECT plan(5);
 
 SELECT is(
   (SELECT count(*)::integer FROM public.delivery_slots
@@ -29,6 +29,14 @@ SELECT ok(
   (SELECT order_cutoff_time IS NOT NULL
    FROM public.delivery_slots WHERE slot_code='evening_slot' AND is_active),
   'evening order cutoff remains a separately configured field'
+);
+
+SELECT ok(
+  position(
+    'v_local_time>v_slot.cancellation_deadline_time'
+    IN replace(pg_get_functiondef('private.cancel_subscription(uuid,text)'::regprocedure), ' ', '')
+  ) > 0,
+  'subscription cancellation remains allowed at the exact cutoff and is blocked only after it'
 );
 
 SELECT * FROM finish();

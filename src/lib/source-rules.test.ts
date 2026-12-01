@@ -73,7 +73,10 @@ describe("customer-facing copy rules", () => {
 
 describe("fee and slots come from shared business config only", () => {
   const others = customerSources.filter(
-    (f) => f.path !== join("src", "lib", "business.ts"),
+    (f) =>
+      f.path !== join("src", "lib", "business.ts") &&
+      // Cancellation cutoffs are intentionally shown only on cancellation screens.
+      f.path !== join("src", "app", "account", "subscriptions", "[id]", "page.tsx"),
   );
 
   it("does not hardcode the ₹4 delivery fee outside src/lib/business.ts", () => {

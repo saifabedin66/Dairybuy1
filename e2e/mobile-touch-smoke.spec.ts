@@ -8,44 +8,17 @@ test.describe("mobile storefront touch targets", () => {
     hasTouch: true,
   });
 
-  test("hero carousel controls are touch-sized and respond to taps", async ({ page }) => {
+  test("hero shows images only and crossfades automatically every five seconds", async ({ page }) => {
     await page.goto("/");
-
-    const next = page.getByRole("button", { name: "Next slide" });
-    const previous = page.getByRole("button", { name: "Previous slide" });
-    const slideStatus = page.locator('[aria-live="polite"]').filter({ hasText: /Slide \d of 4/ });
-
-    await expect(next).toBeVisible();
-    await expect(previous).toBeVisible();
-
-    for (const control of [next, previous]) {
-      const box = await control.boundingBox();
-      expect(box, "carousel control must have a measurable hit area").not.toBeNull();
-      expect(box!.width).toBeGreaterThanOrEqual(44);
-      expect(box!.height).toBeGreaterThanOrEqual(44);
-    }
-
-    await next.tap();
-    await expect(slideStatus).toHaveText("Slide 2 of 4");
-
-    await previous.tap();
-    await expect(slideStatus).toHaveText("Slide 1 of 4");
-  });
-
-  test("hero slide selectors expose a minimum 44px touch area", async ({ page }) => {
-    await page.goto("/");
-    const selectors = page.getByRole("tab", { name: /Show slide/ });
-    await expect(selectors).toHaveCount(4);
-
-    for (let index = 0; index < await selectors.count(); index += 1) {
-      const box = await selectors.nth(index).boundingBox();
-      expect(box, "slide selector must have a measurable hit area").not.toBeNull();
-      expect(box!.width).toBeGreaterThanOrEqual(44);
-      expect(box!.height).toBeGreaterThanOrEqual(44);
-    }
-
-    await selectors.nth(2).tap();
-    await expect(page.locator('[aria-live="polite"]')).toHaveText("Slide 3 of 4");
+    const hero = page.getByTestId("hero-image-carousel");
+    await expect(hero).toBeVisible();
+    await expect(hero.getByRole("button")).toHaveCount(0);
+    await expect(hero.getByRole("heading")).toHaveCount(0);
+    await expect(hero.getByRole("link")).toHaveCount(0);
+    await expect(hero.locator("img")).toHaveCount(4);
+    await expect(hero).toHaveAttribute("data-active-slide", "0");
+    await expect.poll(async () => hero.getAttribute("data-active-slide"), { timeout: 7000 }).toBe("1");
+    await expect.poll(async () => hero.getAttribute("data-active-slide"), { timeout: 7000 }).toBe("2");
   });
 
   test("mobile taps update visible UI within the interaction budget", async ({ page }) => {
@@ -87,12 +60,6 @@ test.describe("mobile storefront touch targets", () => {
       const duration = await rendered;
       expect(duration, "browser tap-to-render should stay under 500ms").toBeLessThan(500);
     }
-
-    await measureTapToRender(
-      'button[aria-label="Next slide"]',
-      '[aria-live="polite"]',
-      "Slide 2 of 4",
-    );
 
     await measureTapToRender(
       '#milk-configurator button[aria-label="Increase milk quantity"]',
