@@ -48,13 +48,13 @@ export function CancelOrderButton({
 
   return (
     <div>
-      {cancellationDeadlineTime ? (
-        <p className="mb-1 text-xs text-[#4D596B]">
-          Cancellation deadline: {formatTime(cancellationDeadlineTime)} IST
-        </p>
-      ) : null}
       {confirming ? (
         <div className="flex flex-wrap items-center gap-2">
+          {cancellationDeadlineTime ? (
+            <p className="mb-1 w-full text-xs text-[#4D596B]">
+              Cancellation deadline: {formatTime(cancellationDeadlineTime)} IST
+            </p>
+          ) : null}
           <button type="button" onClick={cancelOrder} disabled={busy}
         className="min-h-11 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] px-4 py-2 text-sm font-semibold text-[#9D174D] transition-colors hover:bg-[#FBCFE8]/50 disabled:opacity-50"
       >
