@@ -48,9 +48,9 @@ export function CancelOrderButton({
 
   return (
     <div>
-      {confirming && cancellationDeadlineTime ? (
+      {cancellationDeadlineTime ? (
         <p className="mb-1 text-xs text-[#4D596B]">
-          Cancel by {formatTime(cancellationDeadlineTime)} IST
+          Cancellation deadline: {formatTime(cancellationDeadlineTime)} IST
         </p>
       ) : null}
       {confirming ? (
