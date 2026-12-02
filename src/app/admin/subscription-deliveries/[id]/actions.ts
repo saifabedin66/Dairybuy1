@@ -1,16 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isAdminOrOwner } from "@/lib/services/auth-service";
+import { getAdminContext } from "@/lib/services/admin-authorization";
 import {
   getAvailableAdminSubscriptionDeliveryActions,
   isValidSubscriptionDeliveryId,
   type AdminSubscriptionDeliveryAction,
 } from "@/lib/services/admin-subscription-deliveries";
-import {
-  createSupabaseServerClient,
-  isServerSupabaseConfigured,
-} from "@/lib/supabase/server";
+
 
 export type AdminSubscriptionDeliveryActionState = {
   success: boolean;
@@ -48,28 +45,16 @@ export async function adminSubscriptionDeliveryAction(
     };
   }
 
-  if (!isServerSupabaseConfigured()) {
-    return { success: false, message: "Database service is not configured." };
+  const context = await getAdminContext();
+  if (!context.ok) {
+    const message = context.reason === "unconfigured"
+      ? "Database service is not configured."
+      : context.reason === "unauthenticated"
+        ? "Your session has expired. Sign in again."
+        : "Only the primary Dairybuy Admin can manage subscription deliveries.";
+    return { success: false, message };
   }
-
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { success: false, message: "Your session has expired. Sign in again." };
-  }
-
-  const { data: roles, error: roleError } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id);
-
-  if (roleError || !(roles ?? []).some((entry) => isAdminOrOwner(entry.role))) {
-    return { success: false, message: "Only the primary Dairybuy Admin can manage subscription deliveries." };
-  }
+  const { supabase } = context;
 
   const { data: delivery, error: deliveryError } = await supabase
     .from("subscription_deliveries")
