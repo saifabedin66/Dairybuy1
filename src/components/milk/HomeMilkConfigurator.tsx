@@ -98,7 +98,7 @@ export function HomeMilkConfigurator({
   milkVendors,
   canteenVendor,
 }: HomeMilkConfiguratorProps) {
-  const { addItem, openBag } = useBag();
+  const { addItem, openBag, getQuantity } = useBag();
 
   const [milkType, setMilkType] = useState<MilkType>("cow");
   const [litres, setLitres] = useState<number>(1);
@@ -238,6 +238,10 @@ export function HomeMilkConfigurator({
   const canAdd = Boolean(
     currentQuote?.status === "ready" && selectedVendorId && selectedVariantId && !adding,
   );
+  const selectedBagKey = selectedVendorId
+    ? "milk:" + selectedVendorId + ":" + milkType + ":" + litres
+    : "";
+  const alreadyInBag = Boolean(selectedBagKey && getQuantity(selectedBagKey) > 0);
 
   async function handleAddToBag() {
     if (addingRef.current || !canAdd || !selectedVendorId || !selectedVariantId) return;
@@ -506,13 +510,13 @@ export function HomeMilkConfigurator({
           <div className="mt-5 space-y-2.5">
             <button
               type="button"
-              disabled={!canAdd || adding}
-              onClick={handleAddToBag}
+              disabled={adding || (!canAdd && !alreadyInBag)}
+              onClick={alreadyInBag ? openBag : handleAddToBag}
               className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0284C7] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0369A1] disabled:opacity-55"
             >
               <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                {adding ? "Verifying & adding…" : totalInr !== null ? "Add to Bag · " + formatInr(totalInr) : isQuotePending ? "Verifying live price…" : "Price unavailable"}
+                {adding ? "Verifying & adding…" : alreadyInBag ? "Go to Cart" : totalInr !== null ? "Add to Bag · " + formatInr(totalInr) : isQuotePending ? "Verifying live price…" : "Price unavailable"}
               </span>
             </button>
 
