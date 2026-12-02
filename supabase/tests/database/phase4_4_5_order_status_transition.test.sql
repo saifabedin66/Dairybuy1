@@ -79,7 +79,7 @@ SELECT set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111'
 SELECT set_config('request.jwt.claims','{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
 SELECT extensions.throws_ok(
- $SELECT * FROM public.transition_one_time_cod_order('a5555555-0000-4000-8000-000000000002','confirmed',NULL)$,
+ $$SELECT * FROM public.transition_one_time_cod_order('a5555555-0000-4000-8000-000000000002','confirmed',NULL)$$,
  '42501', NULL, 'legacy owner role cannot transition orders under the single-Admin policy');
 RESET ROLE;
 
