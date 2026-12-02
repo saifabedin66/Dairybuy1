@@ -88,6 +88,54 @@ export async function signUpAction(_state: AuthState, form: FormData): Promise<A
   redirect('/account');
 }
 
+export async function requestPasswordResetAction(_state: AuthState, form: FormData): Promise<AuthState> {
+  const email = String(form.get('email') || '').trim().toLowerCase();
+  if (!email) return { error: 'Please enter your email address.' };
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: new URL('/auth/callback?next=/reset-password', getPublicSiteUrl()).toString(),
+    });
+    if (error) {
+      console.error('[auth:password-reset-request] request failed', {
+        name: 'SupabaseAuthError',
+        message: error.message,
+      });
+    }
+  } catch (cause) {
+    console.error('[auth:password-reset-request] request failed', {
+      name: cause instanceof Error ? cause.name : 'UnknownError',
+      message: cause instanceof Error ? cause.message : 'Non-Error exception',
+    });
+  }
+  // Do not reveal whether an email address has an account.
+  return { message: 'If an account exists for this email, a password reset link will be sent shortly. Please check your inbox.' };
+}
+
+export async function updatePasswordAction(_state: AuthState, form: FormData): Promise<AuthState> {
+  const password = String(form.get('password') || '');
+  const confirmPassword = String(form.get('confirm_password') || '');
+  if (password.length < 8) return { error: 'Password must contain at least 8 characters.' };
+  if (password !== confirmPassword) return { error: 'The passwords do not match.' };
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data, error: userError } = await supabase.auth.getUser();
+    if (userError || !data.user) return { error: 'Your reset link is invalid or has expired. Please request a new one.' };
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) {
+      console.error('[auth:password-update] request failed', { name: 'SupabaseAuthError', message: error.message });
+      return { error: 'We could not update your password. Please request a new reset link.' };
+    }
+  } catch (cause) {
+    console.error('[auth:password-update] request failed', {
+      name: cause instanceof Error ? cause.name : 'UnknownError',
+      message: cause instanceof Error ? cause.message : 'Non-Error exception',
+    });
+    return { error: 'The password reset service is temporarily unavailable. Please try again later.' };
+  }
+  redirect('/login?password_updated=1');
+}
+
 export async function signOutAction() {
   if (isServerSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
