@@ -23,6 +23,12 @@ export async function getAdminContext() {
     return { ok: false as const, reason: "unauthenticated" as const };
   }
 
+  // Defense in depth: a stale or manually provisioned Admin role must never
+  // authorize any identity other than the approved primary mailbox.
+  if (user.email?.trim().toLowerCase() !== "dairybuy@gmail.com") {
+    return { ok: false as const, reason: "forbidden" as const };
+  }
+
   const { data: roles, error: roleError } = await supabase
     .from("user_roles")
     .select("role")
