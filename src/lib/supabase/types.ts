@@ -2026,6 +2026,16 @@ export type Database = {
           replayed_count: number
         }[]
       }
+      write_admin_audit_log: {
+        Args: {
+          p_action: string
+          p_table_name: string
+          p_record_id?: string | null
+          p_old_values?: Json | null
+          p_new_values?: Json | null
+        }
+        Returns: string
+      }
     }
     Enums: {
       delivery_status_enum:
