@@ -4,6 +4,7 @@ import {
   ALL_ROLES,
   canAssignRole,
   isAdminOrOwner,
+  isPrimaryAdminEmail,
   isStaffRole,
   roleHasPermission,
 } from '../auth-service';
@@ -17,6 +18,15 @@ describe('Auth & Security Service - single primary Super Admin boundary', () => 
       'operations_staff',
       'customer',
     ]);
+  });
+
+  it('accepts only the exact primary Admin mailbox, case-insensitively', () => {
+    expect(isPrimaryAdminEmail('Dairybuy@gmail.com')).toBe(true);
+    expect(isPrimaryAdminEmail(' dairybuy@gmail.com ')).toBe(true);
+    expect(isPrimaryAdminEmail('Jt3962282@gmail.com')).toBe(false);
+    expect(isPrimaryAdminEmail('legacy-admin@example.test')).toBe(false);
+    expect(isPrimaryAdminEmail(null)).toBe(false);
+    expect(isPrimaryAdminEmail(undefined)).toBe(false);
   });
 
   it('recognizes only the provisioned admin role as privileged', () => {
