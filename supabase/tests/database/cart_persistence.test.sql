@@ -12,7 +12,7 @@ INSERT INTO auth.users (
 VALUES
   ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','authenticated','authenticated','cart-persist-a@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
   ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','authenticated','authenticated','cart-persist-b@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
-  ('ffffffff-ffff-4fff-8fff-ffffffffffff','authenticated','authenticated','cart-persist-admin@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
+  ('ffffffff-ffff-4fff-8fff-ffffffffffff','authenticated','authenticated','Dairybuy@gmail.com','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
 
 INSERT INTO public.user_roles (user_id, role)
 VALUES ('ffffffff-ffff-4fff-8fff-ffffffffffff','admin');
