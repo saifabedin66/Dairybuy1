@@ -133,7 +133,7 @@ export async function adminSubscriptionDeliveryAction(
 
   const successMessage =
     action === "dispatch"
-      ? "Delivery dispatched. The database recorded the owner/admin dispatch action."
+      ? "Delivery dispatched. The database recorded the primary Admin dispatch action."
       : action === "complete"
         ? "Delivery marked as delivered."
         : "Delivery marked as failed. The database handled the reservation release.";
