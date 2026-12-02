@@ -26,7 +26,7 @@ on:
       - ".github/workflows/reconcile-production-migration-history.yml"
       - ".github/workflows/production-apply-pending-migrations.yml"
   push:
-    branches: ["main", "feature/supabase-auth-flow"]
+    branches: ["main", "feature/supabase-auth-flow", "feat/admin-p0-p8"]
 
 # This workflow is verification-only. It must never push commits to a PR branch.
 permissions:
