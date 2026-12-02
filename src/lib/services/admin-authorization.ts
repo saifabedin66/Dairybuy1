@@ -1,7 +1,7 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
-import { isAdminOrOwner } from "@/lib/services/auth-service";
+import { isAdminOrOwner, isPrimaryAdminEmail } from "@/lib/services/auth-service";
 import {
   createSupabaseServerClient,
   isServerSupabaseConfigured,
@@ -25,7 +25,7 @@ export async function getAdminContext() {
 
   // Defense in depth: a stale or manually provisioned Admin role must never
   // authorize any identity other than the approved primary mailbox.
-  if (user.email?.trim().toLowerCase() !== "dairybuy@gmail.com") {
+  if (!isPrimaryAdminEmail(user.email)) {
     return { ok: false as const, reason: "forbidden" as const };
   }
 
