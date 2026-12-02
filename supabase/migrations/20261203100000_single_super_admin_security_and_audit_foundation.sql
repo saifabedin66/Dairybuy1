@@ -69,7 +69,8 @@ DROP POLICY IF EXISTS user_roles_manage_admin_owner_insert ON public.user_roles;
 DROP POLICY IF EXISTS user_roles_manage_admin_owner_update ON public.user_roles;
 DROP POLICY IF EXISTS user_roles_manage_admin_owner_delete ON public.user_roles;
 
-REVOKE INSERT, UPDATE, DELETE ON TABLE public.user_roles FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.user_roles FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.user_roles TO authenticated;
 
 -- Keep the legacy function names to avoid breaking existing policies/RPCs,
 -- but only the confirmed primary Admin identity can receive operational access.
