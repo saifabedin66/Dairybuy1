@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -23,6 +23,23 @@ export function BagDrawer() {
     flushCart,
   } = useBag();
   const router = useRouter();
+  const [giftSelection, setGiftSelection] = useState<{ milkType: "cow" | "buffalo" | "canteen"; vendorId: string } | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    void fetch("/api/offers/first-order-milk", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((payload: { success?: boolean; data?: { selection?: { milkType?: string; vendorId?: string } | null } }) => {
+        const selection = payload.data?.selection;
+        if (!active || !payload.success || !selection ||
+            (selection.milkType !== "cow" && selection.milkType !== "buffalo" && selection.milkType !== "canteen") ||
+            typeof selection.vendorId !== "string") return;
+        setGiftSelection({ milkType: selection.milkType, vendorId: selection.vendorId });
+      })
+      .catch(() => { if (active) setGiftSelection(null); });
+    return () => { active = false; };
+  }, [isOpen]);
   const hasCompletePrices = items.every((item) => item.unitPriceInr !== null);
   const subtotalInr = items.reduce(
     (sum, item) => sum + (item.unitPriceInr ?? 0) * item.quantity,
@@ -197,6 +214,17 @@ export function BagDrawer() {
                   </div>
                 </li>
               ))}
+              {giftSelection ? (
+                <li className="flex items-center gap-3 rounded-2xl border border-[#FBCFE8] bg-[#FFF5F8] p-3.5">
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white text-2xl" aria-hidden="true">🥛</div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT · FREE</p>
+                    <p className="font-heading text-sm font-bold text-[#141923]">{giftSelection.milkType === "cow" ? "Cow Milk" : giftSelection.milkType === "buffalo" ? "Buffalo Milk" : "Canteen Milk"} · 250 ml</p>
+                    <p className="text-xs text-[#4D596B]">Selected supplier: {giftSelection.vendorId === "canteen-milk-centre" ? "Canteen Milk Centre" : "Your chosen milk vendor"}</p>
+                    <p className="mt-1 text-xs font-extrabold text-[#9D174D]">₹0 · Added with your first paid order</p>
+                  </div>
+                </li>
+              ) : null}
             </ul>
 
             <div className="mt-4 space-y-3 border-t border-[#E2E8F0] pt-4">

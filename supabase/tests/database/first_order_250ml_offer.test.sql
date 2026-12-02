@@ -1,6 +1,6 @@
 -- First-order 250 ml complimentary milk offer foundation and COD policy.
 BEGIN;
-SELECT extensions.plan(9);
+SELECT extensions.plan(11);
 
 SELECT extensions.ok(
   EXISTS (
@@ -72,6 +72,26 @@ SELECT extensions.ok(
   NOT has_function_privilege('authenticated','private.create_cod_order(uuid,uuid,date,uuid,text)','EXECUTE')
   AND has_function_privilege('authenticated','public.create_cod_order(uuid,uuid,date,uuid,text)','EXECUTE'),
   'COD transaction keeps its existing public/private privilege boundary'
+);
+
+SELECT extensions.ok(
+  EXISTS (
+    SELECT 1 FROM public.product_variants
+    WHERE id = 'milk-canteen-250ml-free'
+      AND product_id = 'milk-canteen'
+      AND unit_quantity = 0.25
+      AND NOT is_orderable
+      AND final_price_paise = 0
+  ),
+  'canteen 250 ml gift SKU exists but cannot be purchased directly'
+);
+
+SELECT extensions.ok(
+  pg_get_functiondef('private.set_first_order_milk_offer_selection(public.milk_type_enum,character varying)'::regprocedure)
+    ILIKE '%canteen%'
+  AND pg_get_functiondef('private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure)
+    ILIKE '%milk-canteen-250ml-free%',
+  'authenticated offer selection and atomic COD redemption support canteen milk'
 );
 
 SELECT * FROM extensions.finish();

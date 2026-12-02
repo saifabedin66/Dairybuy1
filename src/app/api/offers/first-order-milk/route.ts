@@ -24,9 +24,23 @@ export async function GET() {
       .select("customer_id", { count: "exact", head: true });
     if (countError) throw countError;
     const remaining = Math.max(0, config.max_claims - (count ?? 0));
+    const supabase = await createSupabaseServerClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    let selection: { milkType: string; vendorId: string } | null = null;
+    if (user) {
+      const { data: savedSelection, error: selectionError } = await admin
+        .from("first_order_milk_offer_selections")
+        .select("milk_type,vendor_id")
+        .eq("customer_id", user.id)
+        .maybeSingle();
+      if (selectionError) throw selectionError;
+      if (savedSelection) {
+        selection = { milkType: savedSelection.milk_type, vendorId: savedSelection.vendor_id };
+      }
+    }
     return NextResponse.json({
       success: true,
-      data: { active: remaining > 0, remaining },
+      data: { active: remaining > 0, remaining, selection },
     }, { headers });
   } catch {
     // Before the guarded production migration, these tables do not exist.
@@ -55,10 +69,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "Choose a milk type and vendor." }, { status: 400, headers });
     }
     const input = body as Record<string, unknown>;
-    if ((input["milkType"] !== "cow" && input["milkType"] !== "buffalo") ||
+    if ((input["milkType"] !== "cow" && input["milkType"] !== "buffalo" && input["milkType"] !== "canteen") ||
         typeof input["vendorId"] !== "string" ||
-        !/^[a-z0-9-]{2,80}$/.test(input["vendorId"])) {
-      return NextResponse.json({ success: false, error: "Choose cow or buffalo milk and an available vendor." }, { status: 400, headers });
+        !/^[a-z0-9-]{2,80}$/.test(input["vendorId"]) ||
+        (input["milkType"] === "canteen" && input["vendorId"] !== "canteen-milk-centre")) {
+      return NextResponse.json({ success: false, error: "Choose a valid milk type and its available supplier." }, { status: 400, headers });
     }
 
     const offerClient = supabase as unknown as SupabaseClient;
