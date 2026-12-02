@@ -132,7 +132,7 @@ SELECT extensions.ok(
   'private audit writer pins an empty search_path'
 );
 
--- The nine Advisor no-policy tables are intentionally service-role-only.
+-- The nine Advisor no-policy tables are intentionally API-inaccessible.
 SELECT extensions.ok(
   (
     SELECT count(*) = 9
