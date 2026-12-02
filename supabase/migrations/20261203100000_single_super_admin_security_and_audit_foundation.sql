@@ -178,7 +178,7 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  IF p_record_id IS NOT NULL AND pg_catalog.char_length(p_record_id) > 128 THEN
+  IF p_record_id IS NOT NULL AND pg_catalog.char_length(p_record_id) > 100 THEN
     RAISE EXCEPTION 'Audit record identifier is too long'
       USING ERRCODE = '22023';
   END IF;
