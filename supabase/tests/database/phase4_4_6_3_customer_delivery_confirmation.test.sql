@@ -37,7 +37,7 @@ VALUES
  ('d2222222-2222-4222-8222-222222222222','authenticated','authenticated','phase4463-other@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
  ('d3333333-3333-4333-8333-333333333333','authenticated','authenticated','phase4463-manager@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
  ('d4444444-4444-4444-8444-444444444444','authenticated','authenticated','phase4463-ops@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
- ('d5555555-5555-4555-8555-555555555555','authenticated','authenticated','phase4463-admin@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
+ ('d5555555-5555-4555-8555-555555555555','authenticated','authenticated','Dairybuy@gmail.com','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
 
 UPDATE public.user_roles SET role='manager' WHERE user_id='d3333333-3333-4333-8333-333333333333';
 UPDATE public.user_roles SET role='operations_staff' WHERE user_id='d4444444-4444-4444-8444-444444444444';
