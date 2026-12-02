@@ -33,14 +33,15 @@ type VendorOptionRowProps = {
 };
 
 function VendorOptionRow({ vendor, option }: VendorOptionRowProps) {
-  const { addItem } = useBag();
+  const { addItem, getQuantity, openBag } = useBag();
   const [litres, setLitres] = useState(1);
-  const [justAdded, setJustAdded] = useState(false);
 
   const currentPriceInr = getMilkOptionPriceInr(option, litres);
   const selectedVariantId =
     litres === 0.5 ? option.variantId500ml : option.variantId1l;
   const selectedLabel = formatQty(litres);
+  const itemKey = "milk:" + vendor.id + ":" + option.type + ":" + litres;
+  const alreadyInBag = getQuantity(itemKey) > 0;
 
   const handleAdd = () => {
     if (
@@ -53,7 +54,7 @@ function VendorOptionRow({ vendor, option }: VendorOptionRowProps) {
     }
     const typeName = milkTypeLabel(option.type);
     addItem({
-      key: "milk:" + vendor.id + ":" + option.type + ":" + litres,
+      key: itemKey,
       kind: "milk",
       productId: milkProductId(vendor.id, option.type),
       productVariantId: selectedVariantId,
@@ -65,8 +66,6 @@ function VendorOptionRow({ vendor, option }: VendorOptionRowProps) {
       litres,
       unitPriceInr: currentPriceInr,
     });
-    setJustAdded(true);
-    window.setTimeout(() => setJustAdded(false), 1200);
   };
 
   return (
@@ -111,7 +110,7 @@ function VendorOptionRow({ vendor, option }: VendorOptionRowProps) {
 
       <button
         type="button"
-        onClick={handleAdd}
+        onClick={alreadyInBag ? openBag : handleAdd}
         disabled={
           !vendor.orderingEnabled ||
           !selectedVariantId ||
@@ -119,8 +118,8 @@ function VendorOptionRow({ vendor, option }: VendorOptionRowProps) {
         }
         className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#0284C7] px-4 py-2 text-sm font-semibold whitespace-nowrap text-white transition-colors hover:bg-[#0369A1] disabled:opacity-60"
       >
-        {justAdded
-          ? "Added to Bag"
+        {alreadyInBag
+          ? "Go to Cart"
           : currentPriceInr !== null
             ? "Add " + selectedLabel + " to Bag · " + formatInr(currentPriceInr)
             : "Price unavailable"}
@@ -134,9 +133,8 @@ function CanteenMilkCard({
 }: {
   canteenMilkVendor: CanteenMilkData;
 }) {
-  const { addItem } = useBag();
+  const { addItem, getQuantity, openBag } = useBag();
   const [litres, setLitres] = useState(1);
-  const [justAdded, setJustAdded] = useState(false);
 
   const half = canteenMilkVendor.pricing.find((price) => price.litres === 0.5);
   const one = canteenMilkVendor.pricing.find((price) => price.litres === 1);
@@ -153,6 +151,8 @@ function CanteenMilkCard({
       : null;
   const currentPriceInr = pricePaise === null ? null : pricePaise / 100;
   const selectedLabel = formatQty(litres);
+  const itemKey = "milk:" + canteenMilkVendor.id + ":canteen:" + litres;
+  const alreadyInBag = getQuantity(itemKey) > 0;
 
   if (!reference || !canteenMilkVendor.orderable) return null;
 
@@ -165,7 +165,7 @@ function CanteenMilkCard({
       return;
     }
     addItem({
-      key: "milk:" + canteenMilkVendor.id + ":canteen:" + litres,
+      key: itemKey,
       kind: "milk",
       productId: milkProductId(canteenMilkVendor.id, "canteen"),
       productVariantId: reference.productVariantId,
@@ -178,8 +178,6 @@ function CanteenMilkCard({
       litres,
       unitPriceInr: currentPriceInr,
     });
-    setJustAdded(true);
-    window.setTimeout(() => setJustAdded(false), 1200);
   };
 
   return (
@@ -240,12 +238,12 @@ function CanteenMilkCard({
 
         <button
           type="button"
-          onClick={handleAddCanteen}
+          onClick={alreadyInBag ? openBag : handleAddCanteen}
           disabled={!reference.productVariantId || currentPriceInr === null}
           className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#0284C7] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0369A1] disabled:opacity-60"
         >
-          {justAdded
-            ? "Added to Bag"
+          {alreadyInBag
+            ? "Go to Cart"
             : currentPriceInr !== null
               ? "Add " + selectedLabel + " to Bag · " + formatInr(currentPriceInr)
               : "Price unavailable"}
