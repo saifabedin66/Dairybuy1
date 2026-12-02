@@ -1,7 +1,73 @@
 -- P0 single primary Super Admin and audit/RLS boundary regression.
 -- All synthetic Auth identities and role changes are rolled back.
 BEGIN;
-SELECT extensions.plan(45);
+SELECT extensions.plan(52);
+
+-- Exercise the migration's real role-provisioning operation against a legacy
+-- state containing one owner and one old Admin. The index is temporarily
+-- removed only inside this rollback-only test transaction to model that state.
+SELECT extensions.ok(
+  to_regprocedure('private.provision_primary_admin()') IS NOT NULL,
+  'private primary Admin provisioner exists'
+);
+SELECT extensions.ok(
+  NOT has_function_privilege('anon','private.provision_primary_admin()','EXECUTE'),
+  'anonymous clients cannot execute primary Admin provisioning'
+);
+SELECT extensions.ok(
+  NOT has_function_privilege('authenticated','private.provision_primary_admin()','EXECUTE'),
+  'authenticated clients cannot execute primary Admin provisioning'
+);
+
+DROP INDEX public.user_roles_single_admin_idx;
+INSERT INTO auth.users
+  (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+VALUES
+  ('f1111111-1111-4111-8111-111111111111','authenticated','authenticated',
+   'Dairybuy@gmail.com','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
+  ('f2222222-2222-4222-8222-222222222222','authenticated','authenticated',
+   'p0-provision-legacy-owner@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
+  ('f3333333-3333-4333-8333-333333333333','authenticated','authenticated',
+   'p0-provision-legacy-admin@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
+UPDATE public.user_roles SET role='owner'::public.user_role_enum
+WHERE user_id='f2222222-2222-4222-8222-222222222222';
+UPDATE public.user_roles SET role='admin'::public.user_role_enum
+WHERE user_id='f3333333-3333-4333-8333-333333333333';
+
+SELECT private.provision_primary_admin();
+
+SELECT extensions.is(
+  (SELECT role::text FROM public.user_roles
+   WHERE user_id='f1111111-1111-4111-8111-111111111111' AND role='admin'),
+  'admin',
+  'provisioner assigns Admin to the verified primary identity'
+);
+SELECT extensions.is(
+  (SELECT role::text FROM public.user_roles
+   WHERE user_id='f2222222-2222-4222-8222-222222222222' AND role='customer'),
+  'customer',
+  'provisioner demotes the legacy owner to customer'
+);
+SELECT extensions.is(
+  (SELECT role::text FROM public.user_roles
+   WHERE user_id='f3333333-3333-4333-8333-333333333333' AND role='customer'),
+  'customer',
+  'provisioner demotes the legacy Admin to customer'
+);
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.user_roles WHERE role='admin'),
+  1,
+  'provisioner leaves exactly one Admin role'
+);
+CREATE UNIQUE INDEX user_roles_single_admin_idx
+  ON public.user_roles ((role))
+  WHERE role='admin'::public.user_role_enum;
+DELETE FROM auth.users
+WHERE id IN (
+  'f1111111-1111-4111-8111-111111111111',
+  'f2222222-2222-4222-8222-222222222222',
+  'f3333333-3333-4333-8333-333333333333'
+);
 
 -- The Admin role is unique and cannot be mutated by authenticated clients.
 SELECT extensions.ok(
