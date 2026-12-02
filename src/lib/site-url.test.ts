@@ -31,4 +31,31 @@ describe("getPublicSiteUrl", () => {
       "http://localhost:3000",
     );
   });
+
+  it("falls back to the production domain when the configured URL is malformed", () => {
+    expect(
+      getPublicSiteUrl({
+        NODE_ENV: "production",
+        NEXT_PUBLIC_SITE_URL: "dairybuy.com",
+      }),
+    ).toBe("https://dairybuy.com");
+  });
+
+  it("rejects non-http protocols for the public site URL", () => {
+    expect(
+      getPublicSiteUrl({
+        NODE_ENV: "production",
+        NEXT_PUBLIC_SITE_URL: "javascript:alert(1)",
+      }),
+    ).toBe("https://dairybuy.com");
+  });
+
+  it("trims whitespace around a valid configured URL", () => {
+    expect(
+      getPublicSiteUrl({
+        NODE_ENV: "production",
+        NEXT_PUBLIC_SITE_URL: "  https://staging.dairybuy.example/  ",
+      }),
+    ).toBe("https://staging.dairybuy.example");
+  });
 });
