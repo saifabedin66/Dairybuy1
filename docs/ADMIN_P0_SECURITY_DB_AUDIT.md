@@ -70,7 +70,7 @@ Production writes: NOT AUTHORIZED / NOT PERFORMED
 ### Test-driven corrections made during P0
 - Existing SQL cart and order tests used arbitrary synthetic Admin emails. Those fixtures now use the approved primary identity so the database's single-Admin email check is exercised.
 - Added an explicit regression proving a legacy owner role cannot transition orders.
-- Updated the RLS policy-count regression to expect 45 non-role write policies after the three user_roles write policies are removed.
+- Updated the RLS policy-count regression to expect 42 non-inventory write policies after the three user_roles write policies are removed. Inventory intentionally has only the `inventory_read_admin` SELECT policy; writes are guarded RPC-only, not direct table policies.
 - Updated customer-isolation fixture selection to exclude the Admin role rather than a legacy owner role.
 - Updated the full COD browser journey's disposable local Admin fixture to use the primary identity; it never uses a production account or password.
 
