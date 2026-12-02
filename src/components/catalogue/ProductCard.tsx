@@ -20,7 +20,7 @@ export function ProductCard({
   priority = false,
   milkHref = "/milk",
 }: ProductCardProps) {
-  const { addItem, openBag } = useBag();
+  const { addItem, openBag, getQuantity } = useBag();
   const isMilk = product.category === "milk" || product.category === "canteen-milk";
   const milkTypeQuery = product.name.toLowerCase().includes("buffalo")
     ? "buffalo"
@@ -54,6 +54,10 @@ export function ProductCard({
   }, [orderableVariants, selectedVariantId]);
 
   const cardImage = resolveProductImage(product.id, product.image, selectedVariant?.id);
+  const selectedBagKey = selectedVariant
+    ? catalogueBagKey(product.id, selectedVariant.id)
+    : "";
+  const alreadyInBag = Boolean(selectedBagKey && getQuantity(selectedBagKey) > 0);
 
   function handleDirectAdd() {
     if (isMilk || !selectedVariant || selectedVariant.finalPriceInr === null) return;
@@ -175,11 +179,17 @@ export function ProductCard({
         {!isMilk && selectedVariant ? (
           <button
             type="button"
-            onClick={handleDirectAdd}
+            onClick={alreadyInBag ? openBag : handleDirectAdd}
             className="mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-2 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#0369A1] sm:text-sm"
           >
-            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Add to Bag</span>
+            {alreadyInBag ? (
+              <span>Go to Cart</span>
+            ) : (
+              <>
+                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Add to Bag</span>
+              </>
+            )}
           </button>
         ) : (
           <Link
