@@ -36,7 +36,7 @@ permissions:
 # overlapping runs from contending for local database ports and CI resources.
 concurrency:
   group: dairybuy-auth-pr-v2-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   verify:
@@ -184,6 +184,8 @@ jobs:
 
       - name: Run RBAC pgTAP regression test against local database
         run: supabase test db supabase/tests/database/rbac_customer_admin_boundary.test.sql
+      - name: Run P0 single Super Admin security regression
+        run: supabase test db supabase/tests/database/single_super_admin_security_boundary.test.sql
       - name: Run authenticated cart persistence regression
         run: supabase test db supabase/tests/database/cart_persistence.test.sql
       - name: Run cart security regression
