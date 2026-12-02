@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 
@@ -37,7 +38,7 @@ function AdminNavigation({ mobile = false }: { mobile?: boolean }) {
 
 export default async function AdminLayout({
   children,
-}: Readonly<{ children: React.ReactNode }>) {
+}: Readonly<{ children: ReactNode }>) {
   await requireAdmin();
 
   return (
