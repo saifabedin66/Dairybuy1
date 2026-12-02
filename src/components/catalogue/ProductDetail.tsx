@@ -281,7 +281,7 @@ export function ProductDetail({ slug }: ProductDetailProps) {
                         >
                           {alreadyInBag
                             ? "Go to Cart"
-                            : `Add {quantity} to Bag · ₹${(selectedVariant.finalPriceInr ?? 0) * quantity}`}
+                            : `Add ${quantity} to Bag · ₹${(selectedVariant.finalPriceInr ?? 0) * quantity}`}
                         </Button>
                       </>
                     ) : null}
