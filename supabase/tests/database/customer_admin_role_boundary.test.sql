@@ -1,7 +1,7 @@
 -- Customer + single primary Admin authorization regression.
 -- Synthetic users and role rows are rolled back.
 BEGIN;
-SELECT extensions.plan(16);
+SELECT extensions.plan(15);
 
 INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
