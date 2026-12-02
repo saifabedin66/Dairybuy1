@@ -90,7 +90,7 @@ SELECT extensions.ok(
         'payment_webhook_events'
       )
   ),
-  'all nine service-only operational tables have RLS enabled and no policies'
+  'all nine API-inaccessible operational tables have RLS enabled and no policies'
 );
 SELECT extensions.ok(
   (
@@ -118,7 +118,7 @@ SELECT extensions.ok(
         'payment_webhook_events'
       )
   ),
-  'anon and authenticated roles have no direct privileges on service-only tables'
+  'anon and authenticated roles have no direct privileges on these operational tables'
 );
 
 -- Preserve the three documented transactional COD privilege boundaries.
