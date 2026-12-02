@@ -47,7 +47,7 @@ async function getAuthorizedInventoryClient() {
   if (roleError || !(roles ?? []).some((entry) => isAdminOrOwner(entry.role))) {
     return {
       client: null,
-      message: "Only an owner or admin can manage physical inventory.",
+      message: "Only the primary Dairybuy Admin can manage physical inventory.",
     };
   }
 
