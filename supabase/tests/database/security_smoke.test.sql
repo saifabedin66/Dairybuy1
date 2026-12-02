@@ -30,34 +30,34 @@ select extensions.ok(
   'auth.users signup trigger exists'
 );
 
--- Simulate the already-created owner account using transaction-local JWT claims.
--- Set claims before switching to authenticated so the owner UUID can be resolved
--- under the database test runner's privileged session.
-select set_config(
-  'request.jwt.claim.sub',
-  (select user_id::text from public.user_roles where role = 'owner' limit 1),
-  true
-);
+-- Provision the one approved primary Admin identity for this isolated test.
+insert into auth.users
+  (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+values
+  ('99999999-9999-4999-8999-999999999999','authenticated','authenticated',
+   'Dairybuy@gmail.com','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
+update public.user_roles
+set role='admin'::public.user_role_enum
+where user_id='99999999-9999-4999-8999-999999999999';
+
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999999',true);
 select set_config(
   'request.jwt.claims',
-  json_build_object(
-    'sub', (select user_id::text from public.user_roles where role = 'owner' limit 1),
-    'role', 'authenticated'
-  )::text,
+  '{"sub":"99999999-9999-4999-8999-999999999999","role":"authenticated"}',
   true
 );
 set local role authenticated;
 
-select extensions.ok(public.is_owner(), 'owner is_owner helper returns true');
-select extensions.ok(public.is_admin_or_owner(), 'owner admin-or-owner helper returns true');
-select extensions.ok(public.is_staff(), 'owner is_staff helper returns true');
+select extensions.ok(not public.is_owner(), 'primary Admin does not grant legacy owner access');
+select extensions.ok(public.is_admin_or_owner(), 'verified primary Admin is authorized');
+select extensions.ok(public.is_staff(), 'verified primary Admin is staff');
 select extensions.ok(
-  (select count(*) = 2 from public.user_roles where user_id = auth.uid()),
-  'owner can read their two assigned roles'
+  (select count(*) = 1 from public.user_roles where user_id = auth.uid()),
+  'primary Admin has exactly one role assignment'
 );
 select extensions.ok(
   (select count(*) = 12 from public.products),
-  'owner can read the seeded product catalogue'
+  'primary Admin can read the seeded product catalogue'
 );
 
 -- A non-owner authenticated identity must not gain staff/owner privileges.
