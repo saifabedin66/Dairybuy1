@@ -34,9 +34,9 @@ SELECT extensions.ok(
 
 -- Audit writer is an invoker wrapper around an identity-checking private function.
 SELECT extensions.ok(
-  (SELECT prosecdef FROM pg_proc
+  NOT (SELECT prosecdef FROM pg_proc
        WHERE oid='public.write_admin_audit_log(text,text,text,jsonb,jsonb)'::regprocedure),
-  'public audit RPC is SECURITY DEFINER and delegates to the guarded private writer'
+  'public audit RPC is SECURITY INVOKER and delegates to the guarded private writer'
 );
 SELECT extensions.ok(
   NOT has_function_privilege('anon','public.write_admin_audit_log(text,text,text,jsonb,jsonb)','EXECUTE'),
@@ -52,8 +52,8 @@ SELECT extensions.ok(
   'private audit writer is SECURITY DEFINER'
 );
 SELECT extensions.ok(
-  NOT has_function_privilege('authenticated','private.write_admin_audit_log(text,text,text,jsonb,jsonb)','EXECUTE'),
-  'authenticated clients cannot directly execute the private audit writer'
+  has_function_privilege('authenticated','private.write_admin_audit_log(text,text,text,jsonb,jsonb)','EXECUTE'),
+  'authenticated callers can reach the private writer, which independently checks primary Admin identity'
 );
 SELECT extensions.ok(
   NOT has_function_privilege('authenticated','private.redact_audit_payload(jsonb)','EXECUTE'),
