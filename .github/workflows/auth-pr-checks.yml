@@ -115,6 +115,11 @@ jobs:
           src/app/admin/orders/[id]/page.tsx
           src/lib/supabase/types.ts
           src/components/layout/SiteHeader.tsx
+          src/components/layout/StorefrontFooter.tsx
+          src/app/layout.tsx
+          src/app/admin/layout.tsx
+          src/app/admin/orders/[id]/actions.ts
+          src/lib/services/admin-authorization.ts
           playwright.config.ts
           e2e/auth.spec.ts
           e2e/checkout-validation.spec.ts
