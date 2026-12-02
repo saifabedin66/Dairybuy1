@@ -8,8 +8,9 @@ select extensions.plan(31);
 
 -- Schema and auth provisioning baseline.
 select extensions.ok(
-  (select count(*) = 34 from pg_tables where schemaname = 'public' and rowsecurity),
-  'all 34 public tables have row-level security enabled'
+  (select count(*) > 0 and bool_and(rowsecurity)
+   from pg_tables where schemaname = 'public'),
+  'all public tables have row-level security enabled'
 );
 select extensions.ok(to_regclass('public.profiles') is not null, 'profiles table exists');
 select extensions.ok(to_regclass('public.user_roles') is not null, 'user_roles table exists');
@@ -81,9 +82,9 @@ select extensions.ok((select count(*) = 0 from public.profiles), 'ordinary user 
 reset role;
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
-select extensions.ok(not public.is_owner(), 'anonymous visitor is not owner');
-select extensions.ok(not public.is_admin_or_owner(), 'anonymous visitor is not admin or owner');
-select extensions.ok(not public.is_staff(), 'anonymous visitor is not staff');
+select extensions.ok(not has_schema_privilege('anon','private','USAGE'), 'anonymous visitor cannot resolve private authorization helpers');
+select extensions.ok(not has_table_privilege('anon','public.user_roles','SELECT'), 'anonymous visitor cannot read role assignments');
+select extensions.ok(not has_table_privilege('anon','public.audit_logs','SELECT'), 'anonymous visitor cannot read Admin audit records');
 select extensions.ok((select count(*) = 12 from public.products), 'anonymous visitor can read active public products');
 select extensions.ok((select count(*) = 0 from public.orders), 'anonymous visitor cannot read orders');
 select extensions.ok((select count(*) = 0 from public.profiles), 'anonymous visitor cannot read profiles');
