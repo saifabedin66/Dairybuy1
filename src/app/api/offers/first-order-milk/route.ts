@@ -24,9 +24,23 @@ export async function GET() {
       .select("customer_id", { count: "exact", head: true });
     if (countError) throw countError;
     const remaining = Math.max(0, config.max_claims - (count ?? 0));
+    const supabase = await createSupabaseServerClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    let selection: { milkType: string; vendorId: string } | null = null;
+    if (user) {
+      const { data: savedSelection, error: selectionError } = await admin
+        .from("first_order_milk_offer_selections")
+        .select("milk_type,vendor_id")
+        .eq("customer_id", user.id)
+        .maybeSingle();
+      if (selectionError) throw selectionError;
+      if (savedSelection) {
+        selection = { milkType: savedSelection.milk_type, vendorId: savedSelection.vendor_id };
+      }
+    }
     return NextResponse.json({
       success: true,
-      data: { active: remaining > 0, remaining },
+      data: { active: remaining > 0, remaining, selection },
     }, { headers });
   } catch {
     // Before the guarded production migration, these tables do not exist.
