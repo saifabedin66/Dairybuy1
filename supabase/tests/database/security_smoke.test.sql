@@ -86,8 +86,8 @@ select extensions.ok(not has_schema_privilege('anon','private','USAGE'), 'anonym
 select extensions.ok(not has_table_privilege('anon','public.user_roles','SELECT'), 'anonymous visitor cannot read role assignments');
 select extensions.ok(not has_table_privilege('anon','public.audit_logs','SELECT'), 'anonymous visitor cannot read Admin audit records');
 select extensions.ok((select count(*) = 12 from public.products), 'anonymous visitor can read active public products');
-select extensions.ok((select count(*) = 0 from public.orders), 'anonymous visitor cannot read orders');
-select extensions.ok((select count(*) = 0 from public.profiles), 'anonymous visitor cannot read profiles');
+select extensions.ok(not has_table_privilege('anon','public.orders','SELECT'), 'anonymous visitor has no direct orders table access');
+select extensions.ok(not has_table_privilege('anon','public.profiles','SELECT'), 'anonymous visitor has no direct profiles table access');
 
 -- Privilege hardening checks.
 reset role;
