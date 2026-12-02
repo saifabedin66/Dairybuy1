@@ -1,9 +1,9 @@
 /**
- * Dairybuy Phase 4 Role & Permission Service
- * Legacy role enum values remain for data compatibility only.
- * Effective application authorization is Customer + Admin/Owner, matching
- * the current Supabase private.is_staff() and private.has_staff_permission().
- * Never authorize from user-editable profile metadata.
+ * Dairybuy single Super Admin authorization model.
+ *
+ * The database enum retains legacy owner/manager/operations_staff labels for
+ * migration compatibility, but only the confirmed primary Admin is privileged.
+ * Role assignment is not an application operation; new signups remain customers.
  */
 
 import { StaffPermission, UserRole } from '@/lib/supabase/types';
@@ -16,47 +16,32 @@ export const ALL_ROLES: readonly UserRole[] = [
   'customer',
 ] as const;
 
+/** Only the single provisioned Admin identity has operational staff access. */
 export function isStaffRole(role: UserRole): boolean {
-  return role === 'owner' || role === 'admin';
-}
-
-export function isAdminOrOwner(role: UserRole): boolean {
-  return role === 'owner' || role === 'admin';
+  return role === 'admin';
 }
 
 /**
- * The current database authorization boundary grants operational permissions
- * only to admin/owner. Manager and operations_staff are legacy enum values and
- * do not gain access through staff_permissions until a future approved RBAC
- * design is implemented consistently in both the database and application.
+ * Legacy function name retained to avoid broad call-site churn.
+ * "owner" is no longer an effective privileged role.
  */
+export function isAdminOrOwner(role: UserRole): boolean {
+  return role === 'admin';
+}
+
 export function roleHasPermission(role: UserRole, _permission: StaffPermission): boolean {
-  void _permission;
-  return isAdminOrOwner(role);
+  return role === 'admin';
 }
 
 /**
- * Mirrors the current user_roles RLS policy:
- * - owner may assign owner, admin, or customer;
- * - admin may assign admin or customer, but never owner;
- * - legacy manager/operations_staff and customers cannot assign roles.
- *
- * Admin self-assignment is denied when the caller and target IDs match.
+ * No authenticated user can assign roles. Primary Admin provisioning is a
+ * controlled database operation; customer signup provisioning remains trusted.
  */
 export function canAssignRole(
-  assignerRole: UserRole,
-  targetRole: UserRole,
-  assignerUserId: string,
-  targetUserId: string,
+  _assignerRole: UserRole,
+  _targetRole: UserRole,
+  _assignerUserId: string,
+  _targetUserId: string,
 ): boolean {
-  if (assignerRole === 'owner') {
-    return targetRole === 'owner' || targetRole === 'admin' || targetRole === 'customer';
-  }
-  if (assignerRole === 'admin') {
-    return (
-      assignerUserId !== targetUserId &&
-      (targetRole === 'admin' || targetRole === 'customer')
-    );
-  }
   return false;
 }
