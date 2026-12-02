@@ -68,7 +68,7 @@ export async function adminSubscriptionDeliveryAction(
     .eq("user_id", user.id);
 
   if (roleError || !(roles ?? []).some((entry) => isAdminOrOwner(entry.role))) {
-    return { success: false, message: "Only an owner or admin can manage subscription deliveries." };
+    return { success: false, message: "Only the primary Dairybuy Admin can manage subscription deliveries." };
   }
 
   const { data: delivery, error: deliveryError } = await supabase
