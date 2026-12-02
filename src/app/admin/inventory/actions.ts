@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isAdminOrOwner } from "@/lib/services/auth-service";
+import { getAdminContext } from "@/lib/services/admin-authorization";
 import {
   isValidIdempotencyKey,
   isValidInventoryId,
@@ -10,10 +10,7 @@ import {
   parseRupeesToPaise,
   type InventoryAdjustmentType,
 } from "@/lib/services/admin-inventory";
-import {
-  createSupabaseServerClient,
-  isServerSupabaseConfigured,
-} from "@/lib/supabase/server";
+
 import type { Json } from "@/lib/supabase/types";
 
 export type InventoryActionState = {
@@ -25,33 +22,17 @@ const FAILED = "Inventory could not be updated. Refresh the page and try again."
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function getAuthorizedInventoryClient() {
-  if (!isServerSupabaseConfigured()) {
-    return { client: null, message: "Database service is not configured." };
+  const context = await getAdminContext();
+  if (!context.ok) {
+    const message = context.reason === "unconfigured"
+      ? "Database service is not configured."
+      : context.reason === "unauthenticated"
+        ? "Your session has expired. Sign in again."
+        : "Only the primary Dairybuy Admin can manage physical inventory.";
+    return { client: null, message };
   }
 
-  const client = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await client.auth.getUser();
-
-  if (authError || !user) {
-    return { client: null, message: "Your session has expired. Sign in again." };
-  }
-
-  const { data: roles, error: roleError } = await client
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id);
-
-  if (roleError || !(roles ?? []).some((entry) => isAdminOrOwner(entry.role))) {
-    return {
-      client: null,
-      message: "Only the primary Dairybuy Admin can manage physical inventory.",
-    };
-  }
-
-  return { client, message: "" };
+  return { client: context.supabase, message: "" };
 }
 
 export async function receiveInventoryStockAction(
