@@ -1,0 +1,120 @@
+# Dairybuy Admin P0–P8 Execution Plan
+
+Status: APPROVED — execution plan locked
+Approved scope: P0 through P8, sequential delivery
+Repository: aryankhanstudent19-a11y/Dairybuy1
+Production branch: main
+Long-lived development branch: feat/admin-p0-p8
+Production domain: https://dairybuy.com
+Admin route: /admin
+Runtime: Next.js, Node.js 22.x, Supabase
+
+## 1. Locked Git workflow
+
+- Create and use only `feat/admin-p0-p8` for all P0–P8 work.
+- Do not create separate feature branches for individual phases.
+- Commit each completed logical phase to this same branch.
+- After every phase, run and record relevant lint, typecheck, unit, database/RLS, integration and regression tests.
+- Review the phase results with the project owner before moving to the next phase.
+- Do not merge intermediate phase work into `main`.
+- Do not deploy intermediate work to Hostinger or modify production deployment settings.
+- After P8 is complete, create one final PR from `feat/admin-p0-p8` to `main`.
+- Require CI to pass and review the complete diff and database migration plan.
+- Squash-merge the final PR once approved, then perform the separately authorized production migration/deployment sequence and health checks.
+- Never claim a test, merge, migration or deployment succeeded without tool evidence.
+
+## 2. Project-wide invariants
+
+- One Super Admin login: `Dairybuy@gmail.com`.
+- Recovery email: `Jt3962282@gmail.com`; it is a recovery contact, not a second Admin login.
+- The client sets their own password. Never create, request, store or expose the client's password.
+- No separate staff roles in the Admin product at this stage.
+- Notifications are explicitly out of scope for P0–P8.
+- Preserve the centrally managed dairy model and all approved delivery, cancellation, subscription, pricing and inventory rules.
+- Preserve customer isolation, transactional order creation, idempotency, immutable order price/address snapshots and signed payment verification.
+- Never expose Supabase service-role credentials to browser code.
+- Do not weaken RLS or use elevated service-role access as a shortcut around authorization.
+- No production database, Auth configuration, DNS, hosting setting or deployment changes during branch development without explicit production-change approval.
+
+## 3. Phase roadmap and exit criteria
+
+### P0 — Security and database readiness
+- Reconcile migration files and migration ledgers across GitHub, Supabase Dev and Supabase Production.
+- Resolve migration drift using reviewed, non-destructive reconciliation; do not blindly push migrations or rewrite history.
+- Confirm the single primary Admin identity and role provisioning; recovery email must not become another login.
+- Audit server-side authorization, role helpers, SECURITY DEFINER functions, grants, RLS policies and RPC boundaries.
+- Classify RLS-enabled/no-policy tables and prove that intended RPC-only access is safe.
+- Address leaked-password protection and define verified recovery/MFA procedure.
+- Establish trustworthy audit logging for sensitive Admin mutations.
+- Add regression tests for anonymous/customer/primary-admin access and privilege escalation.
+Exit: migration state is understood and reproducible; one intended Admin is provisionable; security tests pass; no unexplained critical/high exposure remains; production changes are separately gated.
+
+### P1 — Admin foundation
+- Responsive Admin shell, layout, navigation and mobile interaction.
+- Central server-only `requireAdmin` guard and consistent authorization pattern.
+- Dashboard landing page and secure module boundaries.
+Exit: anonymous and customer users are denied; only the approved Admin can access protected pages/actions/APIs; mobile navigation works.
+
+### P2 — Catalogue, vendors and pricing
+- Product/category/variant management, images, active/orderable states.
+- Internal vendor and vendor-product mapping management.
+- Current/scheduled vendor rates, effective dates and customer price preview.
+- Preserve approved price formula, mixed-cart delivery fee rule and immutable order snapshots.
+Exit: validated CRUD and pricing regression tests pass; customer catalogue remains correct.
+
+### P3 — Orders and delivery operations
+- Unified one-time order queue and customer/order detail.
+- Delivery dispatch queue, assignment and operational status transitions.
+- COD expected/collected/handover states remain distinct from delivery completion.
+Exit: valid transitions, cancellation cutoffs, idempotency, audit history and customer isolation are tested.
+
+### P4 — Inventory
+- Vendor receiving, stock ledger, adjustments, reservation visibility and stock reconciliation.
+- Confirm the approved Pro availability presentation against actual stock/checkout rules; never fabricate stock or mislead customers.
+Exit: all stock mutations use guarded transactional operations; concurrent reservation and ledger tests pass.
+
+### P5 — Subscription administration
+- 7-day/30-day plans, lifecycle, pause/resume/skip/cancel, future vendor changes.
+- Unified subscription delivery calendar and dispatch integration.
+- Preserve duplicate-prevention and delivery cutoff logic.
+Exit: lifecycle and scheduler regressions pass; customer/admin isolation verified.
+
+### P6 — Payments and refunds
+- COD and online payment visibility and operational workflows.
+- Verify signed webhooks and provider-side payment status; never allow manual fabrication of successful payment.
+- Refund approval/processing with idempotency, amount limits, provider references and audit records.
+Exit: payment/refund state machines and financial reconciliation tests pass.
+
+### P7 — Reports and settings
+- Sales, orders, subscriptions, product, delivery, COD, inventory and refund reporting.
+- Admin settings with validation, authorization and audit trail.
+Exit: report totals reconcile to source records; exports enforce Admin access; settings changes are audited.
+
+### P8 — Final verification and release readiness
+- Full Admin E2E, mobile, security, RLS, regression, accessibility and performance checks.
+- Review migrations, secrets, dependency warnings and Hostinger deployment compatibility.
+- Prepare final release notes and production runbook.
+Exit: all phase gates pass, final PR CI is green, owner approves final squash merge and separately authorizes production rollout.
+
+## 4. Phase execution protocol
+
+For each phase:
+1. Inspect current branch and relevant implementation.
+2. Write a scoped implementation plan and list dependencies.
+3. Implement only the approved phase scope.
+4. Add/extend tests before declaring completion.
+5. Run lint, typecheck, unit tests, relevant pgTAP/RLS tests, E2E and build as applicable.
+6. Review security, regression and migration risks.
+7. Commit the phase to `feat/admin-p0-p8`.
+8. Report changed files, database objects, test evidence, known gaps and next phase prerequisites.
+9. Wait for the owner's phase review before advancing.
+
+## 5. Production release gate
+
+No production deployment or migration is part of routine phase completion. The final release is a separate gated operation after P8:
+- Verify exact reviewed commit and complete migration prefix.
+- Take/confirm recovery backup and inspect migration dry-run.
+- Apply only reviewed production migrations through the approved production workflow.
+- Verify production Auth/Admin access and health endpoints.
+- Deploy the final `main` commit to Hostinger.
+- Verify homepage, health, catalogue, pricing, Admin access controls and critical workflows.
