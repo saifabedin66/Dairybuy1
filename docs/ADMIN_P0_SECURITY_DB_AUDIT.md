@@ -23,7 +23,7 @@ Production writes: NOT AUTHORIZED / NOT PERFORMED
 - Production user_roles currently grants authenticated INSERT, UPDATE and DELETE and has three corresponding management policies. P0 removes those write policies and table privileges; authenticated users retain only RLS-filtered SELECT access.
 - Production's audit_logs table already exists with Admin-only SELECT policy. Its user_id is nullable, action/table_name are varchar fields, and old/new snapshots are JSONB; the P0 audit writer validates lengths, derives actor from auth.uid(), and redacts credential-like JSON keys.
 - Existing public helper RPCs (is_admin_or_owner, is_owner, is_staff, has_staff_permission) are executable by anon as boolean-returning wrappers. They do not mutate state; the private SECURITY DEFINER implementations perform the actual identity check. The P0 change keeps the public wrappers compatible.
-- The P0 public audit RPC is SECURITY DEFINER but delegates only to a private writer that independently verifies auth.uid() against the confirmed primary Admin identity. Authenticated users cannot directly execute the private writer or redactor.
+- The P0 public audit RPC is SECURITY INVOKER and delegates to a private SECURITY DEFINER writer. The private writer independently verifies auth.uid() against the confirmed primary Admin identity. Authenticated users cannot execute the redactor directly.
 
 ### Admin identity
 - Production Auth contains the verified primary identity Dairybuy@gmail.com, but its role is currently customer.
@@ -65,7 +65,7 @@ Production writes: NOT AUTHORIZED / NOT PERFORMED
 - Both report three authenticated-executable public SECURITY DEFINER COD RPC wrappers: create_cod_order, cancel_customer_cod_order and transition_one_time_cod_order. These are intentional guarded entry points for atomic order creation, cancellation and fulfillment; their private implementations enforce identity, ownership and transactional rules. Do not blindly revoke or convert them.
 - Both report nine RLS-enabled/no-policy tables. The nine tables were inspected: anon/authenticated have no direct table grants; service_role retains operational access. This is an intentional service-only pattern, not an unprotected customer table.
 - The current issue list does not report unindexed foreign-key warnings. Informational unused-index findings remain; do not drop indexes without workload evidence.
-- P0 audit RPC design uses a SECURITY INVOKER public wrapper and a non-exposed private SECURITY DEFINER writer with an independent auth.uid() + primary-Admin check. The authenticated role can execute the guarded private function; the internal redactor remains inaccessible.
+- P0 audit RPC design uses a SECURITY INVOKER public wrapper and a private SECURITY DEFINER writer with an independent auth.uid() + primary-Admin check. The authenticated role can execute the guarded private function; the internal redactor remains inaccessible. Confirm `private` is not included in exposed PostgREST schemas during P0 verification.
 
 ### Test-driven corrections made during P0
 - Existing SQL cart and order tests used arbitrary synthetic Admin emails. Those fixtures now use the approved primary identity so the database's single-Admin email check is exercised.
