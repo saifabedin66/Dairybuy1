@@ -62,6 +62,12 @@ export default function LoginPage() {
               </div>
             </div>
 
+            <div className="-mt-2 text-right">
+              <Link href="/forgot-password" className="text-sm font-semibold text-[#0284C7] underline underline-offset-2">
+                Forgot password?
+              </Link>
+            </div>
+
             {state.error ? (
               <p role="alert" className="rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] px-4 py-3 text-sm text-[#9D174D]">
                 {state.error}
