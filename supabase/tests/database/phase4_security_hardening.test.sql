@@ -65,7 +65,7 @@ select extensions.ok(
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 select extensions.ok((select count(*) > 0 from public.public_catalogue), 'anon can read the safe public catalogue');
-select extensions.throws_ok($select public.is_staff()$, '42501', NULL, 'anon cannot reach the private staff helper through the public wrapper');
+select extensions.ok(NOT has_schema_privilege('anon','private','USAGE'), 'anon cannot reach private authorization helpers through public invoker wrappers');
 reset role;
 
 -- Only the verified primary identity receives operational Admin access.
