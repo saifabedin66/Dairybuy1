@@ -55,10 +55,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "Choose a milk type and vendor." }, { status: 400, headers });
     }
     const input = body as Record<string, unknown>;
-    if ((input["milkType"] !== "cow" && input["milkType"] !== "buffalo") ||
+    if ((input["milkType"] !== "cow" && input["milkType"] !== "buffalo" && input["milkType"] !== "canteen") ||
         typeof input["vendorId"] !== "string" ||
-        !/^[a-z0-9-]{2,80}$/.test(input["vendorId"])) {
-      return NextResponse.json({ success: false, error: "Choose cow or buffalo milk and an available vendor." }, { status: 400, headers });
+        !/^[a-z0-9-]{2,80}$/.test(input["vendorId"]) ||
+        (input["milkType"] === "canteen" && input["vendorId"] !== "canteen-milk-centre")) {
+      return NextResponse.json({ success: false, error: "Choose a valid milk type and its available supplier." }, { status: 400, headers });
     }
 
     const offerClient = supabase as unknown as SupabaseClient;
