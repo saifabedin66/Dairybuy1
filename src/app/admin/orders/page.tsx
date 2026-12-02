@@ -162,7 +162,7 @@ export default async function AdminOrdersPage({
               Order management
             </h1>
             <p className="mt-2 text-sm text-[#4D596B]">
-              One-time COD orders · Owner and admin access only
+              One-time COD orders · Primary Admin access only
             </p>
           </div>
           <Link
