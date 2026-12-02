@@ -171,7 +171,7 @@ export default async function AdminInventoryPage() {
               Physical inventory
             </h1>
             <p className="mt-2 text-sm text-[#64748B]">
-              Owner/admin only · Vendor receiving, audited adjustments and stock ledger
+              Primary Admin only · Vendor receiving, audited adjustments and stock ledger
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
