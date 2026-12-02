@@ -68,6 +68,7 @@ Production writes: NOT AUTHORIZED / NOT PERFORMED
 - P0 audit RPC design uses a SECURITY INVOKER public wrapper and a private SECURITY DEFINER writer with an independent auth.uid() + primary-Admin check. The authenticated role can execute the guarded private function; the internal redactor remains inaccessible. Confirm `private` is not included in exposed PostgREST schemas during P0 verification.
 
 ### Test-driven corrections made during P0
+- The first full regression run exposed a stale Phase 4 test assumption: anonymous callers cannot traverse the private schema through the SECURITY INVOKER helper. The test now asserts the intended `42501` denial rather than expecting a boolean result.
 - Existing SQL cart and order tests used arbitrary synthetic Admin emails. Those fixtures now use the approved primary identity so the database's single-Admin email check is exercised.
 - Added an explicit regression proving a legacy owner role cannot transition orders.
 - Updated the RLS policy-count regression to expect 42 non-inventory write policies after the three user_roles write policies are removed. Inventory intentionally has only the `inventory_read_admin` SELECT policy; writes are guarded RPC-only, not direct table policies.
