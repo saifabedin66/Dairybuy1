@@ -1,6 +1,6 @@
--- Phase 4.4.5.1: owner/admin-only atomic order transition regression.
+-- Phase 4.4.5.1: single-primary-Admin atomic order transition regression.
 BEGIN;
-SELECT extensions.plan(24);
+SELECT extensions.plan(25);
 
 SELECT extensions.ok(to_regprocedure('public.transition_one_time_cod_order(uuid,public.order_status_enum,text)') IS NOT NULL,
   'public fulfillment transition RPC exists');
@@ -75,12 +75,20 @@ FROM public.inventory
 WHERE product_variant_id='milk-cow-500ml'
   AND service_area_id='00000000-0000-0000-0000-000000000001';
 
+SELECT set_config('request.jwt.claim.sub','a1111111-1111-4111-8111-111111111111',true);
+SELECT set_config('request.jwt.claims','{"sub":"a1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+SELECT extensions.throws_ok(
+ $SELECT * FROM public.transition_one_time_cod_order('a5555555-0000-4000-8000-000000000002','confirmed',NULL)$,
+ '42501', NULL, 'legacy owner role cannot transition orders under the single-Admin policy');
+RESET ROLE;
+
 SELECT set_config('request.jwt.claim.sub','a3333333-3333-4333-8333-333333333333',true);
 SELECT set_config('request.jwt.claims','{"sub":"a3333333-3333-4333-8333-333333333333","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
 SELECT extensions.throws_ok(
  $$SELECT * FROM public.transition_one_time_cod_order('a5555555-0000-4000-8000-000000000002','confirmed',NULL)$$,
- '42501', NULL, 'manager role remains denied by the owner/admin-only boundary');
+ '42501', NULL, 'manager role remains denied by the primary-Admin-only boundary');
 RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','a4444444-4444-4444-8444-444444444444',true);
