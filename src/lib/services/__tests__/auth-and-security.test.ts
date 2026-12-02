@@ -8,8 +8,8 @@ import {
   roleHasPermission,
 } from '../auth-service';
 
-describe('Auth & Security Service - Customer/Admin RBAC boundary', () => {
-  it('retains the database enum values while documenting legacy roles', () => {
+describe('Auth & Security Service - single primary Super Admin boundary', () => {
+  it('retains legacy enum values only for database compatibility', () => {
     expect(ALL_ROLES).toEqual([
       'owner',
       'admin',
@@ -19,17 +19,17 @@ describe('Auth & Security Service - Customer/Admin RBAC boundary', () => {
     ]);
   });
 
-  it('recognizes only admin and owner as effective staff roles', () => {
-    expect(isStaffRole('owner')).toBe(true);
+  it('recognizes only the provisioned admin role as privileged', () => {
     expect(isStaffRole('admin')).toBe(true);
-    expect(isStaffRole('manager')).toBe(false);
-    expect(isStaffRole('operations_staff')).toBe(false);
-    expect(isStaffRole('customer')).toBe(false);
-    expect(isAdminOrOwner('owner')).toBe(true);
     expect(isAdminOrOwner('admin')).toBe(true);
+
+    for (const role of ['owner', 'manager', 'operations_staff', 'customer'] as const) {
+      expect(isStaffRole(role)).toBe(false);
+      expect(isAdminOrOwner(role)).toBe(false);
+    }
   });
 
-  it('grants operational permissions only to admin and owner', () => {
+  it('grants operational permissions only to the primary admin role', () => {
     const permissions: StaffPermission[] = [
       'manage_catalogue',
       'manage_pricing',
@@ -42,36 +42,18 @@ describe('Auth & Security Service - Customer/Admin RBAC boundary', () => {
     ];
 
     for (const permission of permissions) {
-      expect(roleHasPermission('owner', permission)).toBe(true);
       expect(roleHasPermission('admin', permission)).toBe(true);
+      expect(roleHasPermission('owner', permission)).toBe(false);
       expect(roleHasPermission('manager', permission)).toBe(false);
       expect(roleHasPermission('operations_staff', permission)).toBe(false);
       expect(roleHasPermission('customer', permission)).toBe(false);
     }
   });
 
-  it('mirrors the database role-assignment allowlist for owners', () => {
-    expect(canAssignRole('owner', 'owner', 'owner-1', 'owner-1')).toBe(true);
-    expect(canAssignRole('owner', 'admin', 'owner-1', 'admin-1')).toBe(true);
-    expect(canAssignRole('owner', 'customer', 'owner-1', 'customer-1')).toBe(true);
-    expect(canAssignRole('owner', 'manager', 'owner-1', 'manager-1')).toBe(false);
-    expect(canAssignRole('owner', 'operations_staff', 'owner-1', 'ops-1')).toBe(false);
-  });
-
-  it('prevents admins from assigning owner or legacy roles', () => {
-    expect(canAssignRole('admin', 'owner', 'admin-1', 'owner-1')).toBe(false);
-    expect(canAssignRole('admin', 'admin', 'admin-1', 'admin-2')).toBe(true);
-    expect(canAssignRole('admin', 'customer', 'admin-1', 'customer-1')).toBe(true);
-    expect(canAssignRole('admin', 'manager', 'admin-1', 'manager-1')).toBe(false);
-    expect(canAssignRole('admin', 'operations_staff', 'admin-1', 'ops-1')).toBe(false);
-    expect(canAssignRole('admin', 'admin', 'admin-1', 'admin-1')).toBe(false);
-    expect(canAssignRole('admin', 'customer', 'admin-1', 'admin-1')).toBe(false);
-  });
-
-  it('prevents customers and legacy roles from assigning any role', () => {
-    for (const assigner of ['customer', 'manager', 'operations_staff'] as const) {
+  it('does not allow authenticated users to assign any role', () => {
+    for (const assigner of ALL_ROLES) {
       for (const target of ALL_ROLES) {
-        expect(canAssignRole(assigner, target, 'user-1', 'user-2')).toBe(false);
+        expect(canAssignRole(assigner, target, 'actor-1', 'target-2')).toBe(false);
       }
     }
   });
