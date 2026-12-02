@@ -37,8 +37,12 @@ export async function signInAction(_state: AuthState, form: FormData): Promise<A
     if (error) return { error: /invalid login credentials/i.test(error.message) ? 'The email or password is incorrect.' : genericError };
     if (!await hasExpectedAuthUser(supabase.auth, data.user?.id)) return { error: genericError };
     if (data.user?.id) await recordAuthActivity(supabase, data.user.id, 'sign_in');
-  } catch {
-    return { error: 'The sign-in service is not configured correctly. Please try again later.' };
+  } catch (cause) {
+    console.error('[auth:sign-in] request failed', {
+      name: cause instanceof Error ? cause.name : 'UnknownError',
+      message: cause instanceof Error ? cause.message : 'Non-Error exception',
+    });
+    return { error: 'The sign-in service is temporarily unavailable. Please try again later.' };
   }
   redirect('/account');
 }
@@ -74,8 +78,12 @@ export async function signUpAction(_state: AuthState, form: FormData): Promise<A
       };
     }
     if (!await hasExpectedAuthUser(supabase.auth, data.user?.id)) return { error: genericError };
-  } catch {
-    return { error: 'The sign-up service is not configured correctly. Please try again later.' };
+  } catch (cause) {
+    console.error('[auth:sign-up] request failed', {
+      name: cause instanceof Error ? cause.name : 'UnknownError',
+      message: cause instanceof Error ? cause.message : 'Non-Error exception',
+    });
+    return { error: 'The sign-up service is temporarily unavailable. Please try again later.' };
   }
   redirect('/account');
 }
