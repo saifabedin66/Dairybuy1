@@ -70,7 +70,9 @@ async function signupAndConfirm(page: Page, request: APIRequestContext) {
 test.describe('Dairybuy Supabase authentication browser flows', () => {
   test('signup confirms email and provisions a customer account', async ({ page, request }) => {
     await signupAndConfirm(page, request);
-    await expect(page.getByText('customer', { exact: true })).toBeVisible();
+    await expect(page.getByText('Email address', { exact: true })).toBeVisible();
+    await expect(page.getByText('customer', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Role', { exact: true })).toHaveCount(0);
   });
 
   test('admin order queue requires authentication and rejects customer accounts', async ({ page, request }) => {
