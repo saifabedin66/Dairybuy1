@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Poppins, Roboto } from "next/font/google";
 import { BagProvider } from "@/components/bag/BagContext";
 import { BagDrawer } from "@/components/bag/BagDrawer";
-import { SiteFooter } from "@/components/layout/SiteFooter";
+import { StorefrontFooter } from "@/components/layout/StorefrontFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import "./globals.css";
@@ -57,7 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <BagProvider>
           <SiteHeader />
           <div className="flex-1">{children}</div>
-          <SiteFooter />
+          <StorefrontFooter />
           <MobileBottomNav />
           <BagDrawer />
         </BagProvider>
