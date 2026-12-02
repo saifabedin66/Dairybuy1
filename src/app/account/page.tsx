@@ -58,7 +58,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
             <div className="mt-3 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
                 <h1 className="text-3xl font-bold tracking-tight text-[#141923] sm:text-4xl">
-                  Welcome, {profile?.full_name || "there"}!
+                  Hello, {profile?.full_name || "there"}!
                 </h1>
                 <p className="mt-2 max-w-xl text-sm leading-6 text-[#4D596B] sm:text-base">
                   Your deliveries, subscriptions and personal details — all in one place.
