@@ -136,8 +136,8 @@ SELECT extensions.is(
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')
      AND p.prosrc ILIKE '%auth.uid()%'
      AND (p.prosrc ILIKE '%raise exception%' OR p.prosrc ILIKE '%42501%')),
-  25,
-  '25 private business implementations are callable through authenticated guarded wrappers; COD creation, cancellation and fulfillment transactions remain private-only'
+  26,
+  '26 private guarded implementations are callable by authenticated wrappers, including the new Admin audit writer; COD creation, cancellation and fulfillment implementations remain private-only'
 );
 
 SELECT extensions.ok(
