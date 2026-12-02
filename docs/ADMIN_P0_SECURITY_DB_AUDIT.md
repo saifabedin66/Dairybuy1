@@ -48,7 +48,8 @@ Production writes: NOT AUTHORIZED / NOT PERFORMED
 
 ### Auth configuration
 - Supabase leaked-password protection is disabled in both Dev and Production.
-- The available connected Supabase tools do not expose an Auth security-settings update action. This setting must be enabled through the Supabase Dashboard and verified; do not claim it has been changed.
+- Both projects belong to the Dairybuy Supabase organization, which is currently on the Free plan. Supabase documents leaked-password protection as Pro Plan and above; this is therefore a plan-level blocker, not merely an unclicked Dashboard toggle.
+- The connected Supabase tools do not expose an Auth security-settings update action. If the organization upgrades to Pro or above, enable the setting in each project's Auth password-security settings and verify it. Until then, record the warning as an accepted plan limitation; do not claim it has been changed.
 - Password is client-managed. Never create or request the Admin password.
 - Recovery email is not a second Auth login. Supabase password reset for the primary identity continues to target its verified primary email; the recovery contact needs a separately documented human-controlled recovery procedure.
 
