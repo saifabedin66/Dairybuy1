@@ -43,7 +43,7 @@ Production writes: NOT AUTHORIZED / NOT PERFORMED
 - Production Advisor reports three authenticated-executable SECURITY DEFINER public COD RPC wrappers: create_cod_order, cancel_customer_cod_order and transition_one_time_cod_order.
 - Their private implementations are intentionally not executable by API roles and contain identity/ownership checks. Preserve the documented boundary; do not blindly convert these wrappers to SECURITY INVOKER.
 - Nine tables are RLS-enabled with no policies: COD adjustments, delivery assignment links, cash handover tables, first-order offer tables and payment_webhook_events.
-- Read-only privilege inspection showed those tables are granted to service_role only; anon/authenticated have no direct table grants. This is an intentional RPC/service-only pattern unless a future reviewed requirement proves otherwise.
+- Read-only privilege inspection showed anon/authenticated have no direct table grants. service_role has direct grants on the first-order offer tables and payment_webhook_events; other operational tables are accessed through their reviewed private/RPC paths rather than direct API-role grants. These are intentional API-inaccessible patterns unless a future reviewed requirement proves otherwise.
 - audit_logs exists and eight private operational functions write audit records. Existing audit_logs has one row. There is no generic Admin audit writer yet for upcoming catalogue/settings modules.
 
 ### Auth configuration
@@ -63,7 +63,7 @@ Production writes: NOT AUTHORIZED / NOT PERFORMED
 ### Current Security Advisor snapshot (read-only)
 - Both Dev and Production currently report leaked-password protection disabled (warning).
 - Both report three authenticated-executable public SECURITY DEFINER COD RPC wrappers: create_cod_order, cancel_customer_cod_order and transition_one_time_cod_order. These are intentional guarded entry points for atomic order creation, cancellation and fulfillment; their private implementations enforce identity, ownership and transactional rules. Do not blindly revoke or convert them.
-- Both report nine RLS-enabled/no-policy tables. The nine tables were inspected: anon/authenticated have no direct table grants; service_role retains operational access. This is an intentional service-only pattern, not an unprotected customer table.
+- Both report nine RLS-enabled/no-policy tables. The nine tables were inspected: anon/authenticated have no direct table grants. Some have explicit service_role grants; others rely on private/RPC paths. This is an intentional API-inaccessible pattern, not an unprotected customer table.
 - The current issue list does not report unindexed foreign-key warnings. Informational unused-index findings remain; do not drop indexes without workload evidence.
 - P0 audit RPC design uses a SECURITY INVOKER public wrapper and a private SECURITY DEFINER writer with an independent auth.uid() + primary-Admin check. The authenticated role can execute the guarded private function; the internal redactor remains inaccessible. Confirm `private` is not included in exposed PostgREST schemas during P0 verification.
 
