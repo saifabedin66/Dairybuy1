@@ -145,7 +145,7 @@ export default async function AdminHomePage() {
           <div className="mb-4">
             <h2 className="text-xl font-bold text-[#141923]">Operations modules</h2>
             <p className="mt-1 text-sm text-[#64748B]">
-              Existing protected workflows. Access remains limited to owners and admins.
+              Existing protected workflows. Access remains limited to the single primary Dairybuy Admin.
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
