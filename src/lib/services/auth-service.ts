@@ -8,6 +8,12 @@
 
 import type { StaffPermission, UserRole } from '@/lib/supabase/types';
 
+export const PRIMARY_ADMIN_EMAIL = "dairybuy@gmail.com";
+
+export function isPrimaryAdminEmail(email: string | null | undefined): boolean {
+  return email?.trim().toLowerCase() === PRIMARY_ADMIN_EMAIL;
+}
+
 export const ALL_ROLES: readonly UserRole[] = [
   'owner',
   'admin',
