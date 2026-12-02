@@ -167,7 +167,7 @@ export function HomeMilkConfigurator({
   }, []);
 
   async function chooseComplimentaryMilk() {
-    if (milkType === "canteen" || !selectedVendorId || offerSaving) return;
+    if (!selectedVendorId || !selectedVariantId || offerSaving) return;
     setOfferSaving(true);
     setOfferMessage("");
     setOfferSaved(false);
@@ -186,7 +186,7 @@ export function HomeMilkConfigurator({
         throw new Error(payload.error || "This offer is not available right now.");
       }
       setOfferSaved(true);
-      setOfferMessage("Your free 250 ml " + milkType + " milk selection is saved for your first paid order.");
+      setOfferMessage("Your free 250 ml " + milkType + " milk from " + (selectedVendor?.name ?? "your selected supplier") + " is saved for your first paid order.");
     } catch (error) {
       setOfferMessage(error instanceof Error ? error.message : "Unable to save your offer selection.");
     } finally {
@@ -459,22 +459,22 @@ export function HomeMilkConfigurator({
               </div>
             </div>
 
-            {milkType !== "canteen" && offerAvailable ? (
+            {offerAvailable ? (
               <div className="mt-4 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold tracking-wide text-[#9D174D]">FIRST ORDER GIFT</span>
                   <span className="rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-[#9D174D]">FREE · 250 ml</span>
                 </div>
                 <p className="mt-2 text-sm font-semibold text-[#141923]">
-                  {milkTypeLabel(milkType)} from {activeVendor?.name ?? "your selected vendor"}
+                  {milkTypeLabel(milkType)} from {selectedVendor?.name ?? "your selected supplier"}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-[#4D596B]">
-                  Choose this milk and vendor for your complimentary 250 ml. Available to first-time customers with their first paid order, while the first 100 offers last.
+                  {milkType === "canteen" ? "Your complimentary pack will come from the Canteen Milk Centre." : "Choose your preferred vendor for the complimentary 250 ml pack."} Available to first-time customers with their first paid order, while the first 100 offers last.
                 </p>
                 <button
                   type="button"
                   onClick={chooseComplimentaryMilk}
-                  disabled={!activeVendor || offerSaving || !activeVendor.orderingEnabled}
+                  disabled={!selectedVendor || !selectedVendorId || !selectedVariantId || offerSaving || (milkType === "canteen" ? !canteenVendor?.orderable : !activeVendor?.orderingEnabled)}
                   className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-[#E11D48] bg-white px-3 py-2 text-sm font-bold text-[#BE123C] disabled:opacity-55"
                 >
                   {offerSaving ? "Saving selection…" : offerSaved ? "Gift selection saved" : "Choose this free 250 ml"}
