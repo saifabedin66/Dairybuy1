@@ -144,7 +144,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
         <AddressBook />
         <div className="mt-6 flex justify-end">
           <form action={signOutAction}>
-            <button type="submit" className="min-h-11 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] px-5 py-2.5 text-sm font-semibold text-[#9D174D] transition-colors hover:bg-[#FBCFE8]/40">Log out</button>
+            <button type="submit" className="min-h-11 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] px-5 py-2.5 text-sm font-semibold text-[#9D174D] transition-colors hover:bg-[#FBCFE8]/40">Logout</button>
           </form>
         </div>
       </Container>
