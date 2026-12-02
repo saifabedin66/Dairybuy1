@@ -1,10 +1,11 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { SiteFooter } from "@/components/layout/SiteFooter";
 
-export function StorefrontFooter() {
+export function StorefrontFooter({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   const pathname = usePathname();
   if (pathname.startsWith("/admin")) return null;
-  return <SiteFooter />;
+  return children;
 }
