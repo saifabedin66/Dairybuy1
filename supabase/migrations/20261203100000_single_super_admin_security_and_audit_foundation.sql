@@ -212,8 +212,8 @@ BEGIN
 END;
 $function$;
 
--- PostgREST entry point is SECURITY INVOKER. The private implementation
--- validates the JWT identity and performs the privileged insert.
+-- PostgREST entry point is SECURITY DEFINER and calls the guarded private
+-- implementation. That implementation derives the actor from auth.uid().
 CREATE OR REPLACE FUNCTION public.write_admin_audit_log(
   p_action text,
   p_table_name text,
@@ -223,7 +223,7 @@ CREATE OR REPLACE FUNCTION public.write_admin_audit_log(
 )
 RETURNS uuid
 LANGUAGE sql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
 AS $function$
   SELECT private.write_admin_audit_log(
@@ -234,9 +234,7 @@ $function$;
 REVOKE ALL ON FUNCTION private.redact_audit_payload(jsonb)
   FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.write_admin_audit_log(text, text, text, jsonb, jsonb)
-  FROM PUBLIC, anon, service_role;
-GRANT EXECUTE ON FUNCTION private.write_admin_audit_log(text, text, text, jsonb, jsonb)
-  TO authenticated;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 REVOKE ALL ON FUNCTION public.write_admin_audit_log(text, text, text, jsonb, jsonb)
   FROM PUBLIC, anon, service_role;
