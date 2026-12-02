@@ -21,7 +21,7 @@ export function ProductDetail({ slug }: ProductDetailProps) {
   const [error, setError] = useState<string | null>(null);
   const [variantId, setVariantId] = useState("");
   const [quantity, setQuantity] = useState(1);
-  const { addItem, openBag } = useBag();
+  const { addItem, openBag, getQuantity } = useBag();
 
   const loadCatalogue = useCallback(() => {
     setLoading(true);
@@ -79,6 +79,10 @@ export function ProductDetail({ slug }: ProductDetailProps) {
   const selectedVariant =
     orderableVariants.find((variant) => variant.id === variantId) ??
     orderableVariants[0];
+  const selectedBagKey = product && selectedVariant
+    ? catalogueBagKey(product.id, selectedVariant.id)
+    : "";
+  const alreadyInBag = Boolean(selectedBagKey && getQuantity(selectedBagKey) > 0);
 
   if (loading) {
     return (
@@ -257,6 +261,10 @@ export function ProductDetail({ slug }: ProductDetailProps) {
                         <Button
                           className="mt-5 w-full"
                           onClick={() => {
+                            if (alreadyInBag) {
+                              openBag();
+                              return;
+                            }
                             addItem({
                               key: catalogueBagKey(product.id, selectedVariant.id),
                               kind: "catalogue",
@@ -271,8 +279,9 @@ export function ProductDetail({ slug }: ProductDetailProps) {
                             openBag();
                           }}
                         >
-                          Add {quantity} to Bag · ₹
-                          {(selectedVariant.finalPriceInr ?? 0) * quantity}
+                          {alreadyInBag
+                            ? "Go to Cart"
+                            : `Add {quantity} to Bag · ₹${(selectedVariant.finalPriceInr ?? 0) * quantity}`}
                         </Button>
                       </>
                     ) : null}
