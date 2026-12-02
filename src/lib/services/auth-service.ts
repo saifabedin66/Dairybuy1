@@ -6,7 +6,7 @@
  * Role assignment is not an application operation; new signups remain customers.
  */
 
-import { StaffPermission, UserRole } from '@/lib/supabase/types';
+import type { StaffPermission, UserRole } from '@/lib/supabase/types';
 
 export const ALL_ROLES: readonly UserRole[] = [
   'owner',
