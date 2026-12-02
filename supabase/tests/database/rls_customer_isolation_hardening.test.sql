@@ -72,7 +72,7 @@ SELECT set_config('dairybuy.test_user_b',
   (SELECT user_id::text FROM public.user_roles
    WHERE role='customer'
      AND user_id IN (SELECT id FROM public.profiles)
-     AND user_id <> (SELECT user_id FROM public.user_roles WHERE role='owner' LIMIT 1)
+     AND user_id <> (SELECT user_id FROM public.user_roles WHERE role='admin' LIMIT 1)
      AND user_id::text <> current_setting('dairybuy.test_user_a')
    ORDER BY user_id LIMIT 1), true);
 
