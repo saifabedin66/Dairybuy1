@@ -376,7 +376,8 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       orderIds.push(deliveryOrderId);
       await expect(page.getByRole("heading", { name: "Thanks, your order is placed!" })).toBeVisible();
 
-      const adminEmail = newTestEmail();
+      // Local-only synthetic Admin fixture must use the one approved primary identity.
+      const adminEmail = "Dairybuy@gmail.com";
       const { data: adminResult, error: adminCreateError } = await service.auth.admin.createUser({
         email: adminEmail,
         password: "Dairybuy-Admin-E2E-Only-2026!",
