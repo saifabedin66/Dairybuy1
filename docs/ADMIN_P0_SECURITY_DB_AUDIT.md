@@ -12,10 +12,18 @@ Production writes: NOT AUTHORIZED / NOT PERFORMED
 - GitHub main contains 71 SQL migration files.
 - Supabase Dev ledger contains 67 migrations; latest version is 20261127145811 (customer_activity_events).
 - Supabase Production ledger contains 70 migrations; latest version is 20261201114811.
-- Dev uses migration version 20261127145811 for customer_activity_events, while the repository and Production use 20261127165343.
-- Production contains historical version aliases for delivery cutoff and category-label migrations: 20261130173400 and 20261130173405. The repository files use 20261128090000 and 20261130210000 respectively.
-- Repository migration 20261202120000_extend_first_order_250ml_offer_to_canteen.sql is not recorded in the Production ledger.
-- Migration versions and schema effects must be reconciled before any push. Do not run db push or migration repair based only on counts or filenames.
+- Dev records customer_activity_events as version 20261127145811, while the repository and Production record it as 20261127165343. The actual Dev and Production table columns, indexes, RLS policies and Realtime publication membership were inspected and match. This is a historical ledger-version mismatch, not an observed schema mismatch.
+- Production contains delivery-cutoff and category-label changes under historical versions 20261130173400 and 20261130173405; the repository files are 20261128090000_correct_customer_delivery_order_cutoffs.sql and 20261130210000_correct_storefront_category_labels.sql. Dev has no ledger rows for these. Dev's active delivery slots already match the approved 08:00–11:00 / 17:00–21:00 windows and 07:00 / 16:00 cutoffs, but its category data is stale (Milk is still labelled Fresh Milk and Firni is absent).
+- Production records 20261201114811 as 20261201174500_align_subscription_cancellation_deadline. Its function logic allows cancellation through the stated deadline and blocks only after it. Dev's function currently blocks at the exact deadline (>=), so Dev is behind on this behavior.
+- Repository migration 20261202120000_extend_first_order_250ml_offer_to_canteen.sql is not recorded in either database. The complimentary Canteen 250 ml variant is absent in both Dev and Production. This remains a pending repo migration; inspect its function anchors and product/vendor prerequisites before applying it.
+- No migration repair, remote db push, or production migration was run during this audit. Reconcile using exact SQL/schema evidence and the approved migration workflow; never repair history based only on counts or filenames.
+
+### Additional verified database findings
+- Production Auth has a verified Dairybuy@gmail.com identity, but its current role is customer. The existing Admin role assignment belongs to a different legacy identity. The P0 migration promotes only the confirmed primary email and demotes other legacy owner/admin role rows to customer, preserving access as ordinary customer accounts.
+- Production user_roles currently grants authenticated INSERT, UPDATE and DELETE and has three corresponding management policies. P0 removes those write policies and table privileges; authenticated users retain only RLS-filtered SELECT access.
+- Production's audit_logs table already exists with Admin-only SELECT policy. Its user_id is nullable, action/table_name are varchar fields, and old/new snapshots are JSONB; the P0 audit writer validates lengths, derives actor from auth.uid(), and redacts credential-like JSON keys.
+- Existing public helper RPCs (is_admin_or_owner, is_owner, is_staff, has_staff_permission) are executable by anon as boolean-returning wrappers. They do not mutate state; the private SECURITY DEFINER implementations perform the actual identity check. The P0 change keeps the public wrappers compatible.
+- The P0 public audit RPC is SECURITY DEFINER but delegates only to a private writer that independently verifies auth.uid() against the confirmed primary Admin identity. Authenticated users cannot directly execute the private writer or redactor.
 
 ### Admin identity
 - Production Auth contains the verified primary identity Dairybuy@gmail.com, but its role is currently customer.
