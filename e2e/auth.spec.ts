@@ -78,7 +78,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
   test('admin order queue requires authentication and rejects customer accounts', async ({ page, request }) => {
     await page.goto('/admin/orders');
     await expect(page).toHaveURL((url) =>
-      url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/admin/orders',
+      url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/admin',
     );
 
     await signupAndConfirm(page, request);
