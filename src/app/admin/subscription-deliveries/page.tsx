@@ -143,7 +143,7 @@ export default async function AdminSubscriptionDeliveriesPage({
               Subscription deliveries
             </h1>
             <p className="mt-2 text-sm text-[#4D596B]">
-              Owner/admin operations · Up to 100 matching deliveries
+              Primary Admin operations · Up to 100 matching deliveries
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
