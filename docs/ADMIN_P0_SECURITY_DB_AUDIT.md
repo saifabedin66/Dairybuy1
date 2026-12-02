@@ -60,6 +60,20 @@ Production writes: NOT AUTHORIZED / NOT PERFORMED
 - production-apply-pending-migrations.yml has mismatched confirmation text and stale assumptions (69 local / 67 remote / two pending) that do not match the current 71/70 state.
 - These workflows must not be dispatched until a new reviewed parity procedure replaces the stale assumptions. No production migration workflow was run.
 
+### Current Security Advisor snapshot (read-only)
+- Both Dev and Production currently report leaked-password protection disabled (warning).
+- Both report three authenticated-executable public SECURITY DEFINER COD RPC wrappers: create_cod_order, cancel_customer_cod_order and transition_one_time_cod_order. These are intentional guarded entry points for atomic order creation, cancellation and fulfillment; their private implementations enforce identity, ownership and transactional rules. Do not blindly revoke or convert them.
+- Both report nine RLS-enabled/no-policy tables. The nine tables were inspected: anon/authenticated have no direct table grants; service_role retains operational access. This is an intentional service-only pattern, not an unprotected customer table.
+- The current issue list does not report unindexed foreign-key warnings. Informational unused-index findings remain; do not drop indexes without workload evidence.
+- P0 audit RPC design uses a SECURITY INVOKER public wrapper and a non-exposed private SECURITY DEFINER writer with an independent auth.uid() + primary-Admin check. The authenticated role can execute the guarded private function; the internal redactor remains inaccessible.
+
+### Test-driven corrections made during P0
+- Existing SQL cart and order tests used arbitrary synthetic Admin emails. Those fixtures now use the approved primary identity so the database's single-Admin email check is exercised.
+- Added an explicit regression proving a legacy owner role cannot transition orders.
+- Updated the RLS policy-count regression to expect 45 non-role write policies after the three user_roles write policies are removed.
+- Updated customer-isolation fixture selection to exclude the Admin role rather than a legacy owner role.
+- Updated the full COD browser journey's disposable local Admin fixture to use the primary identity; it never uses a production account or password.
+
 ## 2. P0 implementation sequence
 
 1. Keep the current long-lived feature branch and add phase CI on pushes to that branch.
