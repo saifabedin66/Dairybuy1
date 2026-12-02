@@ -118,11 +118,11 @@ BEGIN
 
   CASE pg_catalog.jsonb_typeof(p_payload)
     WHEN 'object' THEN
-      SELECT pg_catalog.coalesce(
+      SELECT COALESCE(
         pg_catalog.jsonb_object_agg(
           entry.key,
           CASE
-            WHEN entry.key ~* '(password|token|secret|authorization|cookie|api[_-]?key|service[_-]?role|credential|otp)'
+            WHEN entry.key ~* '(password|token|secret|authorization|cookie|api[_-]?key|private[_-]?key|access[_-]?key|service[_-]?role|credential|otp|jwt|bearer)'
               THEN '"[REDACTED]"'::jsonb
             ELSE private.redact_audit_payload(entry.value)
           END
@@ -133,7 +133,7 @@ BEGIN
       FROM pg_catalog.jsonb_each(p_payload) AS entry(key, value);
       RETURN v_result;
     WHEN 'array' THEN
-      SELECT pg_catalog.coalesce(
+      SELECT COALESCE(
         pg_catalog.jsonb_agg(private.redact_audit_payload(entry.value)),
         '[]'::jsonb
       )
@@ -188,8 +188,8 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  IF pg_catalog.coalesce(pg_catalog.pg_column_size(p_old_values), 0) > 16384
-     OR pg_catalog.coalesce(pg_catalog.pg_column_size(p_new_values), 0) > 16384 THEN
+  IF COALESCE(pg_catalog.pg_column_size(p_old_values), 0) > 16384
+     OR COALESCE(pg_catalog.pg_column_size(p_new_values), 0) > 16384 THEN
     RAISE EXCEPTION 'Audit snapshot exceeds the 16 KB limit'
       USING ERRCODE = '22023';
   END IF;
