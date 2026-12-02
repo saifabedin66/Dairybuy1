@@ -3,6 +3,20 @@
 -- attached by the trusted COD transaction to an otherwise-paid first order.
 BEGIN;
 
+-- The original offer tables intentionally started with cow/buffalo only.
+-- Extend both saved selections and claims to the Canteen milk enum value.
+ALTER TABLE public.first_order_milk_offer_selections
+  DROP CONSTRAINT IF EXISTS first_order_milk_offer_selections_milk_type_check;
+ALTER TABLE public.first_order_milk_offer_selections
+  ADD CONSTRAINT first_order_milk_offer_selections_milk_type_check
+  CHECK (milk_type IN ('cow', 'buffalo', 'canteen'));
+
+ALTER TABLE public.first_order_milk_offer_claims
+  DROP CONSTRAINT IF EXISTS first_order_milk_offer_claims_milk_type_check;
+ALTER TABLE public.first_order_milk_offer_claims
+  ADD CONSTRAINT first_order_milk_offer_claims_milk_type_check
+  CHECK (milk_type IN ('cow', 'buffalo', 'canteen'));
+
 INSERT INTO public.product_variants (
   id, product_id, variant_name, pack_size, pack_unit, unit_quantity,
   purchase_price_paise, sheet_delivery_component_paise, final_price_paise, is_orderable
