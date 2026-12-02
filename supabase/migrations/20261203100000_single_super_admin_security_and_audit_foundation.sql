@@ -3,7 +3,15 @@
 -- This migration changes database authorization; production application is separately gated.
 BEGIN;
 
-DO $migration$
+-- Keep the role-provisioning operation repeatable but unavailable to API roles.
+-- The migration owner is the only caller; it selects the verified primary email
+-- and never accepts a caller-supplied user ID or email.
+CREATE OR REPLACE FUNCTION private.provision_primary_admin()
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
 DECLARE
   v_primary_admin_id uuid;
   v_email_confirmed_at timestamptz;
@@ -24,36 +32,39 @@ BEGIN
       RAISE EXCEPTION
         'Primary Admin Dairybuy@gmail.com is missing; refusing to demote existing privileged identities';
     END IF;
-  ELSE
-    IF v_email_confirmed_at IS NULL THEN
-      RAISE EXCEPTION
-        'Primary Admin Dairybuy@gmail.com must have a verified email before Admin provisioning';
-    END IF;
-
-    -- Preserve former privileged accounts as ordinary customers.
-    INSERT INTO public.user_roles (user_id, role)
-    SELECT DISTINCT ur.user_id, 'customer'::public.user_role_enum
-    FROM public.user_roles AS ur
-    WHERE ur.role IN ('owner'::public.user_role_enum, 'admin'::public.user_role_enum)
-      AND ur.user_id <> v_primary_admin_id
-    ON CONFLICT (user_id, role) DO NOTHING;
-
-    DELETE FROM public.user_roles
-    WHERE role IN ('owner'::public.user_role_enum, 'admin'::public.user_role_enum)
-      AND user_id <> v_primary_admin_id;
-
-    -- Replace any legacy owner/customer role rows on the primary identity with
-    -- the single canonical admin assignment.
-    DELETE FROM public.user_roles
-    WHERE user_id = v_primary_admin_id
-      AND role <> 'admin'::public.user_role_enum;
-
-    INSERT INTO public.user_roles (user_id, role)
-    VALUES (v_primary_admin_id, 'admin'::public.user_role_enum)
-    ON CONFLICT (user_id, role) DO NOTHING;
+    RETURN;
   END IF;
+
+  IF v_email_confirmed_at IS NULL THEN
+    RAISE EXCEPTION
+      'Primary Admin Dairybuy@gmail.com must have a verified email before Admin provisioning';
+  END IF;
+
+  INSERT INTO public.user_roles (user_id, role)
+  SELECT DISTINCT ur.user_id, 'customer'::public.user_role_enum
+  FROM public.user_roles AS ur
+  WHERE ur.role IN ('owner'::public.user_role_enum, 'admin'::public.user_role_enum)
+    AND ur.user_id <> v_primary_admin_id
+  ON CONFLICT (user_id, role) DO NOTHING;
+
+  DELETE FROM public.user_roles
+  WHERE role IN ('owner'::public.user_role_enum, 'admin'::public.user_role_enum)
+    AND user_id <> v_primary_admin_id;
+
+  DELETE FROM public.user_roles
+  WHERE user_id = v_primary_admin_id
+    AND role <> 'admin'::public.user_role_enum;
+
+  INSERT INTO public.user_roles (user_id, role)
+  VALUES (v_primary_admin_id, 'admin'::public.user_role_enum)
+  ON CONFLICT (user_id, role) DO NOTHING;
 END;
-$migration$;
+$function$;
+
+REVOKE ALL ON FUNCTION private.provision_primary_admin()
+  FROM PUBLIC, anon, authenticated, service_role;
+
+SELECT private.provision_primary_admin();
 
 -- A constant-valued partial unique index allows at most one Admin role row.
 CREATE UNIQUE INDEX IF NOT EXISTS user_roles_single_admin_idx
