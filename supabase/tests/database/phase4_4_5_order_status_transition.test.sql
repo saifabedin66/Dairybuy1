@@ -25,7 +25,7 @@ SELECT extensions.ok(NOT EXISTS (
 INSERT INTO auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
 VALUES
  ('a1111111-1111-4111-8111-111111111111','authenticated','authenticated','phase445-owner@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
- ('a2222222-2222-4222-8222-222222222222','authenticated','authenticated','phase445-admin@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
+ ('a2222222-2222-4222-8222-222222222222','authenticated','authenticated','Dairybuy@gmail.com','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
  ('a3333333-3333-4333-8333-333333333333','authenticated','authenticated','phase445-manager@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
  ('a4444444-4444-4444-8444-444444444444','authenticated','authenticated','phase445-ops@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
  ('a5555555-5555-4555-8555-555555555555','authenticated','authenticated','phase445-customer@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
