@@ -158,6 +158,8 @@ jobs:
           src/app/admin/vendors/VendorForms.tsx
           src/app/admin/vendors/page.tsx
           src/app/admin/pricing/page.tsx
+          src/lib/services/catalogue-db-service.ts
+          src/lib/services/catalogue-db-service.test.ts
           src/app/admin/inventory/actions.ts
           src/app/admin/inventory/InventoryOperations.tsx
           src/lib/services/admin-inventory.ts
