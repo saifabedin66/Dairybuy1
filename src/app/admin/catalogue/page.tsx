@@ -4,6 +4,7 @@ import {
   CategoryForm,
   ProductForm,
   ProductImageForm,
+  SetPrimaryImageForm,
   VariantForm,
 } from "./CatalogueForms";
 
@@ -107,6 +108,7 @@ export default async function AdminCataloguePage() {
                     <p className="font-medium text-slate-800">{products.find((p) => p.id === image.product_id)?.name ?? image.product_id}</p>
                     <p className="break-all text-xs text-slate-500">{image.image_url}</p>
                     <p className="mt-1 text-xs text-slate-400">{image.is_primary ? "Primary" : "Gallery"} · Order {image.display_order}</p>
+                    {!image.is_primary ? <SetPrimaryImageForm imageId={image.id} /> : null}
                   </li>
                 ))}
                 {!images.length ? <li className="py-3 text-sm text-slate-500">No image records found.</li> : null}
