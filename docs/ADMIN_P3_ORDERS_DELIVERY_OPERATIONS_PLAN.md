@@ -1,6 +1,6 @@
 # Dairybuy Admin P3 — Orders & Delivery Operations
 
-**Status:** P3.0 and P3.1 complete; P3.2 implementation in progress  
+**Status:** P3.0, P3.1 and P3.2 complete; P3.3 implementation in progress  
 **Repository:** `aryankhanstudent19-a11y/Dairybuy1`  
 **Branch:** `feat/admin-p0-p8` (reuse only; no new branch)  
 **PR:** #36 (keep open and draft; do not merge)  
@@ -95,6 +95,8 @@ Deliver a safe, auditable operational workspace for one-time orders and delivery
 6. Add unit tests for the server actions: RPC selection, no follow-up transition call after atomic dispatch, authorization/error mapping, malformed IDs and stale state.
 
 Exit evidence: database and action tests prove atomicity, idempotency, grouping, actor integrity and COD/payment separation.
+
+**P3.2 completion evidence (2026-12-03):** atomic one-time and subscription dispatch wrappers; one-time dispatch pgTAP 23/23; assignment/security pgTAP 14/14; same-order and same-group concurrency script; action unit tests; latest-head Auth PR checks, database/RBAC, build/verify and storefront performance all green on `de1233c595bab05f6a7e512a39f0e495ac89850c`. No hosted database, merge or deployment was performed.
 
 ### P3.3 — COD collection, handover and financial workspace
 1. Reuse existing RPCs only: `record_cod_cash_collection`, `get_admin_cod_collection`, `review_cod_cash_collection`, `resolve_cod_collection_discrepancy`, `get_my_unhanded_cod_collections`, `submit_delivery_cash_handover`, `review_delivery_cash_handover`, `correct_delivery_cash_handover`, and `get_admin_cod_financial_report`. Do not grant direct table access or introduce a parallel ledger.
