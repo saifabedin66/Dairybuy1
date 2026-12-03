@@ -16,7 +16,10 @@ vi.mock("next/cache", () => ({
 import { transitionOrderAction } from "./actions";
 
 const orderId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
-let rpcSpy: ReturnType<typeof vi.fn>;
+let rpcSpy: (name: string, args: Record<string, unknown>) => Promise<{
+  data: unknown;
+  error: null;
+}>;
 
 describe("transitionOrderAction", () => {
   beforeEach(() => {
@@ -33,7 +36,7 @@ describe("transitionOrderAction", () => {
         error: null,
       });
     const supabase = {
-      rest: { rpc: rpcSpy },
+      rest: { rpc: (...args: [string, Record<string, unknown>]) => rpcSpy(...args) },
       rpc(name: string, args: Record<string, unknown>) {
         return this.rest.rpc(name, args);
       },
