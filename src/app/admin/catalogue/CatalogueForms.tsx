@@ -6,6 +6,7 @@ import {
   saveCategoryAction,
   saveProductAction,
   saveVariantAction,
+  setPrimaryProductImageAction,
   type AdminMutationState,
 } from "./actions";
 
@@ -105,4 +106,18 @@ export function ProductImageForm({ products }: { products: Array<{ id: string; n
     <p className="text-xs text-slate-500">Images are added as non-primary records. Upload/storage bucket configuration is not changed by this screen.</p>
     <Status state={state} /><SaveButton />
   </form>;
+}
+
+
+export function SetPrimaryImageForm({ imageId }: { imageId: string }) {
+  const [state, action, pending] = useActionState(setPrimaryProductImageAction, initial);
+  return (
+    <form action={action} className="mt-2 flex flex-wrap items-center gap-2">
+      <input type="hidden" name="image_id" value={imageId} />
+      <button type="submit" disabled={pending} className="min-h-8 rounded-lg border border-sky-200 bg-white px-3 py-1 text-xs font-semibold text-sky-800 hover:bg-sky-50 disabled:opacity-50">
+        {pending ? "Updating…" : "Make primary"}
+      </button>
+      {state.message ? <span role="status" className="text-xs text-slate-600">{state.message}</span> : null}
+    </form>
+  );
 }
