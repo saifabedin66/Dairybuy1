@@ -73,3 +73,60 @@ Deliver a safe, auditable operational workspace for one-time orders and delivery
 - Preserve customer RLS isolation and immutable order snapshots.
 - No hosted Dev/Production database writes, deployment, DNS or Hostinger changes.
 - Reuse `feat/admin-p0-p8`; no new branch and no intermediate merge.
+
+## 5. Advanced implementation plan — audit findings (2026-12-03)
+
+### Confirmed current state
+- P3.0 baseline audit and P3.1 queue/detail are implemented; retain their existing authorization and pagination behavior.
+- P3.2 one-time dispatch currently invokes assignment and order transition as two separate RPC transactions. A cancellation/status race between them can leave a stale assignment link even though dispatch failed.
+- P3.2 subscription dispatch likewise assigns and starts through separate RPC transactions.
+- The P3.2 pgTAP file currently checks function/trigger/grant definitions; it does not exercise a complete fixture-backed dispatch, retry, rollback or concurrent same-order request.
+- The existing COD collection, collection review, discrepancy adjustment, cash handover, handover review/correction and financial report database RPCs already exist. Their backing tables intentionally have RLS enabled and no direct API grants/policies. There is no Admin COD/cash-handover workspace in the current /admin navigation.
+- Existing COD collection logic records money independently from order delivery; payment is captured only by successful Admin verification. Handover acceptance is a separate cash-to-office event and must not capture a payment.
+- Customer cancellation is enforced in the database using Asia/Kolkata time and slot-specific 07:00 / 16:00 deadlines. Current cancellation pgTAP coverage is largely privilege/contract-oriented; the existing browser journey exercises a future-date cancellation, not exact cutoff boundaries or dispatch/cancel races.
+- Existing browser coverage exercises a customer-created one-time COD order, Admin status progression, customer delivery confirmation and pending COD state. It does not fully assert Primary Admin dispatch assignment, subscription dispatch assignment, cash collection/handover, or the failure/race paths required for the P3 exit gate.
+
+### P3.2 — Atomic dispatch and assignment hardening
+1. Add one guarded transactional dispatch RPC for one-time COD that performs Primary Admin assignment and `out_for_delivery` transition in the same transaction. If the transition fails, assignment/link/audit changes must roll back.
+2. Add an equivalent guarded transactional subscription dispatch RPC that assigns the authenticated Primary Admin and starts the delivery atomically; preserve existing subscription status and reservation state machines.
+3. Change both Admin server actions to call only the atomic dispatch RPC; keep complete/fail actions on their existing guarded RPCs.
+4. Expand pgTAP to fixture-backed cases: non-Admin denial, wrong order type/payment/status, no-assignment dispatch rejection, successful Primary Admin assignment, same-order replay, same-run grouping across orders, cross-date/slot/area isolation, assignment actor, dispatch-run state, customer delivery confirmation, and rollback when transition is invalid.
+5. Add a database concurrency regression for two simultaneous dispatch requests on the same order and different orders in the same delivery group. Assert exactly one link per order, one active run for the group, no duplicate audit/link records and consistent status.
+6. Add unit tests for the server actions: RPC selection, no follow-up transition call after atomic dispatch, authorization/error mapping, malformed IDs and stale state.
+
+Exit evidence: database and action tests prove atomicity, idempotency, grouping, actor integrity and COD/payment separation.
+
+### P3.3 — COD collection, handover and financial workspace
+1. Reuse existing RPCs only: `record_cod_cash_collection`, `get_admin_cod_collection`, `review_cod_cash_collection`, `resolve_cod_collection_discrepancy`, `get_my_unhanded_cod_collections`, `submit_delivery_cash_handover`, `review_delivery_cash_handover`, `correct_delivery_cash_handover`, and `get_admin_cod_financial_report`. Do not grant direct table access or introduce a parallel ledger.
+2. Add a Primary-Admin-only Admin COD workspace and navigation entry. Show delivered one-time COD orders, recorded collection state, amount variance, receipt/note, review status and handover status from guarded RPC/report results.
+3. Add server actions for record, verify/reject, discrepancy correction, handover submission, accept/dispute and recount correction. Validate IDs, integer paise, reason/evidence lengths and idempotency keys on the server; map database errors without exposing SQL.
+4. Show collected cash, disputed/rejected collections, pending verification, unhanded cash and handover batches separately. A handover is not a payment capture; only exact verified collection settles COD.
+5. Add report filters by Kolkata business date range, service area and operator, with explicit paise-to-INR formatting. Preserve pagination/limits to avoid loading unbounded financial history.
+6. Add pgTAP assertions for exact/short/over collection, duplicate replay, wrong actor/assignment, review verify/reject, discrepancy correction before/after handover, handover grouping/idempotency, exact/short handover review, correction evidence, report isolation and no accidental payment capture.
+7. Keep operator identity as the single authenticated Primary Admin. Do not create staff accounts, role logins or fake delivery agents.
+
+Exit evidence: every collection/handover transition is server- and DB-authorized, audited, idempotent and financially separated; the report reconciles to source RPC totals.
+
+### P3.4 — Cancellation, ownership, dispatch race and immutable snapshots
+1. Add functional pgTAP fixtures for morning and evening deadlines with deterministic database clock handling; verify before, exactly at, and after 07:00 / 16:00 Kolkata time and on a non-delivery date.
+2. Verify only the owning customer can cancel; Admin cannot use the customer cancellation RPC as a substitute for fulfillment controls; anonymous and another customer are denied.
+3. Race customer cancellation against Admin dispatch using the order row lock. Exactly one valid terminal path must win; no stale assignment, duplicate history, negative reservation or double release may remain.
+4. Assert cancellation is rejected after dispatch, delivery or payment settlement; cancellation before cutoff releases each reserved inventory row exactly once and leaves COD payment pending with no collection/refund record.
+5. Assert order item price, vendor, product and address snapshots remain unchanged through status, delivery, cancellation and collection workflows.
+6. Add customer-facing E2E coverage for exact cutoff display/behavior without exposing cutoff text outside the cancellation flow.
+
+Exit evidence: cutoff boundary, owner isolation, race, inventory ledger and immutable snapshots pass against disposable local Supabase.
+
+### P3.5 — Full Admin lifecycle, mobile and phase gate
+1. Extend browser E2E for one-time order queue/detail/filter/pagination, dispatch assignment/run grouping, customer delivery confirmation, subscription dispatch/complete/fail, COD collection/review/handover and report.
+2. Verify duplicate clicks/reloads, stale forms, invalid transitions, no payment capture on delivery/handover, and no unauthorized customer/admin route or RPC access.
+3. Add mobile viewport checks for Admin navigation, order detail, dispatch actions, COD forms and report tables; verify no horizontal overflow or inaccessible controls.
+4. Run full final-head checks: YAML, lint, TypeScript, unit tests, pgTAP/RLS, concurrency scripts, Playwright Auth/Admin/customer E2E, production build and storefront performance.
+5. Inspect all P3 migration diffs and test artifacts; document that only disposable local Supabase was used. Do not run hosted migrations, merge or deploy.
+
+### Execution order and gates
+- P3.2 atomic RPC + DB/action tests first; wait for all relevant CI checks to pass before P3.3.
+- P3.3 Admin COD workspace and financial regression next; wait for relevant CI checks to pass before P3.4.
+- P3.4 cutoff/race/snapshot tests next; debug and rerun until green before P3.5.
+- P3.5 end-to-end/mobile/security/performance final gate. Any failed check blocks Phase 4.
+- Every implementation commit stays on `feat/admin-p0-p8`; PR #36 remains open/draft. No merge, production deployment, hosted DB write or CI-threshold relaxation.
