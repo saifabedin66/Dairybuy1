@@ -122,6 +122,7 @@ jobs:
           src/lib/services/admin-authorization.ts
           playwright.config.ts
           e2e/auth.spec.ts
+          e2e/admin-p2-happy-path.spec.ts
           e2e/checkout-validation.spec.ts
           e2e/cod-customer-journey.spec.ts
           src/app/api/subscriptions/quote/route.ts
