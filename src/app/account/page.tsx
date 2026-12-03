@@ -112,6 +112,11 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
           </div>
         </section>
 
+        <AddressBook
+          initialRecipientName={profile?.full_name ?? ""}
+          initialPhone={profile?.phone ?? ""}
+        />
+
         <section className="mt-8">
           <div className="mb-4">
             <h2 className="text-xl font-bold text-[#141923]">Your Dairybuy</h2>
@@ -141,7 +146,6 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
           </section>
         ) : null}
 
-        <AddressBook />
         <div className="mt-6 flex justify-end">
           <form action={signOutAction}>
             <button type="submit" className="min-h-11 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] px-5 py-2.5 text-sm font-semibold text-[#9D174D] transition-colors hover:bg-[#FBCFE8]/40">Logout</button>
