@@ -46,11 +46,15 @@ SELECT extensions.ok(pg_get_functiondef('public.set_primary_product_image(uuid)'
 CREATE TEMP TABLE p2_price_fixture AS
 SELECT vp.id AS old_price_id, vp.vendor_id, vp.product_variant_id, vp.milk_type,
        pv.product_id,
-       (SELECT count(*)::integer FROM public.vendor_prices historical
+       (SELECT COALESCE(
+          pg_catalog.jsonb_agg(pg_catalog.to_jsonb(historical) ORDER BY historical.id),
+          '[]'::jsonb
+        )
+        FROM public.vendor_prices historical
         WHERE historical.vendor_id=vp.vendor_id
           AND historical.product_variant_id=vp.product_variant_id
           AND historical.milk_type=vp.milk_type
-          AND NOT historical.is_current) AS historical_count
+          AND NOT historical.is_current) AS historical_snapshot
 FROM public.vendor_prices vp
 JOIN public.vendors v ON v.id=vp.vendor_id
 JOIN public.product_variants pv ON pv.id=vp.product_variant_id
@@ -124,13 +128,17 @@ RESET ROLE;
 SELECT extensions.ok((SELECT NOT is_current AND effective_to IS NOT NULL
   FROM public.vendor_prices WHERE id=(SELECT old_price_id FROM p2_price_fixture)),
   'previous current vendor rate is retained and closed with an effective_to timestamp');
-SELECT extensions.is((SELECT count(*)::integer
-  FROM public.vendor_prices historical
-  JOIN p2_price_fixture f ON f.vendor_id=historical.vendor_id
-    AND f.product_variant_id=historical.product_variant_id AND f.milk_type=historical.milk_type
-  WHERE NOT historical.is_current AND historical.id<>f.old_price_id),
-  (SELECT historical_count FROM p2_price_fixture),
-  'pre-existing historical vendor rate versions remain unchanged');
+SELECT extensions.ok(
+  (SELECT COALESCE(
+      pg_catalog.jsonb_agg(pg_catalog.to_jsonb(historical) ORDER BY historical.id),
+      '[]'::jsonb
+    )
+    FROM public.vendor_prices historical
+    JOIN p2_price_fixture f ON f.vendor_id=historical.vendor_id
+      AND f.product_variant_id=historical.product_variant_id AND f.milk_type=historical.milk_type
+    WHERE NOT historical.is_current AND historical.id<>f.old_price_id)
+  IS NOT DISTINCT FROM (SELECT historical_snapshot FROM p2_price_fixture),
+  'pre-existing historical vendor rate rows remain unchanged in every column');
 SELECT extensions.ok(NOT EXISTS (
   SELECT 1 FROM public.vendor_prices
   WHERE is_current AND effective_to IS NULL AND delivery_fee_paise<>0
