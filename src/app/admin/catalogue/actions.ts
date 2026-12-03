@@ -347,7 +347,7 @@ export async function saveVendorProductMappingAction(
   return finishMutation(client, id ? "vendor_product_mapping.save" : "vendor_product_mapping.create", "vendor_products", id || null, payload,
     async () => {
       const query = id
-        ? await client.from("vendor_products").update({ is_active: isActive }).eq("id", id).select("id").single()
+        ? await client.from("vendor_products").update(payload).eq("id", id).select("id").single()
         : await client.from("vendor_products").insert(payload).select("id").single();
       return { id: query.data?.id ?? null, error: query.error };
     });
