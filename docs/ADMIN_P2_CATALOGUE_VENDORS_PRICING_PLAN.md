@@ -1,6 +1,6 @@
 # Dairybuy Admin P2 — Catalogue, Vendors & Pricing
 
-**Status:** In progress — audit complete, implementation plan locked  
+**Status:** In progress — P2.1/P2.2 Admin workspaces implemented; P2.3 pricing history view implemented; CI review pending  
 **Repository:** `aryankhanstudent19-a11y/Dairybuy1`  
 **Branch:** `feat/admin-p0-p8`  
 **Base commit before P2:** `74b14044a66665cec96c17e81b363bfd75b37fbe`  
@@ -29,7 +29,7 @@ Existing storefront integration:
 - `vendor-db-service.ts` reads approved vendors, active vendor-product mappings and current effective vendor-price rows.
 - Milk price display uses `total_customer_delivery_paise`; vendor base rate and delivery component remain separately represented.
 - Product presentation images are currently mapped in application code; `product_images` is not yet the source used by the storefront mapper.
-- The Admin shell currently links Overview, Orders, Subscription Deliveries, Inventory and Customers. Catalogue, Vendors and Pricing routes are absent.
+- The Admin shell now links Overview, Orders, Subscription Deliveries, Inventory, Customers, Catalogue, Vendors and Pricing.
 
 ## 2. Pricing contract and safety findings
 
@@ -76,7 +76,8 @@ Read-only Dev inspection found 42 total vendor-price versions, of which 14 are c
 - Add current and scheduled vendor-rate views with effective-from/effective-to history.
 - Support validated rate scheduling in integer paise; prevent overlapping/ambiguous current rates for a vendor + variant + milk type.
 - Preview the customer-facing per-delivery and 7-day/30-day amounts using the same authoritative calculation helpers as storefront/checkout.
-- Keep delivery fee separately visible and preserve the highest-applicable-fee-once rule.
+- Keep the zero delivery-fee policy visible and enforced for all newly scheduled/current rates; never reapply historical non-zero fee rows.
+- Show the 30-day ₹60 promotion separately from the base 30-day rate total.
 - Add unit, database and regression tests for 500 ml, 1 L, fractional litres, multi-pack quantities, mixed vendor carts, scheduled rates and plan totals.
 
 ### P2.4 — Integration and exit gate
@@ -100,4 +101,4 @@ Read-only Dev inspection found 42 total vendor-price versions, of which 14 are c
 
 1. Generate the new forward migration through the Supabase CLI migration workflow; do not invent a migration filename or rewrite migration history.
 2. Keep the hosted Dev/Production databases read-only until the owner separately authorizes a migration operation.
-3. Confirm the one-time delivery-fee regression against existing SQL tests and immutable order-item snapshot constraints before accepting the change.
+3. Preserve the November 25 FREE-delivery regression and immutable order-item snapshot constraints; do not restore the superseded fee-once calculation.
