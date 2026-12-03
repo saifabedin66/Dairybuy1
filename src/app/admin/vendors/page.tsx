@@ -36,7 +36,7 @@ export default async function AdminVendorsPage() {
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">Dairybuy · Primary Admin</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Vendor management</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-              Internal supplier records only. Vendors do not receive login accounts, seller portals or marketplace access.
+              Internal supplier records only. Vendors do not receive login accounts, seller portals or customer-facing access.
             </p>
           </div>
           <Link href="/admin/pricing" className="min-h-10 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-sky-800 no-underline">Open pricing history</Link>
