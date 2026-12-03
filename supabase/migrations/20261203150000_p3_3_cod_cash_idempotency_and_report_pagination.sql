@@ -70,6 +70,12 @@ BEGIN
     ) || '|' || p_received_amount_paise::text
   ) INTO v_fingerprint;
 
+  -- Serialize the first request for this actor/key too; SELECT FOR UPDATE
+  -- alone cannot lock a row that does not exist yet.
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_actor::text||':cod-cash-handover:'||p_idempotency_key::text,0)
+  );
+
   SELECT h.* INTO v_existing
   FROM public.delivery_cash_handovers h
   WHERE h.idempotency_key=p_idempotency_key
