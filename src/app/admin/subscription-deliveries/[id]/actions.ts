@@ -78,6 +78,22 @@ export async function adminSubscriptionDeliveryAction(
   let rpcArgs: Record<string, unknown>;
 
   if (action === "dispatch") {
+    const assignRpc = supabase.rpc as unknown as (
+      name: string,
+      args: Record<string, unknown>,
+    ) => Promise<DeliveryRpcResponse>;
+    const { error: assignmentError } = await assignRpc(
+      "assign_subscription_delivery",
+      { p_delivery_id: deliveryId, p_staff_id: context.user.id },
+    );
+    if (assignmentError) {
+      return {
+        success: false,
+        message: assignmentError.code === "42501"
+          ? "Only the Primary Admin can assign this delivery."
+          : "The delivery could not be assigned to the Primary Admin. Refresh and try again.",
+      };
+    }
     rpcName = "start_subscription_delivery";
     rpcArgs = { p_delivery_id: deliveryId };
   } else if (action === "complete") {

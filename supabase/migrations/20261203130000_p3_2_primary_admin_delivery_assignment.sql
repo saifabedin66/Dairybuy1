@@ -78,8 +78,7 @@ BEGIN
     RETURNING * INTO v_assignment;
   END IF;
 
-  SELECT assigned.assignment_order_id INTO v_link.id
-  FROM private.assign_cod_order_to_delivery(v_assignment.id,v_order.id) assigned;
+  PERFORM * FROM private.assign_cod_order_to_delivery(v_assignment.id,v_order.id);
 
   SELECT dao.* INTO v_link
   FROM public.delivery_assignment_orders dao

@@ -48,6 +48,25 @@ export async function transitionOrderAction(
   }
   const { supabase } = context;
 
+  if (nextStatus === "out_for_delivery") {
+    const assignmentRpc = supabase.rpc as unknown as (
+      name: string,
+      args: Record<string, unknown>,
+    ) => Promise<{ error: { code?: string } | null }>;
+    const { error: assignmentError } = await assignmentRpc(
+      "assign_cod_order_to_primary_admin",
+      { p_order_id: orderId },
+    );
+    if (assignmentError) {
+      return {
+        success: false,
+        message: assignmentError.code === "42501"
+          ? "Only the Primary Admin can assign this delivery."
+          : "The order could not be added to the Primary Admin dispatch run. Refresh and try again.",
+      };
+    }
+  }
+
   const { data, error } = await supabase.rpc("transition_one_time_cod_order", {
     p_order_id: orderId,
     p_next_status: nextStatus,

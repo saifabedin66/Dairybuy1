@@ -1,6 +1,6 @@
 -- Phase 4.4.5.1: single-primary-Admin atomic order transition regression.
 BEGIN;
-SELECT extensions.plan(25);
+SELECT extensions.plan(26);
 
 SELECT extensions.ok(to_regprocedure('public.transition_one_time_cod_order(uuid,public.order_status_enum,text)') IS NOT NULL,
   'public fulfillment transition RPC exists');
@@ -126,9 +126,13 @@ SELECT extensions.is(
   'a5555555-0000-4000-8000-000000000002','processing', NULL)),
  'processing', 'confirmed order can move to processing');
 SELECT extensions.is(
+ (SELECT count(*)::integer FROM public.assign_cod_order_to_primary_admin(
+  'a5555555-0000-4000-8000-000000000002')),
+ 1, 'processing COD order is assigned to the Primary Admin before dispatch');
+SELECT extensions.is(
  (SELECT resulting_status::text FROM public.transition_one_time_cod_order(
   'a5555555-0000-4000-8000-000000000002','out_for_delivery', NULL)),
- 'out_for_delivery', 'processing order can move to out for delivery');
+ 'out_for_delivery', 'assigned processing order can move to out for delivery');
 SELECT extensions.is(
  (SELECT resulting_status::text FROM public.transition_one_time_cod_order(
   'a5555555-0000-4000-8000-000000000002','delivered', NULL)),
