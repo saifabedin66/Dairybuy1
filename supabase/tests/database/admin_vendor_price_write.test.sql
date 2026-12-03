@@ -1,6 +1,6 @@
 -- P2 primary-Admin vendor pricing RPC and primary product image behaviour.
 BEGIN;
-SELECT extensions.plan(29);
+SELECT extensions.plan(31);
 
 -- Function boundary and minimum grants.
 SELECT extensions.ok(to_regprocedure('public.set_vendor_price_now(text,text,public.milk_type_enum,integer,integer)') IS NOT NULL,
