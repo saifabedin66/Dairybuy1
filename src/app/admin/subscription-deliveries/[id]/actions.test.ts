@@ -39,6 +39,7 @@ describe("adminSubscriptionDeliveryAction", () => {
       error: null,
     });
     mocks.rpc.mockResolvedValue({ data: [{ delivery_status: "out_for_delivery" }], error: null });
+    mocks.rpc.mockResolvedValue({ data: [{ delivery_status: "out_for_delivery" }], error: null });
     mocks.getAdminContext.mockResolvedValue({
       ok: true,
       user: { id: "primary-admin" },
