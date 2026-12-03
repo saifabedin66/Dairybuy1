@@ -119,13 +119,14 @@ export async function saveCategoryAction(
   const payload = { name, slug, description, display_order: displayOrder, is_active: isActive };
   const { client, message } = await getClient();
   if (!client) return { success: false, message };
-  return finishMutation(client, id ? "category.save" : "category.create", "categories", id || null, payload,
+  const { data: oldRecord, error: oldError } = await client
+    .from("categories").select("name,slug,description,display_order,is_active").eq("id", id).maybeSingle();
+  if (oldError || !oldRecord) return { success: false, message: "The existing category could not be verified." };
+  return finishMutation(client, "category.save", "categories", id, payload,
     async () => {
-      const query = id
-        ? await client.from("categories").update(payload).eq("id", id).select("id").single()
-        : await client.from("categories").insert({ id, ...payload }).select("id").single();
+      const query = await client.from("categories").update(payload).eq("id", id).select("id").single();
       return { id: query.data?.id ?? null, error: query.error };
-    });
+    }, oldRecord as unknown as Record<string, unknown>);
 }
 
 export async function saveProductAction(
@@ -153,10 +154,12 @@ export async function saveProductAction(
   };
   const { client, message } = await getClient();
   if (!client) return { success: false, message };
+  let existingRecord: Record<string, unknown> | null = null;
   if (id) {
     const { data: existing, error: existingError } = await client
-      .from("products").select("product_type").eq("id", id).maybeSingle();
+      .from("products").select("category_id,name,slug,subtitle,description,product_type,requires_vendor_selection,is_active").eq("id", id).maybeSingle();
     if (existingError || !existing) return { success: false, message: "The existing product could not be verified." };
+    existingRecord = existing as unknown as Record<string, unknown>;
     if (existing.product_type !== payload.product_type) {
       return { success: false, message: "Product type is immutable after creation because it changes checkout and vendor-pricing rules." };
     }
@@ -167,7 +170,7 @@ export async function saveProductAction(
         ? await client.from("products").update(payload).eq("id", id).select("id").single()
         : await client.from("products").insert({ id, ...payload }).select("id").single();
       return { id: query.data?.id ?? null, error: query.error };
-    });
+    }, existingRecord as unknown as Record<string, unknown> | null);
 }
 
 export async function saveVariantAction(
@@ -195,13 +198,15 @@ export async function saveVariantAction(
   const { data: product, error: productError } = await client
     .from("products").select("product_type").eq("id", productId).maybeSingle();
   if (productError || !product) return { success: false, message: "Select an existing product." };
+  let oldVariantSnapshot: Record<string, unknown> | null = null;
   if (id) {
     const { data: existingVariant, error: existingVariantError } = await client
-      .from("product_variants").select("product_id,pack_size,pack_unit,unit_quantity")
+      .from("product_variants").select("product_id,variant_name,brand,pack_size,pack_unit,unit_quantity,purchase_price_paise,sheet_delivery_component_paise,final_price_paise,is_orderable")
       .eq("id", id).maybeSingle();
     if (existingVariantError || !existingVariant) {
       return { success: false, message: "The existing SKU could not be verified." };
     }
+    oldVariantSnapshot = existingVariant as unknown as Record<string, unknown>;
     if (existingVariant.product_id !== productId || existingVariant.pack_size !== packSize ||
         existingVariant.pack_unit !== packUnit || Number(existingVariant.unit_quantity) !== unitQuantity) {
       return { success: false, message: "SKU product and pack identity are immutable. Create a new SKU and deactivate the old one instead." };
@@ -235,7 +240,7 @@ export async function saveVariantAction(
         ? await client.from("product_variants").update(payload).eq("id", id).select("id").single()
         : await client.from("product_variants").insert({ id, ...payload }).select("id").single();
       return { id: query.data?.id ?? null, error: query.error };
-    });
+    }, oldVariantSnapshot);
 }
 
 export async function addProductImageAction(
