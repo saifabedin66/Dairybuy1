@@ -16,25 +16,24 @@ vi.mock("next/cache", () => ({
 import { transitionOrderAction } from "./actions";
 
 const orderId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+let rpcSpy: ReturnType<typeof vi.fn>;
 
 describe("transitionOrderAction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    const rest = {
-      rpc: vi.fn()
-        .mockResolvedValueOnce({ data: [{ order_id: orderId }], error: null })
-        .mockResolvedValueOnce({
-          data: [{
-            order_id: orderId,
-            previous_status: "processing",
-            resulting_status: "out_for_delivery",
-            was_already_applied: false,
-          }],
-          error: null,
-        }),
-    };
+    rpcSpy = vi.fn()
+      .mockResolvedValueOnce({ data: [{ order_id: orderId }], error: null })
+      .mockResolvedValueOnce({
+        data: [{
+          order_id: orderId,
+          previous_status: "processing",
+          resulting_status: "out_for_delivery",
+          was_already_applied: false,
+        }],
+        error: null,
+      });
     const supabase = {
-      rest,
+      rest: { rpc: rpcSpy },
       rpc(name: string, args: Record<string, unknown>) {
         return this.rest.rpc(name, args);
       },
@@ -61,13 +60,12 @@ describe("transitionOrderAction", () => {
       success: true,
       resultingStatus: "out_for_delivery",
     });
-    const context = await mocks.getAdminContext.mock.results[0].value;
-    expect(context.supabase.rest.rpc).toHaveBeenNthCalledWith(
+    expect(rpcSpy).toHaveBeenNthCalledWith(
       1,
       "assign_cod_order_to_primary_admin",
       { p_order_id: orderId },
     );
-    expect(context.supabase.rest.rpc).toHaveBeenNthCalledWith(
+    expect(rpcSpy).toHaveBeenNthCalledWith(
       2,
       "transition_one_time_cod_order",
       {
