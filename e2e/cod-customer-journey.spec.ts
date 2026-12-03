@@ -468,9 +468,12 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         await handoverForm.locator('input[name="receivedAmountRupees"]').fill((deliveredOrder!.total_paise / 100).toFixed(2));
         await handoverForm.getByRole("button", { name: "Submit handover" }).click();
         await expect(cashAdminPage.getByRole("status")).toContainText("Cash handover submitted");
-
+        // Actions intentionally return to the safe default route; restore the
+        // report's selected business date before reviewing the submitted batch.
+        await cashAdminPage.goto(reportUrl);
         await cashAdminPage.getByRole("button", { name: "Accept exact handover" }).click();
         await expect(cashAdminPage.getByRole("status")).toContainText("Cash handover accepted");
+        await cashAdminPage.goto(reportUrl);
         const { data: handoverRows, error: handoverError } = await service
           .from("delivery_cash_handovers")
           .select("status,expected_amount_paise,received_amount_paise")
