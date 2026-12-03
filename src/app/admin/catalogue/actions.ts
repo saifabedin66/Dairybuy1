@@ -110,7 +110,7 @@ export async function saveCategoryAction(
   const description = optionalText(form, "description", 500);
   const displayOrder = integer(form, "display_order", 0, 10_000);
   const isActive = checked(form, "is_active");
-  if (!SAFE_ID.test(id) || id.length > 60 || name.length < 2 || name.length > 80 ||
+  if (!id || !SAFE_ID.test(id) || id.length > 60 || name.length < 2 || name.length > 80 ||
       !SLUG.test(slug) || slug.length > 80 || displayOrder === null) {
     return { success: false, message: "Check category ID, name, slug and display order." };
   }
