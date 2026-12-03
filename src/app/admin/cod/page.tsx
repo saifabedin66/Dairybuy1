@@ -168,7 +168,8 @@ export default async function AdminCodPage({
     throw new Error("Unable to load COD cash operations.");
   }
 
-  const rows = (Array.isArray(reportResult.data) ? reportResult.data : []) as CodReportRow[];\n  const totalCount = rows[0]?.total_count ?? 0;\n  const hasNextPage = requestedPage * pageSize < totalCount;
+  const rows = (Array.isArray(reportResult.data) ? reportResult.data : []) as CodReportRow[];
+  const totalCount = rows[0]?.total_count ?? 0;\n  const hasNextPage = requestedPage * pageSize < totalCount;
   const unhanded = (Array.isArray(unhandedResult.data) ? unhandedResult.data : []) as UnhandedCollection[];
   const areas = (areasResult.data ?? []) as AreaRow[];
   const staffOptions = [...new Map(
