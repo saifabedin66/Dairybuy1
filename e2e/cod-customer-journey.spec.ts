@@ -226,7 +226,19 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       // Confirm through the in-page cancellation flow.
       await expect(page.getByText(/^Cancellation deadline:/)).toHaveCount(0);
       await page.getByRole("button", { name: "Cancel order" }).click();
-      await expect(page.getByText(/^Cancellation deadline:/)).toBeVisible();
+      await expect(page.getByText("Cancellation deadline: 7 AM IST", { exact: true })).toBeVisible();
+      const beforeCancellation = await service
+        .from("orders")
+        .select("delivery_address_snapshot,subtotal_paise,delivery_fee_paise,total_paise,delivery_address_snapshot_source")
+        .eq("id", orderId)
+        .single();
+      expect(beforeCancellation.error).toBeNull();
+      const beforeCancellationItems = await service
+        .from("order_items")
+        .select("product_variant_id,product_name_snapshot,variant_name_snapshot,vendor_name_snapshot,quantity,unit_price_paise,total_price_paise")
+        .eq("order_id", orderId)
+        .order("id");
+      expect(beforeCancellationItems.error).toBeNull();
       await page.getByRole("button", { name: "Confirm cancellation" }).click();
       await expect(page.getByText("Order cancelled successfully.", { exact: true })).toBeVisible();
       await expect(page.getByText("Order status", { exact: true }).locator("..").getByText("cancelled", { exact: true })).toBeVisible();
@@ -250,6 +262,14 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       });
       expect((order?.delivery_address_snapshot as JsonRecord)["recipient_name"]).toBe("COD E2E Recipient");
       expect(order?.total_paise).toBe(order?.subtotal_paise + order?.delivery_fee_paise);
+      expect(order).toMatchObject({
+        delivery_address_snapshot: beforeCancellation.data!.delivery_address_snapshot,
+        subtotal_paise: beforeCancellation.data!.subtotal_paise,
+        delivery_fee_paise: beforeCancellation.data!.delivery_fee_paise,
+        total_paise: beforeCancellation.data!.total_paise,
+        delivery_address_snapshot_source: beforeCancellation.data!.delivery_address_snapshot_source,
+      });
+      expect(orderItems).toEqual(beforeCancellationItems.data);
       const totalPayable = page.getByText("Total to pay on delivery", { exact: true }).locator("..").getByRole("definition");
       await expect(totalPayable).toHaveText(formatInr(order!.total_paise));
 
