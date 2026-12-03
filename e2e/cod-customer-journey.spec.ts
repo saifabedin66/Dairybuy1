@@ -368,8 +368,8 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
           item["productVariantId"] === inventoryVariantId && item["quantity"] === 1,
         );
       }, { timeout: 15_000 }).toBe(true);
-      await page.getByRole("button", { name: "Review latest total" }).click();
-      await expect(page.getByRole("button", { name: "Place COD order" })).toBeEnabled();
+      // The latest database total is loaded automatically; manual review is optional.
+      await expect(page.getByRole("button", { name: "Place COD order" })).toBeEnabled({ timeout: 15_000 });
       await page.getByRole("button", { name: "Place COD order" }).click();
       await expect(page).toHaveURL((url) => url.origin === appOrigin && /^\/orders\/[0-9a-f-]+$/i.test(url.pathname), { timeout: 30_000 });
       const deliveryOrderId = new URL(page.url()).pathname.split("/").pop()!;

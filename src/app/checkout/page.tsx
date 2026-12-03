@@ -17,6 +17,17 @@ export default async function CheckoutPage() {
   } = await supabase.auth.getUser();
   if (error || !user) redirect("/login?next=/checkout");
 
+  const { data: profileData } = await supabase
+    .from("profiles")
+    .select("full_name,email,phone")
+    .eq("id", user.id)
+    .maybeSingle();
+  const customer = {
+    fullName: profileData?.full_name ?? "",
+    email: profileData?.email ?? user.email ?? "",
+    phone: profileData?.phone ?? "",
+  };
+
   return (
     <main className="db-page py-(--section-y)">
       <Container className="max-w-6xl">
@@ -31,7 +42,7 @@ export default async function CheckoutPage() {
             Choose where and when you want your dairy essentials delivered. Your final price is checked securely before the order is placed.
           </p>
         </div>
-        <CheckoutClient />
+        <CheckoutClient customer={customer} />
       </Container>
     </main>
   );

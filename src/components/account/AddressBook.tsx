@@ -17,21 +17,29 @@ type Address = {
   is_default: boolean;
 };
 
-const emptyForm = {
-  addressType: "Home",
-  recipientName: "",
-  phone: "",
-  addressLine1: "",
-  addressLine2: "",
-  landmark: "",
-  city: "Kolkata",
-  state: "West Bengal",
-  pincode: "",
-};
+function createEmptyForm(initialRecipientName = "", initialPhone = "") {
+  return {
+    addressType: "Home",
+    recipientName: initialRecipientName,
+    phone: initialPhone,
+    addressLine1: "",
+    addressLine2: "",
+    landmark: "",
+    city: "Kolkata",
+    state: "West Bengal",
+    pincode: "",
+  };
+}
 
-export function AddressBook() {
+export function AddressBook({
+  initialRecipientName = "",
+  initialPhone = "",
+}: {
+  initialRecipientName?: string;
+  initialPhone?: string;
+} = {}) {
   const [addresses, setAddresses] = useState<Address[]>([]);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(() => createEmptyForm(initialRecipientName, initialPhone));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -99,7 +107,7 @@ export function AddressBook() {
       if (!response.ok || !payload.success) {
         throw new Error(payload.error || "Unable to save address.");
       }
-      setForm(emptyForm);
+      setForm(createEmptyForm(initialRecipientName, initialPhone));
       setEditingId(null);
       setMessage(editingId ? "Address updated." : "Address saved.");
       await load();
@@ -328,7 +336,7 @@ export function AddressBook() {
               className="min-h-11 rounded-xl border border-[#E2E8F0] bg-white px-5 py-2.5 text-sm font-semibold text-[#141923]"
               onClick={() => {
                 setEditingId(null);
-                setForm(emptyForm);
+                setForm(createEmptyForm(initialRecipientName, initialPhone));
               }}
             >
               Cancel edit
