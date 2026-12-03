@@ -267,6 +267,31 @@ export async function saveVendorAction(
   };
   const { client, message } = await getClient();
   if (!client) return { success: false, message };
+
+  if (orderingEnabled) {
+    const { data: mappings, error: mappingError } = await client
+      .from("vendor_products").select("product_id,milk_type").eq("vendor_id", id).eq("is_active", true);
+    if (mappingError || !mappings?.length) {
+      return { success: false, message: "Add an active milk product mapping before enabling vendor ordering." };
+    }
+    for (const mapping of mappings) {
+      const { data: variants, error: variantError } = await client
+        .from("product_variants").select("id,unit_quantity").eq("product_id", mapping.product_id)
+        .in("unit_quantity", [0.5, 1]).eq("is_orderable", true);
+      if (variantError || !variants || variants.length < 2) {
+        return { success: false, message: "This vendor mapping is missing orderable 500 ml and 1 L variants." };
+      }
+      const { data: rates, error: rateError } = await client
+        .from("vendor_prices").select("product_variant_id").eq("vendor_id", id)
+        .eq("milk_type", mapping.milk_type).eq("is_current", true).is("effective_to", null)
+        .lte("effective_from", new Date().toISOString())
+        .in("product_variant_id", variants.map((variant) => variant.id));
+      if (rateError || new Set((rates ?? []).map((rate) => rate.product_variant_id)).size !== 2) {
+        return { success: false, message: "Add current rates for both 500 ml and 1 L before enabling vendor ordering." };
+      }
+    }
+  }
+
   return finishMutation(client, id ? "vendor.save" : "vendor.create", "vendors", id || null, payload,
     async () => {
       const query = id
