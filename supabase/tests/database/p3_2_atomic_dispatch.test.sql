@@ -54,7 +54,7 @@ SELECT extensions.ok(
 );
 SELECT extensions.ok(
   position('Only scheduled subscription deliveries can be assigned' IN pg_get_functiondef('private.assign_subscription_delivery(uuid,uuid)'::regprocedure))>0
-  AND position('Only assigned subscription deliveries can be dispatched' IN pg_get_functiondef('private.start_subscription_delivery(uuid)'::regprocedure))>0,
+  AND position('Delivery must be assigned before dispatch' IN pg_get_functiondef('private.start_subscription_delivery(uuid)'::regprocedure))>0,
   'subscription dispatch preserves scheduled-to-assigned-to-out-for-delivery state transitions'
 );
 SELECT extensions.ok(
