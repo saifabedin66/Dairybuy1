@@ -219,11 +219,11 @@ BEGIN
   WHERE product_id = v_product_id
     AND is_primary;
 
-  UPDATE public.product_images
+  UPDATE public.product_images AS target
   SET is_primary = true
-  WHERE id = p_image_id
-    AND product_id = v_product_id
-  RETURNING pg_catalog.to_jsonb(public.product_images) INTO v_new_image;
+  WHERE target.id = p_image_id
+    AND target.product_id = v_product_id
+  RETURNING pg_catalog.to_jsonb(target) INTO v_new_image;
 
   IF v_new_image IS NULL THEN
     RAISE EXCEPTION 'Unable to set the selected product image as primary'
