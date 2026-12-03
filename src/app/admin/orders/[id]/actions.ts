@@ -5,12 +5,24 @@ import { getAdminContext } from "@/lib/services/admin-authorization";
 import { isValidOrderId } from "@/lib/services/admin-order-filters";
 import { getNextOrderStatus } from "@/lib/services/order-fulfillment";
 
-
 export type TransitionOrderState = {
   success: boolean;
   message: string;
   resultingStatus?: string;
 };
+
+type OrderRpcResponse = {
+  data?: Array<{
+    resulting_status: string;
+    was_already_applied: boolean;
+  }> | null;
+  error: { code?: string } | null;
+};
+
+type OrderRpc = (
+  name: string,
+  args: Record<string, unknown>,
+) => Promise<OrderRpcResponse>;
 
 export async function transitionOrderAction(
   _previousState: TransitionOrderState,
@@ -49,11 +61,8 @@ export async function transitionOrderAction(
   const { supabase } = context;
 
   if (nextStatus === "out_for_delivery") {
-    const assignmentRpc = supabase.rpc as unknown as (
-      name: string,
-      args: Record<string, unknown>,
-    ) => Promise<{ error: { code?: string } | null }>;
-    const { error: assignmentError } = await assignmentRpc(
+    const { error: assignmentError } = await (supabase.rpc as unknown as OrderRpc).call(
+      supabase,
       "assign_cod_order_to_primary_admin",
       { p_order_id: orderId },
     );
@@ -67,11 +76,15 @@ export async function transitionOrderAction(
     }
   }
 
-  const { data, error } = await supabase.rpc("transition_one_time_cod_order", {
-    p_order_id: orderId,
-    p_next_status: nextStatus,
-    p_note: note || null,
-  });
+  const { data, error } = await (supabase.rpc as unknown as OrderRpc).call(
+    supabase,
+    "transition_one_time_cod_order",
+    {
+      p_order_id: orderId,
+      p_next_status: nextStatus,
+      p_note: note || null,
+    },
+  );
 
   if (error) {
     if (error.code === "42501") {
