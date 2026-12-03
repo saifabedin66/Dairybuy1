@@ -54,7 +54,7 @@ export function ProductForm({ row, categories }: { row?: {
       <label className={label}>Name<input className={field} name="name" defaultValue={row?.name ?? ""} required maxLength={120} /></label>
       <label className={label}>Category<select className={field} name="category_id" defaultValue={row?.category_id ?? categories[0]?.id} required>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <label className={label}>Slug<input className={field} name="slug" defaultValue={row?.slug ?? ""} required maxLength={120} /></label>
-      <label className={label}>Product type<select className={field} name="product_type" defaultValue={row?.product_type ?? "grocery_dairy"}><option value="grocery_dairy">Non-milk dairy</option><option value="standard_milk">Cow / buffalo milk</option><option value="canteen_milk">Canteen milk</option></select></label>
+      {row ? <input type="hidden" name="product_type" value={row.product_type} /> : null}<label className={label}>Product type<select className={field} name={row ? undefined : "product_type"} defaultValue={row?.product_type ?? "grocery_dairy"} disabled={Boolean(row)}><option value="grocery_dairy">Non-milk dairy</option><option value="standard_milk">Cow / buffalo milk</option><option value="canteen_milk">Canteen milk</option></select></label>
       <label className={label}>Subtitle<input className={field} name="subtitle" defaultValue={row?.subtitle ?? ""} maxLength={160} /></label>
     </div>
     <label className={label}>Description<textarea className={field} name="description" defaultValue={row?.description ?? ""} rows={2} maxLength={2000} /></label>
@@ -74,15 +74,15 @@ export function VariantForm({ row, products }: { row?: {
   const [state, action] = useActionState(saveVariantAction, initial);
   return <form action={action} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4">
     <h3 className="font-semibold text-slate-900">{row ? row.variant_name : "Add SKU / pack size"}</h3>
-    {row ? <input type="hidden" name="id" value={row.id} /> : null}
+    {row ? <><input type="hidden" name="id" value={row.id} /><input type="hidden" name="product_id" value={row.product_id} /><input type="hidden" name="pack_size" value={row.pack_size} /><input type="hidden" name="pack_unit" value={row.pack_unit} /><input type="hidden" name="unit_quantity" value={row.unit_quantity} /></> : null}
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {!row ? <label className={label}>SKU ID<input className={field} name="id" required pattern="[a-z0-9-]+" /></label> : <label className={label}>SKU ID<input className={field} value={row.id} disabled readOnly /></label>}
-      <label className={label}>Product<select className={field} name="product_id" defaultValue={row?.product_id ?? products[0]?.id} required>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+      <label className={label}>Product<select className={field} name={row ? undefined : "product_id"} defaultValue={row?.product_id ?? products[0]?.id} required disabled={Boolean(row)}>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <label className={label}>Variant name<input className={field} name="variant_name" defaultValue={row?.variant_name ?? ""} required maxLength={120} /></label>
       <label className={label}>Brand<input className={field} name="brand" defaultValue={row?.brand ?? ""} maxLength={80} /></label>
-      <label className={label}>Pack size<input className={field} name="pack_size" defaultValue={row?.pack_size ?? ""} required maxLength={40} placeholder="500 ml" /></label>
-      <label className={label}>Pack unit<select className={field} name="pack_unit" defaultValue={row?.pack_unit ?? "ml"}><option>ml</option><option>L</option><option>g</option><option>kg</option><option>piece</option></select></label>
-      <label className={label}>Unit quantity<input className={field} name="unit_quantity" type="number" step="0.001" min="0.001" defaultValue={row?.unit_quantity ?? 0.5} required /></label>
+      <label className={label}>Pack size<input className={field} name={row ? undefined : "pack_size"} defaultValue={row?.pack_size ?? ""} required maxLength={40} placeholder="500 ml" disabled={Boolean(row)} /></label>
+      <label className={label}>Pack unit<select className={field} name={row ? undefined : "pack_unit"} defaultValue={row?.pack_unit ?? "ml"} disabled={Boolean(row)}><option>ml</option><option>L</option><option>g</option><option>kg</option><option>piece</option></select></label>
+      <label className={label}>Unit quantity<input className={field} name={row ? undefined : "unit_quantity"} type="number" step="0.001" min="0.001" defaultValue={row?.unit_quantity ?? 0.5} required disabled={Boolean(row)} /></label>
       <label className={label}>Purchase price (paise)<input className={field} name="purchase_price_paise" type="number" min="0" defaultValue={row?.purchase_price_paise ?? ""} placeholder="Non-milk only" /></label>
       <label className={label}>Delivery component (paise)<input className={field} name="sheet_delivery_component_paise" type="number" min="0" defaultValue={row?.sheet_delivery_component_paise ?? ""} placeholder="Non-milk only" /></label>
       <label className={label}>Selling price (paise)<input className={field} name="final_price_paise" type="number" min="0" defaultValue={row?.final_price_paise ?? ""} placeholder="Non-milk only" /></label>
