@@ -23,7 +23,6 @@ test('primary Admin can update catalogue metadata and open vendor and pricing wo
   });
   await expect(productForm).toHaveCount(1);
   const subtitle = productForm.locator('input[name="subtitle"]');
-  const previousSubtitle = await subtitle.inputValue();
   const nextSubtitle = `P2 Admin E2E ${Date.now()}`.slice(0, 160);
   await subtitle.fill(nextSubtitle);
   await productForm.getByRole('button', { name: 'Save changes' }).click();
@@ -35,5 +34,4 @@ test('primary Admin can update catalogue metadata and open vendor and pricing wo
   await page.goto('/admin/pricing');
   await expect(page.getByRole('heading', { name: 'Vendor pricing' })).toBeVisible();
 
-  test.info().annotations.push({ type: 'previous-subtitle', description: previousSubtitle || '(empty)' });
 });
