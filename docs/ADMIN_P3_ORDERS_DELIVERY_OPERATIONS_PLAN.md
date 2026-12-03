@@ -144,40 +144,24 @@ Exit evidence: every collection/handover transition is server- and DB-authorized
 - Expanded COD action tests and added P3.3 pgTAP contract checks (40 assertions) plus a customer-to-Primary-Admin COD collection, verification, handover and report browser journey.
 - Reused the workflow-provisioned canonical Admin fixture; no second Admin identity is created by the COD E2E.
 
-### P3.4 — Cancellation, ownership, dispatch race and immutable snapshots
-**Audit status: complete.** Existing cancellation RPC already locks the order, checks owner, applies inclusive Kolkata slot deadlines and releases inventory in the same transaction. Existing concurrency test covered duplicate customer cancellation, but not cancellation-vs-dispatch; cutoff boundary behavior was not deterministically testable.
+### P3.4 — Cancellation, customer isolation and audit regression
+**Status: implementation added; final-head CI pending.**
+- Extracted the inclusive 07:00 morning / 16:00 evening Kolkata cutoff into a private immutable predicate used by the live cancellation RPC; the public API still always uses the database clock.
+- Added deterministic pgTAP tests immediately before, exactly at and immediately after both cutoffs, null fail-closed cases, privileges, order-row locking, allowed-state boundary, inventory release/history and no payment/refund mutation.
+- Added a disposable-local race between customer cancellation and atomic Primary Admin dispatch. Exactly one path must win; the losing path must leave no stale assignment, duplicate history or double inventory release.
+- Extended the COD browser journey to assert the 7 AM cancellation-only deadline display and unchanged address, price and item snapshots after cancellation.
+- Existing duplicate cancellation concurrency and foreign-customer denial remain in the final gate.
 
-**Implementation added (2026-12-03):**
-- Extracted the inclusive cutoff decision into private immutable `is_customer_cod_cancellation_open(date,time,timestamp)`; the live cancellation RPC uses the helper with `now() AT TIME ZONE 'Asia/Kolkata'`. No user-supplied clock is accepted by the public RPC.
-- Added pgTAP coverage for just-before, exactly-at and just-after 07:00 and 16:00, fail-closed nulls, function privileges, order-row locking, pre-dispatch-only state, inventory release/history, and no payment/refund mutation.
-- Added a disposable-local concurrency script racing customer cancellation against atomic Primary Admin dispatch; it asserts one winner and no stale assignment, duplicate history or double inventory release.
-- Extended the COD browser journey to assert the customer-only cancellation flow displays the 7 AM deadline and that address, price and item snapshots remain identical after cancellation.
+**Exit:** cutoff boundaries, ownership, dispatch race, one-time inventory release and immutable snapshots pass on disposable local Supabase.
 
 ### P3.5 — Admin E2E, mobile and exit gate
-**Implementation added (2026-12-03):**
-- Added mobile Admin workspace smoke coverage at 390px for one-time orders, COD reconciliation and subscription deliveries; checks horizontal overflow and visible control bounds.
-- Expanded subscription delivery server-action unit tests for atomic dispatch, completion, failure, stale state, malformed IDs, authorization and safe database error mapping.
-- Moved the COD lifecycle E2E after canonical Primary Admin provisioning and mobile Admin checks after the same fixture; the workflow now runs the customer-to-COD-cash lifecycle using the existing single Admin identity.
-- Existing P3.2 DB integration/concurrency, P3.3 cash/report, P3.4 cutoff/cancel-dispatch race and existing customer isolation/RLS suites remain in the final gate.
+**Status: implementation added; final-head CI pending.**
+- COD customer-to-Primary-Admin collection, verification, handover acceptance and report journey runs after the workflow provisions its one canonical Primary Admin fixture.
+- Added a 390px mobile Admin smoke journey for one-time orders, COD reconciliation and subscription delivery workspaces; checks horizontal overflow and visible controls remain within the viewport.
+- Expanded subscription delivery action unit tests for atomic dispatch, completion, failure, malformed IDs, stale states, authorization and safe error mapping.
+- Existing P3.2 one-time dispatch integration/concurrency, P3.3 cash/report pgTAP, P3.4 cutoff/cancel-dispatch race, customer isolation/RLS, production build and storefront performance remain in the final CI gate.
 
-**P3.5 exit gate remains pending until latest-head CI passes:** YAML, lint, TypeScript, unit tests, disposable pgTAP/RLS, cancellation/dispatch and inventory concurrency, customer/Admin Playwright, mobile Admin smoke, production build and storefront performance. No merge, hosted DB write or production deployment.
-
-### P3.4 — Cancellation, ownership, dispatch race and immutable snapshots
-1. Add functional pgTAP fixtures for morning and evening deadlines with deterministic database clock handling; verify before, exactly at, and after 07:00 / 16:00 Kolkata time and on a non-delivery date.
-2. Verify only the owning customer can cancel; Admin cannot use the customer cancellation RPC as a substitute for fulfillment controls; anonymous and another customer are denied.
-3. Race customer cancellation against Admin dispatch using the order row lock. Exactly one valid terminal path must win; no stale assignment, duplicate history, negative reservation or double release may remain.
-4. Assert cancellation is rejected after dispatch, delivery or payment settlement; cancellation before cutoff releases each reserved inventory row exactly once and leaves COD payment pending with no collection/refund record.
-5. Assert order item price, vendor, product and address snapshots remain unchanged through status, delivery, cancellation and collection workflows.
-6. Add customer-facing E2E coverage for exact cutoff display/behavior without exposing cutoff text outside the cancellation flow.
-
-Exit evidence: cutoff boundary, owner isolation, race, inventory ledger and immutable snapshots pass against disposable local Supabase.
-
-### P3.5 — Full Admin lifecycle, mobile and phase gate
-1. Extend browser E2E for one-time order queue/detail/filter/pagination, dispatch assignment/run grouping, customer delivery confirmation, subscription dispatch/complete/fail, COD collection/review/handover and report.
-2. Verify duplicate clicks/reloads, stale forms, invalid transitions, no payment capture on delivery/handover, and no unauthorized customer/admin route or RPC access.
-3. Add mobile viewport checks for Admin navigation, order detail, dispatch actions, COD forms and report tables; verify no horizontal overflow or inaccessible controls.
-4. Run full final-head checks: YAML, lint, TypeScript, unit tests, pgTAP/RLS, concurrency scripts, Playwright Auth/Admin/customer E2E, production build and storefront performance.
-5. Inspect all P3 migration diffs and test artifacts; document that only disposable local Supabase was used. Do not run hosted migrations, merge or deploy.
+**Exit:** all P3 workflows pass on one final branch head, with no merge, deployment or hosted database writes.
 
 ### Execution order and gates
 - P3.2 atomic RPC + DB/action tests first; wait for all relevant CI checks to pass before P3.3.
