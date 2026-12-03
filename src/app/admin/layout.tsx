@@ -8,6 +8,9 @@ const navigation = [
   { href: "/admin/subscription-deliveries", label: "Subscription deliveries", shortLabel: "Deliveries" },
   { href: "/admin/inventory", label: "Inventory", shortLabel: "Stock" },
   { href: "/admin/customers", label: "Customers", shortLabel: "Customers" },
+  { href: "/admin/catalogue", label: "Catalogue", shortLabel: "Catalogue" },
+  { href: "/admin/vendors", label: "Vendors", shortLabel: "Vendors" },
+  { href: "/admin/pricing", label: "Pricing", shortLabel: "Pricing" },
 ] as const;
 
 function AdminNavigation({ mobile = false }: { mobile?: boolean }) {
