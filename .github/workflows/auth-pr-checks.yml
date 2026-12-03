@@ -229,6 +229,8 @@ jobs:
 
       - name: Run Phase 4.4.4 cancellation RPC security regression
         run: supabase test db supabase/tests/database/phase4_4_4_order_cancellation.test.sql
+      - name: Run P3.4 deterministic customer cancellation cutoff regression
+        run: supabase test db supabase/tests/database/p3_4_customer_cancellation_boundaries.test.sql
 
       - name: Run Phase 4.4.5 order status transition regression
         run: supabase test db supabase/tests/database/phase4_4_5_order_status_transition.test.sql
@@ -279,6 +281,8 @@ jobs:
 
       - name: Run concurrent customer order cancellation regression
         run: bash supabase/tests/concurrency/customer-order-cancellation-concurrency.sh
+      - name: Run P3.4 customer cancellation versus Primary Admin dispatch race
+        run: bash supabase/tests/concurrency/customer-cancel-vs-primary-admin-dispatch.sh
 
       - name: Stop disposable local Supabase stack
         if: always()
