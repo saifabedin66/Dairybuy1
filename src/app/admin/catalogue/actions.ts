@@ -8,7 +8,7 @@ export type AdminMutationState = { success: boolean; message: string };
 
 const FAILURE = "The change could not be saved. Refresh the page and try again.";
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const SAFE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SAFE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;\nconst VENDOR_CODE = /^[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*$/;
 const IMAGE_PATH = /^\/images\/[a-zA-Z0-9_./-]+$/;
 
 function value(form: FormData, key: string): string {
@@ -250,7 +250,7 @@ export async function saveVendorAction(
   const isApproved = checked(form, "is_approved");
   const orderingEnabled = checked(form, "ordering_enabled");
   if (!SAFE_ID.test(id) || id.length > 80 || name.length < 2 || name.length > 120 ||
-      !SAFE_ID.test(code) || code.length > 40 ||
+      !VENDOR_CODE.test(code) || code.length > 40 ||
       !["milk_vendor", "canteen_vendor"].includes(vendorType) ||
       (orderingEnabled && !isApproved)) {
     return { success: false, message: "Check vendor ID, code, name, type and approval state. Ordering requires approval." };
@@ -267,6 +267,20 @@ export async function saveVendorAction(
       .from("vendor_products").select("product_id,milk_type").eq("vendor_id", id).eq("is_active", true);
     if (mappingError || !mappings?.length) {
       return { success: false, message: "Add an active milk product mapping before enabling vendor ordering." };
+    }
+    const { data: mappingProducts, error: mappingProductsError } = await client
+      .from("products").select("id,product_type").in("id", [...new Set(mappings.map((mapping) => mapping.product_id))]);
+    if (mappingProductsError || !mappingProducts) {
+      return { success: false, message: "Vendor product mappings could not be verified." };
+    }
+    const productTypeById = new Map(mappingProducts.map((product) => [product.id, product.product_type]));
+    const mappingTypesValid = mappings.every((mapping) =>
+      vendorType === "milk_vendor"
+        ? productTypeById.get(mapping.product_id) === "standard_milk" && (mapping.milk_type === "cow" || mapping.milk_type === "buffalo")
+        : productTypeById.get(mapping.product_id) === "canteen_milk" && mapping.milk_type === "canteen"
+    );
+    if (!mappingTypesValid) {
+      return { success: false, message: "Vendor type cannot be enabled with incompatible milk product mappings." };
     }
     for (const mapping of mappings) {
       const { data: variants, error: variantError } = await client
