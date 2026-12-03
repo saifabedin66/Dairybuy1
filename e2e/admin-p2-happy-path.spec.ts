@@ -31,6 +31,16 @@ test('primary Admin can update catalogue metadata and open vendor and pricing wo
   await page.goto('/admin/vendors');
   await expect(page.getByRole('heading', { name: 'Vendor management' })).toBeVisible();
 
+  const vendorForm = page.locator('form').filter({
+    has: page.locator('input[name="id"][value]'),
+  }).filter({
+    has: page.locator('input[name="contact_person"]'),
+  }).first();
+  await expect(vendorForm).toBeVisible();
+  await vendorForm.locator('input[name="contact_person"]').fill(`P2 Admin E2E ${Date.now()}`.slice(0, 120));
+  await vendorForm.getByRole('button', { name: 'Save vendor' }).click();
+  await expect(vendorForm.getByRole('status')).toContainText('Saved successfully.');
+
   await page.goto('/admin/pricing');
   await expect(page.getByRole('heading', { name: 'Vendor pricing' })).toBeVisible();
 
