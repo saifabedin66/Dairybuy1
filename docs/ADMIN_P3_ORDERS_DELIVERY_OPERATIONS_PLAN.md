@@ -1,6 +1,6 @@
 # Dairybuy Admin P3 — Orders & Delivery Operations
 
-**Status:** P3.0, P3.1 and P3.2 complete; P3.3 implementation in progress  
+**Status:** P3.0–P3.2 complete; P3.3 audit and implementation plan complete; P3.3 implementation in progress  
 **Repository:** `aryankhanstudent19-a11y/Dairybuy1`  
 **Branch:** `feat/admin-p0-p8` (reuse only; no new branch)  
 **PR:** #36 (keep open and draft; do not merge)  
@@ -99,6 +99,33 @@ Exit evidence: database and action tests prove atomicity, idempotency, grouping,
 **P3.2 completion evidence (2026-12-03):** atomic one-time and subscription dispatch wrappers; one-time dispatch pgTAP 23/23; assignment/security pgTAP 14/14; same-order and same-group concurrency script; action unit tests; latest-head Auth PR checks, database/RBAC, build/verify and storefront performance all green on `de1233c595bab05f6a7e512a39f0e495ac89850c`. No hosted database, merge or deployment was performed.
 
 ### P3.3 — COD collection, handover and financial workspace
+**Audit status: complete (2026-12-03). Existing Admin COD workspace/actions are present; this slice is hardening and verification, not a duplicate rebuild.**
+
+Confirmed current implementation:
+- `/admin/cod` report and unhanded-collection workspace; `/admin/cod/[orderId]` collection detail.
+- Server actions exist for collection record, verify/reject, discrepancy correction, handover submit, accept/dispute and recount correction.
+- Navigation includes COD & cash; all actions use the shared Admin context and guarded RPCs.
+- Existing RPCs and backing tables are additive, RLS-protected, with direct API table grants revoked.
+- Existing action unit tests cover the six RPC paths and basic validation/error mapping.
+
+Confirmed gaps to close:
+- No P3.3 database pgTAP test files exist in the current tree, despite the expected migration/function contracts.
+- The customer COD E2E exercises delivery but does not exercise cash collection, Admin verification, handover or financial reporting.
+- The report RPC returns every matching row for up to 367 days; no page/limit contract exists.
+- Date parsing accepts impossible calendar dates such as a day beyond a month's actual length; malformed area/operator filters can reach UUID RPC parameters and fail the page.
+- Handover idempotency currently keys only by actor + idempotency key; a replay with the same key but a different collection set or received amount can return the earlier batch without detecting a changed request.
+
+P3.3 implementation plan and gates:
+1. Keep the existing RPC/table architecture and add a request fingerprint to handover idempotency so the same key with changed collection IDs or received amount is rejected; identical retries must replay.
+2. Add a bounded paginated financial-report RPC (stable ordering, total count, page size cap, offset validation) and update the Admin UI with previous/next navigation. Preserve existing 4-argument report RPC for compatibility unless call-site audit proves safe to replace.
+3. Strictly validate YYYY-MM-DD calendar dates and UUID area/operator filters at the page boundary; invalid filters should produce a safe validation notice and never leak raw SQL errors.
+4. Expand action unit tests for no Admin context, paise overflow/decimal validation, malformed IDs, duplicate IDs, request mapping, safe error mapping and idempotent action behavior.
+5. Add pgTAP contract/authorization tests for every public/private RPC, SECURITY DEFINER + empty search_path, authenticated-only grants, private function denial, RLS/direct-table denial, unique indexes, payment capture only on exact verification, rejected/disputed pending state, append-only correction evidence, handover exact-match acceptance, dispute/recount, same-key replay and report range/filter/pagination isolation.
+6. Extend the disposable Auth/Admin E2E journey: after customer confirms delivery, Primary Admin records exact COD cash, verifies it, submits a handover, accepts the exact handover, and verifies the report. Assert payment remains pending before verification and handover never changes payment state.
+7. Run P3.3-specific pgTAP, action unit tests, Auth/Admin E2E, full database/RBAC, lint, TypeScript, build and storefront performance. Debug and rerun every failure; do not weaken thresholds.
+
+Exit evidence: bounded report paging; strict filter/date validation; identical-key replay and changed-payload rejection; all collection/handover RPC boundaries and financial separation covered; full Admin cash lifecycle passes in disposable local Supabase.
+
 1. Reuse existing RPCs only: `record_cod_cash_collection`, `get_admin_cod_collection`, `review_cod_cash_collection`, `resolve_cod_collection_discrepancy`, `get_my_unhanded_cod_collections`, `submit_delivery_cash_handover`, `review_delivery_cash_handover`, `correct_delivery_cash_handover`, and `get_admin_cod_financial_report`. Do not grant direct table access or introduce a parallel ledger.
 2. Add a Primary-Admin-only Admin COD workspace and navigation entry. Show delivered one-time COD orders, recorded collection state, amount variance, receipt/note, review status and handover status from guarded RPC/report results.
 3. Add server actions for record, verify/reject, discrepancy correction, handover submission, accept/dispute and recount correction. Validate IDs, integer paise, reason/evidence lengths and idempotency keys on the server; map database errors without exposing SQL.
