@@ -27,9 +27,9 @@ export function CategoryForm({ row }: { row?: {
   const [state, action, pending] = useActionState(saveCategoryAction, initial);
   return <form action={action} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4">
     <h3 className="font-semibold text-slate-900">{row ? row.name : "Add category"}</h3>
-    <input type="hidden" name="id" value={row?.id ?? ""} />
+    {row ? <input type="hidden" name="id" value={row.id} /> : null}
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className={label}>ID<input className={field} name="id" defaultValue={row?.id ?? ""} required pattern="[a-z0-9-]+" disabled={Boolean(row)} /></label>
+      {!row ? <label className={label}>ID<input className={field} name="id" required pattern="[a-z0-9-]+" /></label> : <label className={label}>ID<input className={field} value={row.id} disabled readOnly /></label>}
       <label className={label}>Name<input className={field} name="name" defaultValue={row?.name ?? ""} required maxLength={80} /></label>
       <label className={label}>Slug<input className={field} name="slug" defaultValue={row?.slug ?? ""} required maxLength={80} /></label>
       <label className={label}>Display order<input className={field} name="display_order" type="number" min="0" max="10000" defaultValue={row?.display_order ?? 0} required /></label>
@@ -48,9 +48,9 @@ export function ProductForm({ row, categories }: { row?: {
   const [state, action] = useActionState(saveProductAction, initial);
   return <form action={action} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4">
     <h3 className="font-semibold text-slate-900">{row ? row.name : "Add product"}</h3>
-    <input type="hidden" name="id" value={row?.id ?? ""} />
+    {row ? <input type="hidden" name="id" value={row.id} /> : null}
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className={label}>Product ID<input className={field} name="id" defaultValue={row?.id ?? ""} required pattern="[a-z0-9-]+" disabled={Boolean(row)} /></label>
+      {!row ? <label className={label}>Product ID<input className={field} name="id" required pattern="[a-z0-9-]+" /></label> : <label className={label}>Product ID<input className={field} value={row.id} disabled readOnly /></label>}
       <label className={label}>Name<input className={field} name="name" defaultValue={row?.name ?? ""} required maxLength={120} /></label>
       <label className={label}>Category<select className={field} name="category_id" defaultValue={row?.category_id ?? categories[0]?.id} required>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <label className={label}>Slug<input className={field} name="slug" defaultValue={row?.slug ?? ""} required maxLength={120} /></label>
@@ -74,9 +74,9 @@ export function VariantForm({ row, products }: { row?: {
   const [state, action] = useActionState(saveVariantAction, initial);
   return <form action={action} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4">
     <h3 className="font-semibold text-slate-900">{row ? row.variant_name : "Add SKU / pack size"}</h3>
-    <input type="hidden" name="id" value={row?.id ?? ""} />
+    {row ? <input type="hidden" name="id" value={row.id} /> : null}
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <label className={label}>SKU ID<input className={field} name="id" defaultValue={row?.id ?? ""} required pattern="[a-z0-9-]+" disabled={Boolean(row)} /></label>
+      {!row ? <label className={label}>SKU ID<input className={field} name="id" required pattern="[a-z0-9-]+" /></label> : <label className={label}>SKU ID<input className={field} value={row.id} disabled readOnly /></label>}
       <label className={label}>Product<select className={field} name="product_id" defaultValue={row?.product_id ?? products[0]?.id} required>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <label className={label}>Variant name<input className={field} name="variant_name" defaultValue={row?.variant_name ?? ""} required maxLength={120} /></label>
       <label className={label}>Brand<input className={field} name="brand" defaultValue={row?.brand ?? ""} maxLength={80} /></label>
@@ -98,7 +98,7 @@ export function ProductImageForm({ products }: { products: Array<{ id: string; n
     <h3 className="font-semibold text-slate-900">Add product image</h3>
     <div className="grid gap-3 sm:grid-cols-2">
       <label className={label}>Product<select className={field} name="product_id" defaultValue={products[0]?.id} required>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-      <label className={label}>Image URL<input className={field} name="image_url" type="url" placeholder="https://… or /images/…" required /></label>
+      <label className={label}>Image URL<input className={field} name="image_url" type="text" placeholder="https://… or /images/…" required /></label>
       <label className={label}>Alt text<input className={field} name="alt_text" maxLength={240} /></label>
       <label className={label}>Display order<input className={field} name="display_order" type="number" min="0" max="10000" defaultValue="0" /></label>
     </div>
