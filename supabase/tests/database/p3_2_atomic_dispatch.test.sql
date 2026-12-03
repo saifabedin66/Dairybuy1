@@ -1,6 +1,6 @@
 -- P3.2 integration: atomic Primary Admin assignment + one-time COD dispatch.
 BEGIN;
-SELECT extensions.plan(22);
+SELECT extensions.plan(23);
 
 SELECT extensions.ok(
   to_regprocedure('public.dispatch_one_time_cod_order_as_primary_admin(uuid,text)') IS NOT NULL,
@@ -125,15 +125,20 @@ SELECT extensions.is(
 
 -- A second order with the same date, slot and area reuses the active run.
 SET LOCAL ROLE authenticated;
-SELECT extensions.is(
-  (SELECT delivery_assignment_id
+SELECT extensions.ok(
+  (SELECT delivery_assignment_id IS NOT NULL
    FROM public.dispatch_one_time_cod_order_as_primary_admin(
      'c3320000-0000-4000-8000-000000000102',NULL)),
+  'the second eligible order is dispatched'
+);
+RESET ROLE;
+SELECT extensions.is(
+  (SELECT delivery_assignment_id FROM public.delivery_assignment_orders
+   WHERE order_id='c3320000-0000-4000-8000-000000000102'),
   (SELECT delivery_assignment_id FROM public.delivery_assignment_orders
    WHERE order_id='c3320000-0000-4000-8000-000000000101'),
   'orders in the same delivery group share one dispatch run'
 );
-RESET ROLE;
 SELECT extensions.is(
   (SELECT count(*)::integer FROM public.delivery_assignments
    WHERE staff_id='c3320000-0000-4000-8000-000000000001'
