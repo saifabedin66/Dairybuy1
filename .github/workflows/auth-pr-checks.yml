@@ -256,6 +256,8 @@ jobs:
         run: supabase test db supabase/tests/database/customer_feedback_milk_pricing_and_delivery_rules.test.sql
       - name: Run P3.2 Primary Admin delivery assignment security regression
         run: supabase test db supabase/tests/database/p3_2_primary_admin_delivery_assignment.test.sql
+      - name: Run P3.2 atomic Primary Admin dispatch integration regression
+        run: supabase test db supabase/tests/database/p3_2_atomic_dispatch.test.sql
       - name: Run Admin vendor pricing and primary product image security regression
         run: supabase test db supabase/tests/database/admin_vendor_price_write.test.sql
       - name: Run physical inventory receiving and adjustment security regression
