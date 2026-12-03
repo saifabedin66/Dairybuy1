@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Container } from "@/components/brand/Container";
 import { requireAdmin } from "@/lib/services/admin-authorization";
+import { VendorRateForm } from "./VendorRateForm";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -20,7 +21,7 @@ export default async function AdminPricingPage() {
     supabase.from("vendor_prices").select("id,vendor_id,product_variant_id,milk_type,price_per_delivery_paise,plan_7_day_paise,plan_30_day_paise,delivery_fee_paise,total_customer_delivery_paise,effective_from,effective_to,is_current").order("effective_from", { ascending: false }),
     supabase.from("vendors").select("id,name"),
     supabase.from("product_variants").select("id,product_id,variant_name,pack_size,unit_quantity"),
-    supabase.from("products").select("id,name"),
+    supabase.from("products").select("id,name,product_type"),
   ]);
   if (priceResult.error || vendorResult.error || variantResult.error || productResult.error) {
     console.error("[admin/pricing] Query failed", {
@@ -56,12 +57,21 @@ export default async function AdminPricingPage() {
         </section>
 
         <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-          <strong>Rate editing is intentionally gated.</strong> A new effective-dated rate must close the previous current row and insert the replacement atomically. The existing schema has uniqueness constraints but no scheduling trigger/RPC. This screen is read-only until the reviewed database migration and regression tests are ready; no supplier rates are changed here.
+          <strong>Future-dated scheduling is not enabled.</strong> Rates can be applied immediately through the audited database function. The previous rate is retained in history. Automatic future activation needs a scheduler and is deliberately not simulated by the Admin UI.
         </div>
 
         <div className="mb-5 rounded-xl border border-sky-100 bg-sky-50 p-4 text-sm leading-6 text-sky-950">
           Customer price preview uses the stored final per-delivery rate with FREE delivery. The current approved policy is FREE delivery: active milk price rows must keep delivery_fee_paise = 0 and total_customer_delivery_paise = price_per_delivery_paise. Historical non-zero fees remain history only. The 30-day quote applies the approved ₹60 promotion.
         </div>
+        <section className="mb-6">
+          <VendorRateForm
+            vendors={(vendorResult.data ?? []).map((vendor) => ({ id: vendor.id, name: vendor.name, vendor_type: vendor.vendor_type }))}
+            variants={(variantResult.data ?? []).map((variant) => ({
+              ...variant,
+              product_type: productResult.data?.find((product) => product.id === variant.product_id)?.product_type ?? "",
+            }))}
+          />
+        </section>
 
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full min-w-[1120px] text-left text-sm">
