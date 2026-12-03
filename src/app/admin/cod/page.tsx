@@ -169,7 +169,8 @@ export default async function AdminCodPage({
   }
 
   const rows = (Array.isArray(reportResult.data) ? reportResult.data : []) as CodReportRow[];
-  const totalCount = rows[0]?.total_count ?? 0;\n  const hasNextPage = requestedPage * pageSize < totalCount;
+  const totalCount = rows[0]?.total_count ?? 0;
+  const hasNextPage = requestedPage * pageSize < totalCount;
   const unhanded = (Array.isArray(unhandedResult.data) ? unhandedResult.data : []) as UnhandedCollection[];
   const areas = (areasResult.data ?? []) as AreaRow[];
   const staffOptions = [...new Map(
@@ -242,7 +243,13 @@ export default async function AdminCodPage({
             {error}
           </p>
         ) : null}
-        {invalidDateFilter ? (\n          <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Invalid calendar date filter. Showing the default Kolkata date range instead.</p>\n        ) : null}\n        {invalidFilter ? (\n          <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Invalid service area or operator filter. Showing all matching records instead.</p>\n        ) : null}\n        {!validRange ? (
+        {invalidDateFilter ? (
+          <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Invalid calendar date filter. Showing the default Kolkata date range instead.</p>
+        ) : null}
+        {invalidFilter ? (
+          <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Invalid service area or operator filter. Showing all matching records instead.</p>
+        ) : null}
+        {!validRange ? (
           <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             Date range must be valid and no longer than 367 days. Showing the latest 31 days instead.
           </p>
