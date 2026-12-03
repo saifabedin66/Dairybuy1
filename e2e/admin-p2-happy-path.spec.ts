@@ -44,4 +44,12 @@ test('primary Admin can update catalogue metadata and open vendor and pricing wo
   await page.goto('/admin/pricing');
   await expect(page.getByRole('heading', { name: 'Vendor pricing' })).toBeVisible();
 
+  await page.goto('/admin/orders');
+  await expect(page.getByRole('heading', { name: 'Order management' })).toBeVisible();
+  await expect(page.getByLabel('Delivery date')).toBeVisible();
+  await expect(page.getByLabel('Delivery slot')).toBeVisible();
+  await expect(page.getByLabel('Service area')).toBeVisible();
+  await expect(page.getByLabel('Order status')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Order queue pagination' })).toBeVisible();
+
 });
