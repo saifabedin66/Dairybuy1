@@ -373,7 +373,7 @@ jobs:
       - name: Provision a disposable primary Admin for P2 browser coverage
         shell: bash
         run: |
-          ADMIN_E2E_EMAIL='Dairybuy@gmail.com'
+          ADMIN_E2E_EMAIL="dairybuy-admin-e2e-${GITHUB_RUN_ID}@example.com"
           ADMIN_E2E_PASSWORD="$(openssl rand -hex 24)"
           export ADMIN_E2E_EMAIL ADMIN_E2E_PASSWORD
 
@@ -397,10 +397,10 @@ jobs:
           process.stdout.write('Disposable primary Admin identity created.\\n');
           NODE
 
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -v admin_email="$ADMIN_E2E_EMAIL" <<'SQL'
           UPDATE public.user_roles
           SET role='admin'
-          WHERE user_id=(SELECT id FROM auth.users WHERE lower(email)='dairybuy@gmail.com');
+          WHERE user_id=(SELECT id FROM auth.users WHERE lower(email)=lower(:'admin_email'));
 
           DO $assertion$
           BEGIN
@@ -409,7 +409,8 @@ jobs:
               FROM public.user_roles ur
               JOIN auth.users au ON au.id=ur.user_id
               WHERE ur.role='admin' AND lower(au.email)='dairybuy@gmail.com'
-                AND au.email_confirmed_at IS NOT NULL
+                AND lower(au.email)=lower(:'admin_email')
+              AND au.email_confirmed_at IS NOT NULL
             ) <> 1 THEN
               RAISE EXCEPTION 'Disposable primary Admin fixture was not provisioned';
             END IF;
