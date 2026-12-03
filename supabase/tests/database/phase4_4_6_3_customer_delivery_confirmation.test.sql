@@ -97,6 +97,16 @@ FROM public.inventory
 WHERE product_variant_id='milk-cow-500ml'
   AND service_area_id='00000000-0000-0000-0000-000000000001';
 
+-- Establish the Primary Admin dispatch links required by the P3.2 guard.
+-- Order 4 deliberately has no reservation ledger; assignment must succeed so
+-- the later delivery attempt exercises the inventory-settlement failure path.
+SELECT set_config('request.jwt.claim.sub','d5555555-5555-4555-8555-555555555555',true);
+SELECT set_config('request.jwt.claims','{"sub":"d5555555-5555-4555-8555-555555555555","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+SELECT * FROM public.assign_cod_order_to_primary_admin('d1111111-0000-4000-8000-000000000002');
+SELECT * FROM public.assign_cod_order_to_primary_admin('d1111111-0000-4000-8000-000000000004');
+RESET ROLE;
+
 SELECT set_config('request.jwt.claim.sub','d2222222-2222-4222-8222-222222222222',true);
 SELECT set_config('request.jwt.claims','{"sub":"d2222222-2222-4222-8222-222222222222","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
