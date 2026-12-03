@@ -50,6 +50,8 @@ test('primary Admin can update catalogue metadata and open vendor and pricing wo
   await expect(page.getByLabel('Delivery slot')).toBeVisible();
   await expect(page.getByLabel('Service area')).toBeVisible();
   await expect(page.getByLabel('Order status')).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Order queue pagination' })).toBeVisible();
+  // The pagination landmark remains in the DOM when the queue has 0–25 orders,
+  // but has no visible controls until a previous/next page is available.
+  await expect(page.getByRole('navigation', { name: 'Order queue pagination' })).toBeAttached();
 
 });
