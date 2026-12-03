@@ -25,11 +25,11 @@ export async function setVendorPriceNowAction(
   const variantId = read(form, "product_variant_id");
   const milkType = read(form, "milk_type");
   const price = paise(form, "price_per_delivery_paise", false);
-  const fee = paise(form, "delivery_fee_paise", true);
-  if (!vendorId || !variantId || !["cow", "buffalo", "canteen"].includes(milkType) || price === null || fee === null) {
-    return { success: false, message: "Select a vendor, milk SKU and valid non-negative rupee values (entered as paise)." };
+  const fee = 0;
+  if (!vendorId || !variantId || !["cow", "buffalo", "canteen"].includes(milkType) || price === null) {
+    return { success: false, message: "Select a vendor, milk SKU and valid price in paise. Delivery is free." };
   }
-  if ((price + fee) * 30 > 2_147_483_647) {
+  if (price === null || price * 30 > 2_147_483_647) {
     return { success: false, message: "The 30-day total exceeds the supported amount." };
   }
 
