@@ -73,12 +73,13 @@ Read-only Dev inspection found 42 total vendor-price versions, of which 14 are c
 - Audit every mapping and vendor state change.
 
 ### P2.3 — Pricing and customer preview
-- Add current and scheduled vendor-rate views with effective-from/effective-to history.
-- Support validated rate scheduling in integer paise; prevent overlapping/ambiguous current rates for a vendor + variant + milk type.
-- Preview the customer-facing per-delivery and 7-day/30-day amounts using the same authoritative calculation helpers as storefront/checkout.
-- Keep the zero delivery-fee policy visible and enforced for all newly scheduled/current rates; never reapply historical non-zero fee rows.
+- Add current and historical vendor-rate views with effective-from/effective-to history.
+- Apply immediate rate changes atomically in integer paise; close the previous current row and prevent overlapping current rows.
+- Calculate 7-day and 30-day stored totals in the database and audit every rate change.
+- Enforce FREE delivery on new rates. Preserve historical non-zero fee rows without rewriting or reactivating them.
+- Future-dated activation remains gated until a reliable scheduler is configured; do not present a manually entered timestamp as an automatic schedule.
 - Show the 30-day ₹60 promotion separately from the base 30-day rate total.
-- Add unit, database and regression tests for 500 ml, 1 L, fractional litres, multi-pack quantities, mixed vendor carts, scheduled rates and plan totals.
+- Add unit, database and regression tests for 500 ml, 1 L, fractional litres, multi-pack quantities, mixed vendor carts, effective-dated history and plan totals.
 
 ### P2.4 — Integration and exit gate
 - Add Admin navigation links and responsive route coverage.
