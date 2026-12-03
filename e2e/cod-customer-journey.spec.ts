@@ -279,17 +279,18 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         total_paise: beforeCancellation.data!.total_paise,
         delivery_address_snapshot_source: beforeCancellation.data!.delivery_address_snapshot_source,
       });
-      expect(orderItems).toEqual(beforeCancellationItems.data);
       const totalPayable = page.getByText("Total to pay on delivery", { exact: true }).locator("..").getByRole("definition");
       await expect(totalPayable).toHaveText(formatInr(order!.total_paise));
 
       const { data: orderItems, error: itemsError } = await service
         .from("order_items")
-        .select("product_variant_id,quantity,unit_price_paise,delivery_fee_paise,total_price_paise")
-        .eq("order_id", orderId);
+        .select("product_variant_id,product_name_snapshot,variant_name_snapshot,vendor_name_snapshot,quantity,unit_price_paise,delivery_fee_paise,total_price_paise")
+        .eq("order_id", orderId)
+        .order("id");
       expect(itemsError).toBeNull();
       expect(orderItems).toHaveLength(1);
       expect(orderItems?.[0]).toMatchObject({ product_variant_id: inventoryVariantId, quantity: 1 });
+      expect(orderItems).toEqual(beforeCancellationItems.data);
 
       const { data: paymentRows, error: paymentError } = await service
         .from("payments")
