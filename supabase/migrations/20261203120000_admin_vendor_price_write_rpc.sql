@@ -223,7 +223,7 @@ BEGIN
   SET is_primary = true
   WHERE id = p_image_id
     AND product_id = v_product_id
-  RETURNING pg_catalog.to_jsonb(public.product_images.*) INTO v_new_image;
+  RETURNING pg_catalog.to_jsonb(public.product_images) INTO v_new_image;
 
   IF v_new_image IS NULL THEN
     RAISE EXCEPTION 'Unable to set the selected product image as primary'
