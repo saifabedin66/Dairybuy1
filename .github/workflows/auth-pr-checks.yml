@@ -253,6 +253,8 @@ jobs:
         run: supabase test db supabase/tests/database/stage_b3_subscription_operations_contract.test.sql
       - name: Run customer feedback milk pricing and delivery policy regression
         run: supabase test db supabase/tests/database/customer_feedback_milk_pricing_and_delivery_rules.test.sql
+      - name: Run Admin vendor pricing and primary product image security regression
+        run: supabase test db supabase/tests/database/admin_vendor_price_write.test.sql
       - name: Run physical inventory receiving and adjustment security regression
         run: supabase test db supabase/tests/database/phase4_6_1_inventory_receiving_adjustments.test.sql
 
