@@ -93,6 +93,7 @@ SELECT extensions.is(
     'c3320000-0000-4000-8000-000000000101',NULL)),
   'out_for_delivery', 'Primary Admin dispatches and assigns the first COD order atomically'
 );
+RESET ROLE;
 SELECT extensions.is(
   (SELECT da.staff_id FROM public.delivery_assignment_orders dao
    JOIN public.delivery_assignments da ON da.id=dao.delivery_assignment_id
@@ -108,12 +109,14 @@ SELECT extensions.is(
 );
 
 -- A retry must replay the original assignment and status transition.
+SET LOCAL ROLE authenticated;
 SELECT extensions.ok(
   (SELECT was_already_applied AND assignment_was_replayed
    FROM public.dispatch_one_time_cod_order_as_primary_admin(
      'c3320000-0000-4000-8000-000000000101',NULL)),
   'same-order retry is an idempotent replay'
 );
+RESET ROLE;
 SELECT extensions.is(
   (SELECT count(*)::integer FROM public.delivery_assignment_orders
    WHERE order_id='c3320000-0000-4000-8000-000000000101'),
@@ -121,6 +124,7 @@ SELECT extensions.is(
 );
 
 -- A second order with the same date, slot and area reuses the active run.
+SET LOCAL ROLE authenticated;
 SELECT extensions.is(
   (SELECT delivery_assignment_id
    FROM public.dispatch_one_time_cod_order_as_primary_admin(
@@ -129,6 +133,7 @@ SELECT extensions.is(
    WHERE order_id='c3320000-0000-4000-8000-000000000101'),
   'orders in the same delivery group share one dispatch run'
 );
+RESET ROLE;
 SELECT extensions.is(
   (SELECT count(*)::integer FROM public.delivery_assignments
    WHERE staff_id='c3320000-0000-4000-8000-000000000001'
@@ -148,9 +153,10 @@ SELECT extensions.is(
 
 -- Assignment happens before transition internally; a transition validation
 -- error must roll the entire transaction back, including its new link.
+SET LOCAL ROLE authenticated;
 SELECT extensions.throws_ok(
   $$SELECT * FROM public.dispatch_one_time_cod_order_as_primary_admin(
-    'c3320000-0000-4000-8000-000000000103',repeat('x',501))$$,
+    'c3320000-0000-4000-8000-000000000103',repeat('x',501))$,
   '22023', NULL, 'invalid transition note aborts the atomic dispatch'
 );
 RESET ROLE;
