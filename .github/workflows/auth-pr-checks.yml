@@ -378,7 +378,7 @@ jobs:
           exit 1
 
       - name: Run customer authentication and checkout browser tests
-        run: npx playwright test --grep-invert "Customer subscription checkout|primary Admin can update catalogue metadata"
+        run: npx playwright test --grep-invert "Customer subscription checkout|primary Admin can update catalogue metadata|Dairybuy full customer-facing one-time COD journey"
 
       - name: Run mobile touch and navigation smoke tests
         run: npx playwright test e2e/mobile-touch-smoke.spec.ts
@@ -504,6 +504,12 @@ jobs:
             echo "DAIRYBUY_ADMIN_E2E_EMAIL=$ADMIN_E2E_EMAIL"
             echo "DAIRYBUY_ADMIN_E2E_PASSWORD=$ADMIN_E2E_PASSWORD"
           } >> "$GITHUB_ENV"
+
+      - name: Run full customer COD and Primary Admin cash lifecycle browser journey
+        run: npx playwright test e2e/cod-customer-journey.spec.ts
+
+      - name: Run Primary Admin P3 mobile workspace smoke
+        run: npx playwright test e2e/admin-p3-mobile-smoke.spec.ts
 
       - name: Run primary Admin catalogue, vendor and pricing browser journey
         run: npx playwright test e2e/admin-p2-happy-path.spec.ts
