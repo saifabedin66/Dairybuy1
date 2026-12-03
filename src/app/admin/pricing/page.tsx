@@ -20,7 +20,7 @@ export default async function AdminPricingPage() {
   const [priceResult, vendorResult, variantResult, productResult] = await Promise.all([
     supabase.from("vendor_prices").select("id,vendor_id,product_variant_id,milk_type,price_per_delivery_paise,plan_7_day_paise,plan_30_day_paise,delivery_fee_paise,total_customer_delivery_paise,effective_from,effective_to,is_current").order("effective_from", { ascending: false }),
     supabase.from("vendors").select("id,name,vendor_type,is_approved"),
-    supabase.from("product_variants").select("id,product_id,variant_name,pack_size,unit_quantity"),
+    supabase.from("product_variants").select("id,product_id,variant_name,pack_size,unit_quantity").eq("is_orderable", true),
     supabase.from("products").select("id,name,product_type"),
   ]);
   if (priceResult.error || vendorResult.error || variantResult.error || productResult.error) {
