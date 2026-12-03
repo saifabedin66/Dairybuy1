@@ -1,5 +1,11 @@
 BEGIN;
 
+-- The existing RLS policies already restrict these records to approved public
+-- reads or the primary Admin. Grant the minimum SQL privileges needed by the
+-- cookie-scoped Admin pages and actions; RLS remains the authorization layer.
+GRANT SELECT ON TABLE public.vendors TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.product_variants TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.set_vendor_price_now(
   p_vendor_id text,
   p_product_variant_id text,
