@@ -1,6 +1,6 @@
 # Dairybuy Admin P3 — Orders & Delivery Operations
 
-**Status:** P3.0–P3.2 complete; P3.3 audit and implementation plan complete; P3.3 implementation in progress  
+**Status:** P3.0–P3.2 complete; P3.3 implementation in progress; P3.4 implementation in progress; P3.5 mobile/action coverage added; final P3 CI gate pending  
 **Repository:** `aryankhanstudent19-a11y/Dairybuy1`  
 **Branch:** `feat/admin-p0-p8` (reuse only; no new branch)  
 **PR:** #36 (keep open and draft; do not merge)  
@@ -33,7 +33,7 @@ Deliver a safe, auditable operational workspace for one-time orders and delivery
 - Queue E2E covers filters and pagination navigation.
 
 ### P3.2 — One-time dispatch and assignment
-**Status: implementation in progress.**
+**Status: implemented; final-head CI verified green on the preceding P3.2 checkpoint.**
 - Reuse existing assignment tables and COD assignment/audit RPC.
 - Add a Primary-Admin-only convenience RPC that creates/reuses one dispatch run per delivery date, slot and service area, and links each eligible one-time COD order.
 - Require the normalized assignment link before one-time COD transitions to `out_for_delivery` or `delivered`.
@@ -81,7 +81,7 @@ Deliver a safe, auditable operational workspace for one-time orders and delivery
 - P3.2 one-time dispatch currently invokes assignment and order transition as two separate RPC transactions. A cancellation/status race between them can leave a stale assignment link even though dispatch failed.
 - P3.2 subscription dispatch likewise assigns and starts through separate RPC transactions.
 - The P3.2 pgTAP file currently checks function/trigger/grant definitions; it does not exercise a complete fixture-backed dispatch, retry, rollback or concurrent same-order request.
-- The existing COD collection, collection review, discrepancy adjustment, cash handover, handover review/correction and financial report database RPCs already exist. Their backing tables intentionally have RLS enabled and no direct API grants/policies. There is no Admin COD/cash-handover workspace in the current /admin navigation.
+- The existing COD collection, collection review, discrepancy adjustment, cash handover, handover review/correction and financial report database RPCs already exist. Their backing tables intentionally have RLS enabled and no direct API grants/policies. The Admin COD/cash-handover workspace and navigation are already present; P3.3 is hardening and test coverage, not a duplicate UI rebuild.
 - Existing COD collection logic records money independently from order delivery; payment is captured only by successful Admin verification. Handover acceptance is a separate cash-to-office event and must not capture a payment.
 - Customer cancellation is enforced in the database using Asia/Kolkata time and slot-specific 07:00 / 16:00 deadlines. Current cancellation pgTAP coverage is largely privilege/contract-oriented; the existing browser journey exercises a future-date cancellation, not exact cutoff boundaries or dispatch/cancel races.
 - Existing browser coverage exercises a customer-created one-time COD order, Admin status progression, customer delivery confirmation and pending COD state. It does not fully assert Primary Admin dispatch assignment, subscription dispatch assignment, cash collection/handover, or the failure/race paths required for the P3 exit gate.
@@ -135,6 +135,32 @@ Exit evidence: bounded report paging; strict filter/date validation; identical-k
 7. Keep operator identity as the single authenticated Primary Admin. Do not create staff accounts, role logins or fake delivery agents.
 
 Exit evidence: every collection/handover transition is server- and DB-authorized, audited, idempotent and financially separated; the report reconciles to source RPC totals.
+
+
+**P3.3 implementation added (2026-12-03):**
+- Added `request_fingerprint` to cash handovers, backfilled existing batches, serialized same-actor/key submissions with an advisory transaction lock, replayed identical payloads and rejected changed payloads.
+- Added bounded report pagination (50 rows in UI; DB maximum 100 rows; date window <=366 days; offset bounded), stable order, total count, and preserved the original 4-argument RPC.
+- Added real calendar-date and UUID filter validation with safe notices.
+- Expanded COD action tests and added P3.3 pgTAP contract checks (40 assertions) plus a customer-to-Primary-Admin COD collection, verification, handover and report browser journey.
+- Reused the workflow-provisioned canonical Admin fixture; no second Admin identity is created by the COD E2E.
+
+### P3.4 — Cancellation, ownership, dispatch race and immutable snapshots
+**Audit status: complete.** Existing cancellation RPC already locks the order, checks owner, applies inclusive Kolkata slot deadlines and releases inventory in the same transaction. Existing concurrency test covered duplicate customer cancellation, but not cancellation-vs-dispatch; cutoff boundary behavior was not deterministically testable.
+
+**Implementation added (2026-12-03):**
+- Extracted the inclusive cutoff decision into private immutable `is_customer_cod_cancellation_open(date,time,timestamp)`; the live cancellation RPC uses the helper with `now() AT TIME ZONE 'Asia/Kolkata'`. No user-supplied clock is accepted by the public RPC.
+- Added pgTAP coverage for just-before, exactly-at and just-after 07:00 and 16:00, fail-closed nulls, function privileges, order-row locking, pre-dispatch-only state, inventory release/history, and no payment/refund mutation.
+- Added a disposable-local concurrency script racing customer cancellation against atomic Primary Admin dispatch; it asserts one winner and no stale assignment, duplicate history or double inventory release.
+- Extended the COD browser journey to assert the customer-only cancellation flow displays the 7 AM deadline and that address, price and item snapshots remain identical after cancellation.
+
+### P3.5 — Admin E2E, mobile and exit gate
+**Implementation added (2026-12-03):**
+- Added mobile Admin workspace smoke coverage at 390px for one-time orders, COD reconciliation and subscription deliveries; checks horizontal overflow and visible control bounds.
+- Expanded subscription delivery server-action unit tests for atomic dispatch, completion, failure, stale state, malformed IDs, authorization and safe database error mapping.
+- Moved the COD lifecycle E2E after canonical Primary Admin provisioning and mobile Admin checks after the same fixture; the workflow now runs the customer-to-COD-cash lifecycle using the existing single Admin identity.
+- Existing P3.2 DB integration/concurrency, P3.3 cash/report, P3.4 cutoff/cancel-dispatch race and existing customer isolation/RLS suites remain in the final gate.
+
+**P3.5 exit gate remains pending until latest-head CI passes:** YAML, lint, TypeScript, unit tests, disposable pgTAP/RLS, cancellation/dispatch and inventory concurrency, customer/Admin Playwright, mobile Admin smoke, production build and storefront performance. No merge, hosted DB write or production deployment.
 
 ### P3.4 — Cancellation, ownership, dispatch race and immutable snapshots
 1. Add functional pgTAP fixtures for morning and evening deadlines with deterministic database clock handling; verify before, exactly at, and after 07:00 / 16:00 Kolkata time and on a non-delivery date.
