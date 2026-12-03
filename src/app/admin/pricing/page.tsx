@@ -60,7 +60,7 @@ export default async function AdminPricingPage() {
         </div>
 
         <div className="mb-5 rounded-xl border border-sky-100 bg-sky-50 p-4 text-sm leading-6 text-sky-950">
-          Customer price preview uses the stored total per delivery (base rate + delivery component). The approved cart rule is to apply the highest applicable delivery fee once to the order; checkout and subscription snapshots must remain database-authoritative.
+          Customer price preview uses the stored final per-delivery rate with FREE delivery. The current approved policy is FREE delivery: active milk price rows must keep delivery_fee_paise = 0 and total_customer_delivery_paise = price_per_delivery_paise. Historical non-zero fees remain history only. The 30-day quote applies the approved ₹60 promotion.
         </div>
 
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
