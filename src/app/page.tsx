@@ -52,28 +52,12 @@ const DISCOVERY_CATEGORIES: readonly DiscoveryCategory[] = [
     check: (_ids, categories) => categories.has("canteen-milk"),
   },
   {
-    id: "curd",
-    name: "Fresh Curd",
-    image: "/images/Curd.webp",
-    href: "/products?category=doi",
-    surface: "bg-[#F0F9FF]",
-    check: (ids) => ids.has("doi-tok") || ids.has("doi-misti"),
-  },
-  {
     id: "curd-tok-doi",
     name: "Curd & Tok Doi",
     image: "/images/Tok_doi.webp",
     href: "/products?category=doi",
     surface: "bg-[#FFF5F8]",
     check: (ids) => ids.has("doi-tok"),
-  },
-  {
-    id: "misti-doi",
-    name: "Misti Doi",
-    image: "/images/Misti_doi.webp",
-    href: "/products?category=doi",
-    surface: "bg-[#F0F9FF]",
-    check: (ids) => ids.has("doi-misti"),
   },
   {
     id: "pure-ghee",
@@ -89,14 +73,6 @@ const DISCOVERY_CATEGORIES: readonly DiscoveryCategory[] = [
     image: "/images/Butter.webp",
     href: "/products?category=butter",
     surface: "bg-[#FFF5F8]",
-    check: (_ids, categories) => categories.has("butter"),
-  },
-  {
-    id: "table-butter",
-    name: "Table Butter",
-    image: "/images/Table_butter.webp",
-    href: "/products?category=butter",
-    surface: "bg-[#F0F9FF]",
     check: (_ids, categories) => categories.has("butter"),
   },
   {
