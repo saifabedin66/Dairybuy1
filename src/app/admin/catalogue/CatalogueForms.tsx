@@ -24,7 +24,7 @@ function SaveButton() {
 export function CategoryForm({ row }: { row?: {
   id: string; name: string; slug: string; description: string | null; display_order: number; is_active: boolean;
 } }) {
-  const [state, action, pending] = useActionState(saveCategoryAction, initial);
+  const [state, action] = useActionState(saveCategoryAction, initial);
   return <form action={action} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4">
     <h3 className="font-semibold text-slate-900">{row ? row.name : "Add category"}</h3>
     {row ? <input type="hidden" name="id" value={row.id} /> : null}
