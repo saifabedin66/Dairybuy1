@@ -369,6 +369,61 @@ jobs:
       - name: Install PostgreSQL client for isolated database assertions
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
 
+      - name: Provision a disposable primary Admin for P2 browser coverage
+        shell: bash
+        run: |
+          ADMIN_E2E_EMAIL='Dairybuy@gmail.com'
+          ADMIN_E2E_PASSWORD="$(openssl rand -hex 24)"
+          export ADMIN_E2E_EMAIL ADMIN_E2E_PASSWORD
+
+          node --input-type=module <<'NODE'
+          import { createClient } from '@supabase/supabase-js';
+
+          const supabase = createClient(
+            process.env.NEXT_PUBLIC_SUPABASE_URL,
+            process.env.SUPABASE_SERVICE_ROLE_KEY,
+            { auth: { persistSession: false, autoRefreshToken: false } },
+          );
+          const { data, error } = await supabase.auth.admin.createUser({
+            email: process.env.ADMIN_E2E_EMAIL,
+            password: process.env.ADMIN_E2E_PASSWORD,
+            email_confirm: true,
+            user_metadata: { full_name: 'Dairybuy Disposable Admin E2E' },
+          });
+          if (error || !data.user) {
+            throw error ?? new Error('Supabase did not return the disposable Admin user');
+          }
+          process.stdout.write('Disposable primary Admin identity created.\\n');
+          NODE
+
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          UPDATE public.user_roles
+          SET role='admin'
+          WHERE user_id=(SELECT id FROM auth.users WHERE lower(email)='dairybuy@gmail.com');
+
+          DO $assertion$
+          BEGIN
+            IF (
+              SELECT count(*)
+              FROM public.user_roles ur
+              JOIN auth.users au ON au.id=ur.user_id
+              WHERE ur.role='admin' AND lower(au.email)='dairybuy@gmail.com'
+                AND au.email_confirmed_at IS NOT NULL
+            ) <> 1 THEN
+              RAISE EXCEPTION 'Disposable primary Admin fixture was not provisioned';
+            END IF;
+          END
+          $assertion$;
+          SQL
+
+          {
+            echo "DAIRYBUY_ADMIN_E2E_EMAIL=$ADMIN_E2E_EMAIL"
+            echo "DAIRYBUY_ADMIN_E2E_PASSWORD=$ADMIN_E2E_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Run primary Admin catalogue, vendor and pricing browser journey
+        run: npx playwright test e2e/admin-p2-happy-path.spec.ts
+
       - name: Assert the customer COD lifecycle persisted exactly as expected
         shell: bash
         run: |
