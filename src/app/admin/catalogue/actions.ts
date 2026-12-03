@@ -39,7 +39,7 @@ function validImageUrl(raw: string): boolean {
 }
 
 async function audit(
-  supabase: NonNullable<Awaited<ReturnType<typeof getAdminContext>> extends { ok: true; supabase: infer S } ? S : never>,
+  supabase: Extract<Awaited<ReturnType<typeof getAdminContext>>, { ok: true }>["supabase"],
   action: string,
   table: string,
   recordId: string | null,
@@ -69,7 +69,7 @@ async function getClient() {
 }
 
 async function finishMutation(
-  supabase: NonNullable<Awaited<ReturnType<typeof getAdminContext>> extends { ok: true; supabase: infer S } ? S : never>,
+  supabase: Extract<Awaited<ReturnType<typeof getAdminContext>>, { ok: true }>["supabase"],
   action: string,
   table: string,
   recordId: string | null,
