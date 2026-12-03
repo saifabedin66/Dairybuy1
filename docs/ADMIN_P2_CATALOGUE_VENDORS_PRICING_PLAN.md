@@ -59,7 +59,7 @@ Read-only Dev inspection found 42 total vendor-price versions, of which 14 are c
 
 ### P2.1 — Catalogue management
 - Add Admin category, product, variant and image-management views.
-- Support create/update, active/inactive state, orderable state and display ordering.
+- Support updates to the approved fixed category taxonomy, product create/update, active/inactive state, orderable state and display ordering. New category IDs require a separate type/route taxonomy expansion.
 - Validate identifiers, slugs, text lengths, pack sizes, product type and non-negative paise values server-side.
 - Preserve existing product IDs and variant IDs; do not regenerate identifiers referenced by carts, orders, subscriptions or inventory.
 - Add tests for validation, authorization, audit invocation and non-destructive deactivation.
