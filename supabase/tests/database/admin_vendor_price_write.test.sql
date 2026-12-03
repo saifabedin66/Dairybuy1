@@ -1,10 +1,23 @@
 -- P2 primary-Admin vendor pricing RPC boundary and free-delivery contract.
 BEGIN;
-SELECT extensions.plan(7);
+SELECT extensions.plan(10);
 
 SELECT extensions.ok(
   to_regprocedure('public.set_vendor_price_now(text,text,public.milk_type_enum,integer,integer)') IS NOT NULL,
   'audited vendor price RPC exists'
+);
+SELECT extensions.ok(
+  has_table_privilege('authenticated','public.vendors','SELECT'),
+  'cookie-scoped Admin can read vendors through the existing RLS policy'
+);
+SELECT extensions.ok(
+  has_table_privilege('authenticated','public.product_variants','SELECT'),
+  'cookie-scoped Admin can read product variants through the existing RLS policy'
+);
+SELECT extensions.ok(
+  has_table_privilege('authenticated','public.product_variants','INSERT')
+  AND has_table_privilege('authenticated','public.product_variants','UPDATE'),
+  'cookie-scoped Admin can create and update product variants through existing RLS policies'
 );
 SELECT extensions.ok(
   NOT (SELECT prosecdef FROM pg_proc
