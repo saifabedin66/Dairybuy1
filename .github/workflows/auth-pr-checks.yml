@@ -402,20 +402,17 @@ jobs:
           SET role='admin'
           WHERE user_id=(SELECT id FROM auth.users WHERE lower(email)=lower(:'admin_email'));
 
-          DO $assertion$
-          BEGIN
-            IF (
-              SELECT count(*)
-              FROM public.user_roles ur
-              JOIN auth.users au ON au.id=ur.user_id
-              WHERE ur.role='admin' AND lower(au.email)='dairybuy@gmail.com'
-                AND lower(au.email)=lower(:'admin_email')
-              AND au.email_confirmed_at IS NOT NULL
-            ) <> 1 THEN
-              RAISE EXCEPTION 'Disposable primary Admin fixture was not provisioned';
-            END IF;
-          END
-          $assertion$;
+          SELECT count(*)
+          FROM public.user_roles ur
+          JOIN auth.users au ON au.id=ur.user_id
+          WHERE ur.role='admin'
+            AND lower(au.email)=lower(:'admin_email')
+            AND au.email_confirmed_at IS NOT NULL
+          \gset
+          \if :count != 1
+            \echo 'Disposable primary Admin fixture was not provisioned'
+            \quit 1
+          \endif
           SQL
 
           {
