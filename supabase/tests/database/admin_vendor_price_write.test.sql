@@ -1,6 +1,6 @@
 -- P2 primary-Admin vendor pricing RPC and primary product image behaviour.
 BEGIN;
-SELECT extensions.plan(31);
+SELECT extensions.plan(34);
 
 -- Function boundary and minimum grants.
 SELECT extensions.ok(to_regprocedure('public.set_vendor_price_now(text,text,public.milk_type_enum,integer,integer)') IS NOT NULL,
@@ -45,7 +45,12 @@ SELECT extensions.ok(pg_get_functiondef('public.set_primary_product_image(uuid)'
 -- transaction rolls back every inserted rate, image, Auth user and audit row.
 CREATE TEMP TABLE p2_price_fixture AS
 SELECT vp.id AS old_price_id, vp.vendor_id, vp.product_variant_id, vp.milk_type,
-       pv.product_id
+       pv.product_id,
+       (SELECT count(*)::integer FROM public.vendor_prices historical
+        WHERE historical.vendor_id=vp.vendor_id
+          AND historical.product_variant_id=vp.product_variant_id
+          AND historical.milk_type=vp.milk_type
+          AND NOT historical.is_current) AS historical_count
 FROM public.vendor_prices vp
 JOIN public.vendors v ON v.id=vp.vendor_id
 JOIN public.product_variants pv ON pv.id=vp.product_variant_id
@@ -113,6 +118,17 @@ RESET ROLE;
 SELECT extensions.ok((SELECT NOT is_current AND effective_to IS NOT NULL
   FROM public.vendor_prices WHERE id=(SELECT old_price_id FROM p2_price_fixture)),
   'previous current vendor rate is retained and closed with an effective_to timestamp');
+SELECT extensions.is((SELECT count(*)::integer
+  FROM public.vendor_prices historical
+  JOIN p2_price_fixture f ON f.vendor_id=historical.vendor_id
+    AND f.product_variant_id=historical.product_variant_id AND f.milk_type=historical.milk_type
+  WHERE NOT historical.is_current AND historical.id<>f.old_price_id),
+  (SELECT historical_count FROM p2_price_fixture),
+  'pre-existing historical vendor rate versions remain unchanged');
+SELECT extensions.ok(NOT EXISTS (
+  SELECT 1 FROM public.vendor_prices
+  WHERE is_current AND effective_to IS NULL AND delivery_fee_paise<>0
+), 'historical non-zero delivery-fee rows are never reactivated as current rates');
 SELECT extensions.ok((SELECT is_current AND effective_to IS NULL
   FROM public.vendor_prices WHERE id=(SELECT new_price_id FROM p2_new_price)),
   'new vendor rate becomes the open current version');
@@ -141,6 +157,14 @@ SELECT extensions.ok(EXISTS (SELECT 1 FROM public.audit_logs
     AND record_id=(SELECT new_price_id::text FROM p2_new_price)
     AND user_id='b1111111-1111-4111-8111-111111111111'),
   'successful vendor rate replacement writes an audit event for the primary Admin');
+SELECT extensions.throws_ok(
+  $SELECT public.set_vendor_price_now(
+    (SELECT vendor_id FROM p2_price_fixture),
+    (SELECT product_variant_id FROM p2_price_fixture),
+    (SELECT milk_type FROM p2_price_fixture),
+    12345,1
+  )$,
+  '22023',NULL,'new vendor rates reject any non-zero delivery fee');
 
 -- Image switching is atomic: the selected image becomes primary and all other
 -- images for that product are demoted.
