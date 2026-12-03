@@ -63,10 +63,9 @@ export default async function AdminCataloguePage() {
         <section className="mb-8">
           <div className="mb-3">
             <h2 className="text-xl font-bold text-slate-950">Categories</h2>
-            <p className="text-sm text-slate-500">Control storefront grouping and display order.</p>
+            <p className="text-sm text-slate-500">Edit the existing approved category set, visibility and display order. New category IDs require a separate catalogue taxonomy update.</p>
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
-            <CategoryForm />
             {categories.map((row) => <CategoryForm key={row.id} row={row} />)}
           </div>
         </section>
