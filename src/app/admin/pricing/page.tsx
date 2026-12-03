@@ -36,7 +36,7 @@ export default async function AdminPricingPage() {
   const variants = new Map((variantResult.data ?? []).map((v) => [v.id, v]));
   const products = new Map((productResult.data ?? []).map((p) => [p.id, p.name]));
   const current = prices.filter((p) => p.is_current && p.effective_to === null);
-  const scheduled = prices.filter((p) => !p.is_current && new Date(p.effective_from).getTime() > Date.now());
+  const scheduled = prices.filter((p) => !p.is_current && p.effective_to === null);
 
   return (
     <main className="min-h-[70vh] bg-slate-50 py-8">
