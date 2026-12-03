@@ -1,6 +1,6 @@
 -- Stage C: security and FK-index regression coverage.
 BEGIN;
-SELECT extensions.plan(14);
+SELECT extensions.plan(15);
 
 SELECT extensions.is(
   (SELECT count(*)::integer
@@ -123,8 +123,8 @@ SELECT extensions.is(
    WHERE n.nspname='public'
      AND p.prosecdef
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  3,
-  'only three intentionally privileged public SECURITY DEFINER entry points remain callable by authenticated users'
+  4,
+  'only four intentionally privileged public SECURITY DEFINER entry points remain callable by authenticated users, including Primary Admin COD assignment'
 );
 
 SELECT extensions.is(
@@ -144,6 +144,18 @@ SELECT extensions.ok(
   NOT has_schema_privilege('anon','private','USAGE')
   AND has_schema_privilege('authenticated','private','USAGE'),
   'private schema is not accessible to anon but remains available to authenticated guarded wrappers'
+);
+
+SELECT extensions.ok(
+  (SELECT prosecdef FROM pg_proc WHERE oid='public.assign_cod_order_to_primary_admin(uuid)'::regprocedure)
+  AND has_function_privilege('authenticated','public.assign_cod_order_to_primary_admin(uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.assign_cod_order_to_primary_admin(uuid)','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.assign_cod_order_to_primary_admin(uuid)','EXECUTE')
+  AND NOT COALESCE((
+    SELECT bool_or(privilege_type='EXECUTE' AND grantee=0)
+    FROM aclexplode((SELECT proacl FROM pg_proc WHERE oid='public.assign_cod_order_to_primary_admin(uuid)'::regprocedure))
+  ),false),
+  'Primary Admin COD assignment wrapper is SECURITY DEFINER and executable only by authenticated callers'
 );
 
 SELECT extensions.ok(
