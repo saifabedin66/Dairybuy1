@@ -1939,6 +1939,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      set_vendor_price_now: {
+        Args: {
+          p_vendor_id: string
+          p_product_variant_id: string
+          p_milk_type: Database["public"]["Enums"]["milk_type_enum"]
+          p_price_per_delivery_paise: number
+          p_delivery_fee_paise: number
+        }
+        Returns: string
+      }
       is_admin_or_owner: { Args: never; Returns: boolean }
       is_owner: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
