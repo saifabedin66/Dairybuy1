@@ -202,7 +202,6 @@ export function CheckoutClient({ customer }: { customer: CustomerProfile }) {
 
   useEffect(() => {
     if (!addressId || !slotId || !deliveryDate || addresses.length === 0 || slots.length === 0 || items.length === 0) {
-      setPreview(null);
       return;
     }
 
