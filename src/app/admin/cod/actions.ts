@@ -49,7 +49,7 @@ async function callAdminRpc(
   if (!context.ok) {
     return {
       data: null,
-      error: { code: context.reason === "unauthenticated" ? "42501" : "P0002" },
+      error: { code: context.reason === "unconfigured" ? "P0002" : "42501" },
     };
   }
   const rpc = context.supabase.rpc as unknown as CodRpc;
