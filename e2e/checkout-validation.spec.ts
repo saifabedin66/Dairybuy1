@@ -122,6 +122,9 @@ test.describe('Dairybuy authenticated checkout validation against local Supabase
     // Create a genuine second customer and address first. Customer A must not be
     // able to use this address, even when its UUID is supplied by the browser.
     await signupAndConfirm(page, request);
+    await expect(page.getByRole('heading', { name: 'Personal details' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your delivery addresses' })).toBeVisible();
+    await expect(page.getByLabel('Recipient name')).toHaveValue('Dairybuy Checkout E2E Customer');
     const foreignAddressId = await createAddress(page, 'Foreign Checkout Customer');
 
     await page.getByRole('button', { name: 'Logout' }).click();
