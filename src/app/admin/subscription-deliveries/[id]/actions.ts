@@ -82,20 +82,9 @@ export async function adminSubscriptionDeliveryAction(
   let rpcArgs: Record<string, unknown>;
 
   if (action === "dispatch") {
-    const { error: assignmentError } = await (supabase.rpc as unknown as DeliveryRpc).call(
-      supabase,
-      "assign_subscription_delivery",
-      { p_delivery_id: deliveryId, p_staff_id: context.user.id },
-    );
-    if (assignmentError) {
-      return {
-        success: false,
-        message: assignmentError.code === "42501"
-          ? "Only the Primary Admin can assign this delivery."
-          : "The delivery could not be assigned to the Primary Admin. Refresh and try again.",
-      };
-    }
-    rpcName = "start_subscription_delivery";
+    // Assignment and start are one database transaction. A stale/invalid
+    // delivery cannot leave a detached Primary Admin assignment behind.
+    rpcName = "dispatch_subscription_delivery_as_primary_admin";
     rpcArgs = { p_delivery_id: deliveryId };
   } else if (action === "complete") {
     rpcName = "complete_subscription_delivery";
@@ -105,7 +94,7 @@ export async function adminSubscriptionDeliveryAction(
     rpcArgs = { p_delivery_id: deliveryId, p_reason: reason };
   }
 
-  // The generated Database type predates these Phase 5.7 public RPC wrappers.
+  // The generated Database type predates these Phase 5.7 and P3.2 public RPC wrappers.
   // Keep the narrow cast local; do not replace generated types or bypass RLS.
   const { error } = await (supabase.rpc as unknown as DeliveryRpc).call(
     supabase,
