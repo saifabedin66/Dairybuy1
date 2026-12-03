@@ -38,6 +38,32 @@ describe('Supabase public catalogue mapping', () => {
     expect(result.products[1]?.variants[0]?.finalPricePaise).toBe(17900);
   });
 
+  it('prefers the primary database-managed product image over the static fallback', () => {
+    const result = mapPublicCatalogueRows(rows, [
+      {
+        product_id: 'milk-cow',
+        image_url: '/images/admin-managed-cow.webp',
+        alt_text: 'Admin-managed fresh cow milk',
+        is_primary: true,
+        display_order: 4,
+      },
+      {
+        product_id: 'milk-cow',
+        image_url: '/images/gallery-cow.webp',
+        alt_text: 'Gallery image',
+        is_primary: false,
+        display_order: 0,
+      },
+    ]);
+    expect(result.products[0]?.image).toBe('/images/admin-managed-cow.webp');
+    expect(result.products[0]?.imageAlt).toBe('Admin-managed fresh cow milk');
+  });
+
+  it('retains the static product image fallback when no database image exists', () => {
+    const result = mapPublicCatalogueRows(rows);
+    expect(result.products[0]?.image).toBe('/images/Cow_milk.webp');
+  });
+
   it('keeps every active catalogue variant orderable under the owner-confirmed full-inventory policy', () => {
     const result = mapPublicCatalogueRows(rows);
     expect(result.products.flatMap((product) => product.variants).every((variant) => variant.isOrderable)).toBe(true);
