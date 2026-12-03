@@ -1,6 +1,6 @@
 -- P3.2 primary-Admin dispatch contract and authorization regression.
 BEGIN;
-SELECT extensions.plan(12);
+SELECT extensions.plan(14);
 
 SELECT extensions.ok(
   to_regprocedure('public.assign_cod_order_to_primary_admin(uuid)') IS NOT NULL,
