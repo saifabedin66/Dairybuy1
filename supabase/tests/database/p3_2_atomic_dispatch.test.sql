@@ -161,7 +161,7 @@ SELECT extensions.is(
 SET LOCAL ROLE authenticated;
 SELECT extensions.throws_ok(
   $$SELECT * FROM public.dispatch_one_time_cod_order_as_primary_admin(
-    'c3320000-0000-4000-8000-000000000103',repeat('x',501))$,
+    'c3320000-0000-4000-8000-000000000103',repeat('x',501))$$,
   '22023', NULL, 'invalid transition note aborts the atomic dispatch'
 );
 RESET ROLE;
