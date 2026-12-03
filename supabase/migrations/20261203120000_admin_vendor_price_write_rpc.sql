@@ -32,12 +32,12 @@ BEGIN
      OR p_product_variant_id IS NULL OR pg_catalog.btrim(p_product_variant_id) = ''
      OR p_milk_type IS NULL
      OR p_price_per_delivery_paise IS NULL OR p_price_per_delivery_paise <= 0
-     OR p_delivery_fee_paise IS NULL OR p_delivery_fee_paise < 0 THEN
-    RAISE EXCEPTION 'Vendor, milk SKU, positive price and non-negative delivery fee are required'
+     OR p_delivery_fee_paise IS DISTINCT FROM 0 THEN
+    RAISE EXCEPTION 'Vendor, milk SKU and positive price are required; delivery remains free'
       USING ERRCODE = '22023';
   END IF;
 
-  v_total := p_price_per_delivery_paise::bigint + p_delivery_fee_paise::bigint;
+  v_total := p_price_per_delivery_paise::bigint;
   IF v_total > 2147483647 OR v_total * 30 > 2147483647 THEN
     RAISE EXCEPTION 'Price or 30-day plan exceeds the supported amount'
       USING ERRCODE = '22003';
@@ -127,7 +127,7 @@ BEGIN
     p_price_per_delivery_paise,
     (v_total * 7)::integer,
     (v_total * 30)::integer,
-    p_delivery_fee_paise,
+    0,
     v_total::integer,
     v_now, NULL, true
   )
@@ -144,7 +144,7 @@ BEGIN
       'product_variant_id', p_product_variant_id,
       'milk_type', p_milk_type,
       'price_per_delivery_paise', p_price_per_delivery_paise,
-      'delivery_fee_paise', p_delivery_fee_paise,
+      'delivery_fee_paise', 0,
       'total_customer_delivery_paise', v_total,
       'plan_7_day_paise', v_total * 7,
       'plan_30_day_paise', v_total * 30,
