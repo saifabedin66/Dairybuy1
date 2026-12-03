@@ -238,10 +238,11 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         .eq("id", beforeCancellation.data!.delivery_slot_id)
         .single();
       expect(cancellationSlot.error).toBeNull();
-      const [deadlineHour, deadlineMinute] = cancellationSlot.data!.cancellation_deadline_time.slice(0, 5).split(":").map(Number);
+      const deadlineParts = cancellationSlot.data!.cancellation_deadline_time.slice(0, 5).split(":");
+      const deadlineHour = Number(deadlineParts[0] ?? "0");
+      const deadlineMinute = Number(deadlineParts[1] ?? "0");
       const deadlineLabel = `${deadlineHour % 12 || 12}${deadlineMinute === 0 ? "" : ":" + String(deadlineMinute).padStart(2, "0")} ${deadlineHour >= 12 ? "PM" : "AM"} IST`;
       await expect(page.getByText(`Cancellation deadline: ${deadlineLabel}`, { exact: true })).toBeVisible();
-      expect(beforeCancellation.error).toBeNull();
       const beforeCancellationItems = await service
         .from("order_items")
         .select("product_variant_id,product_name_snapshot,variant_name_snapshot,vendor_name_snapshot,quantity,unit_price_paise,total_price_paise")
@@ -427,7 +428,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       const adminPage = await browser.newPage({ baseURL: appOrigin });
       try {
         await adminPage.goto("/login");
-        await adminPage.getByLabel("Email").fill(adminEmail);
+        await adminPage.getByLabel("Email").fill(adminEmail!);
         await adminPage.getByRole("textbox", { name: "Password", exact: true }).fill(adminPassword!);
         await adminPage.getByRole("button", { name: "Login" }).click();
         await expect(adminPage).toHaveURL(/\/account$/);
