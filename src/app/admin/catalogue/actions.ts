@@ -39,12 +39,13 @@ async function audit(
   table: string,
   recordId: string | null,
   snapshot: Record<string, unknown>,
+  oldSnapshot: Record<string, unknown> | null = null,
 ): Promise<boolean> {
   const { error } = await supabase.rpc("write_admin_audit_log", {
     p_action: action,
     p_table_name: table,
     p_record_id: recordId,
-    p_old_values: null,
+    p_old_values: oldSnapshot as unknown as Json,
     p_new_values: snapshot as unknown as Json,
   });
   return !error;
@@ -70,8 +71,9 @@ async function finishMutation(
   recordId: string | null,
   snapshot: Record<string, unknown>,
   mutate: () => Promise<{ id: string | null; error: unknown | null }>,
+  oldSnapshot: Record<string, unknown> | null = null,
 ): Promise<AdminMutationState> {
-  const attemptLogged = await audit(supabase, `admin.${action}.attempt`, table, recordId, snapshot);
+  const attemptLogged = await audit(supabase, `admin.${action}.attempt`, table, recordId, snapshot, oldSnapshot);
   if (!attemptLogged) {
     return { success: false, message: "The security audit service is unavailable. No change was made." };
   }
@@ -81,11 +83,11 @@ async function finishMutation(
     await audit(supabase, `admin.${action}.failed`, table, recordId, {
       outcome: "failed",
       reason: "database_write_rejected",
-    });
+    }, oldSnapshot);
     return { success: false, message: FAILURE };
   }
 
-  const successLogged = await audit(supabase, `admin.${action}.success`, table, result.id, snapshot);
+  const successLogged = await audit(supabase, `admin.${action}.success`, table, result.id, snapshot, oldSnapshot);
   revalidatePath("/admin/catalogue");
   revalidatePath("/admin/vendors");
   revalidatePath("/admin/pricing");
