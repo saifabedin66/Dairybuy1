@@ -336,7 +336,7 @@ export function AddressBook({
               className="min-h-11 rounded-xl border border-[#E2E8F0] bg-white px-5 py-2.5 text-sm font-semibold text-[#141923]"
               onClick={() => {
                 setEditingId(null);
-                setForm(emptyForm);
+                setForm(createEmptyForm(initialRecipientName, initialPhone));
               }}
             >
               Cancel edit
