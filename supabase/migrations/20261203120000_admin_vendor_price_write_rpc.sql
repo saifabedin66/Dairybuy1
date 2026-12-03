@@ -171,4 +171,83 @@ GRANT EXECUTE ON FUNCTION public.set_vendor_price_now(text,text,public.milk_type
 COMMENT ON FUNCTION public.set_vendor_price_now(text,text,public.milk_type_enum,integer,integer) IS
   'Atomically closes the current vendor rate and records a new immediate rate, calculated 7/30-day totals, and a primary-Admin audit entry. Future-dated scheduling is intentionally unsupported until a scheduler is configured.';
 
+
+CREATE OR REPLACE FUNCTION public.set_primary_product_image(
+  p_image_id uuid
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_product_id varchar;
+  v_old_image jsonb := NULL;
+  v_new_image jsonb;
+BEGIN
+  IF auth.uid() IS NULL
+     OR NOT public.has_staff_permission('manage_catalogue'::public.staff_permission_enum) THEN
+    RAISE EXCEPTION 'Primary Admin authorization required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF p_image_id IS NULL THEN
+    RAISE EXCEPTION 'Product image identifier is required'
+      USING ERRCODE = '22023';
+  END IF;
+
+  SELECT pi.product_id INTO v_product_id
+  FROM public.product_images pi
+  WHERE pi.id = p_image_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Product image does not exist'
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_product_id, 0)
+  );
+
+  SELECT pg_catalog.to_jsonb(pi) INTO v_old_image
+  FROM public.product_images pi
+  WHERE pi.product_id = v_product_id
+    AND pi.is_primary
+  FOR UPDATE;
+
+  UPDATE public.product_images
+  SET is_primary = false
+  WHERE product_id = v_product_id
+    AND is_primary;
+
+  UPDATE public.product_images
+  SET is_primary = true
+  WHERE id = p_image_id
+    AND product_id = v_product_id
+  RETURNING pg_catalog.to_jsonb(public.product_images.*) INTO v_new_image;
+
+  IF v_new_image IS NULL THEN
+    RAISE EXCEPTION 'Unable to set the selected product image as primary'
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  PERFORM public.write_admin_audit_log(
+    'product_image.set_primary',
+    'product_images',
+    p_image_id::text,
+    v_old_image,
+    v_new_image
+  );
+
+  RETURN p_image_id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.set_primary_product_image(uuid)
+  FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.set_primary_product_image(uuid)
+  TO authenticated;
+
+COMMENT ON FUNCTION public.set_primary_product_image(uuid) IS
+  'Atomically sets one product image as primary for its product and records a primary-Admin audit event.';
+
 COMMIT;
