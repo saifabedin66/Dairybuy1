@@ -53,6 +53,17 @@ SELECT extensions.ok(
     LIKE '%private.assign_cod_order_to_delivery%',
   'assignment reuses the existing normalized COD assignment and audit RPC'
 );
+SELECT extensions.ok(
+  (SELECT prosecdef FROM pg_proc WHERE oid='public.assign_cod_order_to_primary_admin(uuid)'::regprocedure),
+  'public assignment wrapper is SECURITY DEFINER and delegates to guarded private logic'
+);
+SELECT extensions.ok(
+  position('NEW.status=''out_for_delivery''' in
+    pg_get_functiondef('private.enforce_primary_admin_one_time_dispatch_assignment()'::regprocedure)) > 0
+  AND position('NEW.status=''delivered''' in
+    pg_get_functiondef('private.enforce_primary_admin_one_time_dispatch_assignment()'::regprocedure)) = 0,
+  'assignment is required for dispatch but does not block customer delivery confirmation'
+);
 
 SELECT * FROM extensions.finish();
 ROLLBACK;
