@@ -290,10 +290,12 @@ export async function saveVendorAction(
   const { client, message } = await getClient();
   if (!client) return { success: false, message };
 
+  let oldVendorSnapshot: Record<string, unknown> | null = null;
   if (id) {
     const { data: existingVendor, error: existingVendorError } = await client
-      .from("vendors").select("vendor_type").eq("id", id).maybeSingle();
+      .from("vendors").select("name,code,vendor_type,contact_person,phone,address,is_approved,ordering_enabled").eq("id", id).maybeSingle();
     if (existingVendorError || !existingVendor) return { success: false, message: "The existing vendor could not be verified." };
+    oldVendorSnapshot = existingVendor as unknown as Record<string, unknown>;
     if (existingVendor.vendor_type !== vendorType) {
       const { count, error: countError } = await client
         .from("vendor_products").select("id", { count: "exact", head: true }).eq("vendor_id", id);
@@ -350,7 +352,7 @@ export async function saveVendorAction(
         ? await client.from("vendors").update(payload).eq("id", id).select("id").single()
         : await client.from("vendors").insert({ id, ...payload }).select("id").single();
       return { id: query.data?.id ?? null, error: query.error };
-    });
+    }, oldVendorSnapshot);
 }
 
 export async function saveVendorProductMappingAction(
@@ -385,11 +387,18 @@ export async function saveVendorProductMappingAction(
   if (!validPair) return { success: false, message: "Vendor type, product type and milk type do not match." };
 
   const payload = { vendor_id: vendorId, product_id: productId, milk_type: milkType as "cow" | "buffalo" | "canteen", is_active: isActive };
+  let oldMappingSnapshot: Record<string, unknown> | null = null;
+  if (id) {
+    const { data: oldMapping, error: oldMappingError } = await client
+      .from("vendor_products").select("vendor_id,product_id,milk_type,is_active").eq("id", id).maybeSingle();
+    if (oldMappingError || !oldMapping) return { success: false, message: "The existing vendor mapping could not be verified." };
+    oldMappingSnapshot = oldMapping as unknown as Record<string, unknown>;
+  }
   return finishMutation(client, id ? "vendor_product_mapping.save" : "vendor_product_mapping.create", "vendor_products", id || null, payload,
     async () => {
       const query = id
         ? await client.from("vendor_products").update(payload).eq("id", id).select("id").single()
         : await client.from("vendor_products").insert(payload).select("id").single();
       return { id: query.data?.id ?? null, error: query.error };
-    });
+    }, oldMappingSnapshot);
 }
