@@ -79,9 +79,34 @@ function shiftDate(value: string, days: number) {
 }
 
 function validDate(value: unknown): value is string {
-  return typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    !Number.isNaN(Date.parse(`${value}T00:00:00.000Z`));
+  if (typeof value !== "string") return false;
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day;
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function pageNumber(value: unknown) {
+  if (typeof value !== "string" || !/^[1-9]\\d{0,3}$/.test(value)) return 1;
+  const parsed = Number(value);
+  return parsed <= 2000 ? parsed : 1;
+}
+
+function reportHref(params: SearchParams, page: number) {
+  const query = new URLSearchParams();
+  for (const key of ["from", "to", "area", "staff"]) {
+    const value = params[key];
+    if (typeof value === "string" && value) query.set(key, value);
+  }
+  query.set("page", String(page));
+  return `/admin/cod?${query.toString()}`;
 }
 
 function param(params: SearchParams, key: string) {
@@ -405,6 +430,15 @@ export default async function AdminCodPage({
               ))}
             </div>
           )}
+          <nav aria-label="COD report pagination" className="mt-5 flex items-center justify-between gap-3">
+            {requestedPage > 1 ? (
+              <Link href={reportHref(params, requestedPage - 1)} className="min-h-10 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-[#141923] no-underline">Previous</Link>
+            ) : <span />}
+            <span className="text-xs text-[#64748B]">Showing {totalCount === 0 ? 0 : reportOffset + 1}–{Math.min(reportOffset + rows.length, totalCount)} of {totalCount}</span>
+            {hasNextPage ? (
+              <Link href={reportHref(params, requestedPage + 1)} className="min-h-10 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-[#141923] no-underline">Next</Link>
+            ) : <span />}
+          </nav>
         </section>
       </Container>
     </main>
