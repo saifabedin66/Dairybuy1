@@ -402,3 +402,30 @@ export async function saveVendorProductMappingAction(
       return { id: query.data?.id ?? null, error: query.error };
     }, oldMappingSnapshot);
 }
+
+
+export async function setPrimaryProductImageAction(
+  _previous: AdminMutationState,
+  form: FormData,
+): Promise<AdminMutationState> {
+  const imageId = value(form, "image_id");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(imageId)) {
+    return { success: false, message: "Select a valid saved product image." };
+  }
+  const { client, message } = await getClient();
+  if (!client) return { success: false, message };
+  const { data, error } = await client.rpc("set_primary_product_image", { p_image_id: imageId });
+  if (error || !data) {
+    console.error("[admin/catalogue] Primary image RPC rejected", { code: error?.code });
+    return {
+      success: false,
+      message: error?.code === "42501"
+        ? "Only the verified primary Admin can change product images."
+        : "The primary image could not be changed. Refresh and try again.",
+    };
+  }
+  revalidatePath("/admin/catalogue");
+  revalidatePath("/products");
+  revalidatePath("/milk");
+  return { success: true, message: "Primary product image updated." };
+}
