@@ -1949,6 +1949,10 @@ export type Database = {
         }
         Returns: string
       }
+      set_primary_product_image: {
+        Args: { p_image_id: string }
+        Returns: string
+      }
       is_admin_or_owner: { Args: never; Returns: boolean }
       is_owner: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
