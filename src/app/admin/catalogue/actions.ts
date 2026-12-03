@@ -1,0 +1,317 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getAdminContext } from "@/lib/services/admin-authorization";
+import type { Json } from "@/lib/supabase/types";
+
+export type AdminMutationState = { success: boolean; message: string };
+
+const FAILURE = "The change could not be saved. Refresh the page and try again.";
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SAFE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const IMAGE_PATH = /^\/images\/[a-zA-Z0-9_./-]+$/;
+
+function value(form: FormData, key: string): string {
+  return String(form.get(key) ?? "").trim();
+}
+function checked(form: FormData, key: string): boolean {
+  const raw = value(form, key).toLowerCase();
+  return raw === "on" || raw === "true" || raw === "1";
+}
+function integer(form: FormData, key: string, min = 0, max = 2_147_483_647): number | null {
+  const raw = value(form, key);
+  if (!/^\d+$/.test(raw)) return null;
+  const parsed = Number(raw);
+  return Number.isSafeInteger(parsed) && parsed >= min && parsed <= max ? parsed : null;
+}
+function optionalText(form: FormData, key: string, max: number): string | null {
+  const raw = value(form, key);
+  return raw ? raw.slice(0, max) : null;
+}
+function validImageUrl(raw: string): boolean {
+  if (IMAGE_PATH.test(raw)) return true;
+  try {
+    const url = new URL(raw);
+    return url.protocol === "https:" && url.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+async function audit(
+  supabase: NonNullable<Awaited<ReturnType<typeof getAdminContext>> extends { ok: true; supabase: infer S } ? S : never>,
+  action: string,
+  table: string,
+  recordId: string | null,
+  snapshot: Record<string, unknown>,
+): Promise<boolean> {
+  const { error } = await supabase.rpc("write_admin_audit_log", {
+    p_action: action,
+    p_table_name: table,
+    p_record_id: recordId,
+    p_old_values: null,
+    p_new_values: snapshot as Json,
+  });
+  return !error;
+}
+
+async function getClient() {
+  const context = await getAdminContext();
+  if (!context.ok) {
+    return {
+      client: null,
+      message: context.reason === "unauthenticated"
+        ? "Your Admin session has expired. Sign in again."
+        : "Only the verified primary Dairybuy Admin can make this change.",
+    };
+  }
+  return { client: context.supabase, message: "" };
+}
+
+async function finishMutation(
+  supabase: NonNullable<Awaited<ReturnType<typeof getAdminContext>> extends { ok: true; supabase: infer S } ? S : never>,
+  action: string,
+  table: string,
+  recordId: string | null,
+  snapshot: Record<string, unknown>,
+  mutate: () => Promise<{ id: string | null; error: unknown | null }>,
+): Promise<AdminMutationState> {
+  const attemptLogged = await audit(supabase, `admin.${action}.attempt`, table, recordId, snapshot);
+  if (!attemptLogged) {
+    return { success: false, message: "The security audit service is unavailable. No change was made." };
+  }
+
+  const result = await mutate();
+  if (result.error || !result.id) {
+    await audit(supabase, `admin.${action}.failed`, table, recordId, {
+      outcome: "failed",
+      reason: "database_write_rejected",
+    });
+    return { success: false, message: FAILURE };
+  }
+
+  const successLogged = await audit(supabase, `admin.${action}.success`, table, result.id, snapshot);
+  revalidatePath("/admin/catalogue");
+  revalidatePath("/admin/vendors");
+  revalidatePath("/admin/pricing");
+  revalidatePath("/products");
+  revalidatePath("/milk");
+
+  return {
+    success: true,
+    message: successLogged
+      ? "Saved successfully."
+      : "Saved, but the final audit confirmation did not complete. The attempted change is recorded for review.",
+  };
+}
+
+export async function saveCategoryAction(
+  _previous: AdminMutationState,
+  form: FormData,
+): Promise<AdminMutationState> {
+  const id = value(form, "id");
+  const name = value(form, "name");
+  const slug = value(form, "slug");
+  const description = optionalText(form, "description", 500);
+  const displayOrder = integer(form, "display_order", 0, 10_000);
+  const isActive = checked(form, "is_active");
+  if (!SAFE_ID.test(id) || id.length > 60 || name.length < 2 || name.length > 80 ||
+      !SLUG.test(slug) || slug.length > 80 || displayOrder === null) {
+    return { success: false, message: "Check category ID, name, slug and display order." };
+  }
+  const payload = { name, slug, description, display_order: displayOrder, is_active: isActive };
+  const { client, message } = await getClient();
+  if (!client) return { success: false, message };
+  return finishMutation(client, id ? "category.save" : "category.create", "categories", id || null, payload,
+    async () => {
+      const query = id
+        ? await client.from("categories").update(payload).eq("id", id).select("id").single()
+        : await client.from("categories").insert({ id, ...payload }).select("id").single();
+      return { id: query.data?.id ?? null, error: query.error };
+    });
+}
+
+export async function saveProductAction(
+  _previous: AdminMutationState,
+  form: FormData,
+): Promise<AdminMutationState> {
+  const id = value(form, "id");
+  const categoryId = value(form, "category_id");
+  const name = value(form, "name");
+  const slug = value(form, "slug");
+  const productType = value(form, "product_type");
+  const subtitle = optionalText(form, "subtitle", 160);
+  const description = optionalText(form, "description", 2000);
+  const requiresVendorSelection = checked(form, "requires_vendor_selection");
+  const isActive = checked(form, "is_active");
+  if (!SAFE_ID.test(id) || id.length > 80 || !SAFE_ID.test(categoryId) ||
+      name.length < 2 || name.length > 120 || !SLUG.test(slug) || slug.length > 120 ||
+      !["standard_milk", "canteen_milk", "grocery_dairy"].includes(productType)) {
+    return { success: false, message: "Check product ID, category, name, slug and product type." };
+  }
+  const payload = {
+    category_id: categoryId, name, slug, subtitle, description,
+    product_type: productType as "standard_milk" | "canteen_milk" | "grocery_dairy",
+    requires_vendor_selection: requiresVendorSelection, is_active: isActive,
+  };
+  const { client, message } = await getClient();
+  if (!client) return { success: false, message };
+  return finishMutation(client, id ? "product.save" : "product.create", "products", id || null, payload,
+    async () => {
+      const query = id
+        ? await client.from("products").update(payload).eq("id", id).select("id").single()
+        : await client.from("products").insert({ id, ...payload }).select("id").single();
+      return { id: query.data?.id ?? null, error: query.error };
+    });
+}
+
+export async function saveVariantAction(
+  _previous: AdminMutationState,
+  form: FormData,
+): Promise<AdminMutationState> {
+  const id = value(form, "id");
+  const productId = value(form, "product_id");
+  const variantName = value(form, "variant_name");
+  const brand = optionalText(form, "brand", 80);
+  const packSize = value(form, "pack_size");
+  const packUnit = value(form, "pack_unit");
+  const quantityRaw = value(form, "unit_quantity");
+  const unitQuantity = Number(quantityRaw);
+  const isOrderable = checked(form, "is_orderable");
+  if (!SAFE_ID.test(id) || id.length > 100 || !SAFE_ID.test(productId) ||
+      variantName.length < 2 || variantName.length > 120 || packSize.length < 1 || packSize.length > 40 ||
+      !["ml", "L", "g", "kg", "piece"].includes(packUnit) ||
+      !/^\d+(?:\.\d{1,3})?$/.test(quantityRaw) || !Number.isFinite(unitQuantity) || unitQuantity <= 0) {
+    return { success: false, message: "Check SKU ID, product, variant name, pack size, unit and quantity." };
+  }
+
+  const { client, message } = await getClient();
+  if (!client) return { success: false, message };
+  const { data: product, error: productError } = await client
+    .from("products").select("product_type").eq("id", productId).maybeSingle();
+  if (productError || !product) return { success: false, message: "Select an existing product." };
+
+  let purchasePrice: number | null = null;
+  let deliveryComponent: number | null = null;
+  let finalPrice: number | null = null;
+  if (product.product_type === "grocery_dairy") {
+    purchasePrice = integer(form, "purchase_price_paise", 1);
+    deliveryComponent = integer(form, "sheet_delivery_component_paise", 0);
+    finalPrice = integer(form, "final_price_paise", 1);
+    if (purchasePrice === null || deliveryComponent === null || finalPrice === null ||
+        purchasePrice + deliveryComponent !== finalPrice) {
+      return { success: false, message: "For non-milk SKUs, selling price must equal purchase price + delivery component (all in paise)." };
+    }
+  }
+
+  const payload = {
+    product_id: productId, variant_name: variantName, brand, pack_size: packSize,
+    pack_unit: packUnit, unit_quantity: unitQuantity,
+    purchase_price_paise: purchasePrice,
+    sheet_delivery_component_paise: deliveryComponent,
+    final_price_paise: finalPrice,
+    is_orderable: isOrderable,
+  };
+  return finishMutation(client, id ? "variant.save" : "variant.create", "product_variants", id || null, payload,
+    async () => {
+      const query = id
+        ? await client.from("product_variants").update(payload).eq("id", id).select("id").single()
+        : await client.from("product_variants").insert({ id, ...payload }).select("id").single();
+      return { id: query.data?.id ?? null, error: query.error };
+    });
+}
+
+export async function addProductImageAction(
+  _previous: AdminMutationState,
+  form: FormData,
+): Promise<AdminMutationState> {
+  const productId = value(form, "product_id");
+  const imageUrl = value(form, "image_url");
+  const altText = optionalText(form, "alt_text", 240);
+  const displayOrder = integer(form, "display_order", 0, 10_000);
+  if (!SAFE_ID.test(productId) || !validImageUrl(imageUrl) || imageUrl.length > 2048 || displayOrder === null) {
+    return { success: false, message: "Use an existing product, a secure HTTPS or /images/ URL, and a valid display order." };
+  }
+  const payload = { product_id: productId, image_url: imageUrl, alt_text: altText, display_order: displayOrder, is_primary: false };
+  const { client, message } = await getClient();
+  if (!client) return { success: false, message };
+  return finishMutation(client, "product_image.add", "product_images", null, payload,
+    async () => {
+      const query = await client.from("product_images").insert(payload).select("id").single();
+      return { id: query.data?.id ?? null, error: query.error };
+    });
+}
+
+export async function saveVendorAction(
+  _previous: AdminMutationState,
+  form: FormData,
+): Promise<AdminMutationState> {
+  const id = value(form, "id");
+  const name = value(form, "name");
+  const code = value(form, "code");
+  const vendorType = value(form, "vendor_type");
+  const contactPerson = optionalText(form, "contact_person", 120);
+  const phone = optionalText(form, "phone", 30);
+  const address = optionalText(form, "address", 500);
+  const isApproved = checked(form, "is_approved");
+  const orderingEnabled = checked(form, "ordering_enabled");
+  if (!SAFE_ID.test(id) || id.length > 80 || name.length < 2 || name.length > 120 ||
+      !SAFE_ID.test(code) || code.length > 40 ||
+      !["milk_vendor", "canteen_vendor"].includes(vendorType) ||
+      (orderingEnabled && !isApproved)) {
+    return { success: false, message: "Check vendor ID, code, name, type and approval state. Ordering requires approval." };
+  }
+  const payload = {
+    name, code, vendor_type: vendorType, contact_person: contactPerson,
+    phone, address, is_approved: isApproved, ordering_enabled: orderingEnabled,
+  };
+  const { client, message } = await getClient();
+  if (!client) return { success: false, message };
+  return finishMutation(client, id ? "vendor.save" : "vendor.create", "vendors", id || null, payload,
+    async () => {
+      const query = id
+        ? await client.from("vendors").update(payload).eq("id", id).select("id").single()
+        : await client.from("vendors").insert({ id, ...payload }).select("id").single();
+      return { id: query.data?.id ?? null, error: query.error };
+    });
+}
+
+export async function saveVendorProductMappingAction(
+  _previous: AdminMutationState,
+  form: FormData,
+): Promise<AdminMutationState> {
+  const id = value(form, "id");
+  const vendorId = value(form, "vendor_id");
+  const productId = value(form, "product_id");
+  const milkType = value(form, "milk_type");
+  const isActive = checked(form, "is_active");
+  if (!vendorId || !SAFE_ID.test(productId) || !["cow", "buffalo", "canteen"].includes(milkType)) {
+    return { success: false, message: "Choose a valid vendor, product and milk type." };
+  }
+  const { client, message } = await getClient();
+  if (!client) return { success: false, message };
+  const [vendorResult, productResult] = await Promise.all([
+    client.from("vendors").select("vendor_type").eq("id", vendorId).maybeSingle(),
+    client.from("products").select("product_type").eq("id", productId).maybeSingle(),
+  ]);
+  if (vendorResult.error || productResult.error || !vendorResult.data || !productResult.data) {
+    return { success: false, message: "The selected vendor or product could not be verified." };
+  }
+  const validPair =
+    (vendorResult.data.vendor_type === "milk_vendor" &&
+      productResult.data.product_type === "standard_milk" &&
+      (milkType === "cow" || milkType === "buffalo")) ||
+    (vendorResult.data.vendor_type === "canteen_vendor" &&
+      productResult.data.product_type === "canteen_milk" &&
+      milkType === "canteen");
+  if (!validPair) return { success: false, message: "Vendor type, product type and milk type do not match." };
+
+  const payload = { vendor_id: vendorId, product_id: productId, milk_type: milkType as "cow" | "buffalo" | "canteen", is_active: isActive };
+  return finishMutation(client, id ? "vendor_product_mapping.save" : "vendor_product_mapping.create", "vendor_products", id || null, payload,
+    async () => {
+      const query = id
+        ? await client.from("vendor_products").update({ is_active: isActive }).eq("id", id).select("id").single()
+        : await client.from("vendor_products").insert(payload).select("id").single();
+      return { id: query.data?.id ?? null, error: query.error };
+    });
+}
