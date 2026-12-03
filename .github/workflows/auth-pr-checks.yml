@@ -428,7 +428,7 @@ jobs:
           if (matchingUser.email?.toLowerCase() !== email || !matchingUser.email_confirmed_at) {
             throw new Error('Canonical Primary Admin identity is not email-verified.');
           }
-          process.stdout.write('Canonical Primary Admin Auth identity prepared in disposable CI.\\n');
+          console.log('Canonical Primary Admin Auth identity prepared in disposable CI.');
           NODE
 
           # The auth.users trigger creates a customer role. Promote only the
