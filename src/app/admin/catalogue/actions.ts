@@ -276,8 +276,11 @@ export async function saveVendorAction(
     const productTypeById = new Map(mappingProducts.map((product) => [product.id, product.product_type]));
     const mappingTypesValid = mappings.every((mapping) =>
       vendorType === "milk_vendor"
-        ? productTypeById.get(mapping.product_id) === "standard_milk" && (mapping.milk_type === "cow" || mapping.milk_type === "buffalo")
-        : productTypeById.get(mapping.product_id) === "canteen_milk" && mapping.milk_type === "canteen"
+        ? productTypeById.get(mapping.product_id) === "standard_milk" &&
+          ((mapping.product_id === "milk-cow" && mapping.milk_type === "cow") ||
+           (mapping.product_id === "milk-buffalo" && mapping.milk_type === "buffalo"))
+        : productTypeById.get(mapping.product_id) === "canteen_milk" &&
+          mapping.product_id === "milk-canteen" && mapping.milk_type === "canteen"
     );
     if (!mappingTypesValid) {
       return { success: false, message: "Vendor type cannot be enabled with incompatible milk product mappings." };
@@ -333,10 +336,11 @@ export async function saveVendorProductMappingAction(
   const validPair =
     (vendorResult.data.vendor_type === "milk_vendor" &&
       productResult.data.product_type === "standard_milk" &&
-      (milkType === "cow" || milkType === "buffalo")) ||
+      ((productId === "milk-cow" && milkType === "cow") ||
+       (productId === "milk-buffalo" && milkType === "buffalo"))) ||
     (vendorResult.data.vendor_type === "canteen_vendor" &&
       productResult.data.product_type === "canteen_milk" &&
-      milkType === "canteen");
+      productId === "milk-canteen" && milkType === "canteen");
   if (!validPair) return { success: false, message: "Vendor type, product type and milk type do not match." };
 
   const payload = { vendor_id: vendorId, product_id: productId, milk_type: milkType as "cow" | "buffalo" | "canteen", is_active: isActive };
