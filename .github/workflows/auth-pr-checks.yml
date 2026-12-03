@@ -370,49 +370,118 @@ jobs:
       - name: Install PostgreSQL client for isolated database assertions
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
 
-      - name: Provision a disposable primary Admin for P2 browser coverage
+      - name: Provision the canonical Primary Admin in disposable CI Supabase
         shell: bash
         run: |
-          ADMIN_E2E_EMAIL="dairybuy-admin-e2e-${GITHUB_RUN_ID}@example.com"
+          set -euo pipefail
+          ADMIN_E2E_EMAIL="dairybuy@gmail.com"
           ADMIN_E2E_PASSWORD="$(openssl rand -hex 24)"
           export ADMIN_E2E_EMAIL ADMIN_E2E_PASSWORD
 
+          # This job uses a fresh loopback-only Supabase stack. Create or reuse
+          # the canonical identity here; never create a second Admin identity.
           node --input-type=module <<'NODE'
           import { createClient } from '@supabase/supabase-js';
 
+          const email = process.env.ADMIN_E2E_EMAIL;
+          const password = process.env.ADMIN_E2E_PASSWORD;
           const supabase = createClient(
             process.env.NEXT_PUBLIC_SUPABASE_URL,
             process.env.SUPABASE_SERVICE_ROLE_KEY,
             { auth: { persistSession: false, autoRefreshToken: false } },
           );
-          const { data, error } = await supabase.auth.admin.createUser({
-            email: process.env.ADMIN_E2E_EMAIL,
-            password: process.env.ADMIN_E2E_PASSWORD,
-            email_confirm: true,
-            user_metadata: { full_name: 'Dairybuy Disposable Admin E2E' },
-          });
-          if (error || !data.user) {
-            throw error ?? new Error('Supabase did not return the disposable Admin user');
+
+          let matchingUser = null;
+          for (let page = 1; ; page += 1) {
+            const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
+            if (error) throw error;
+            const matches = data.users.filter((user) => user.email?.toLowerCase() === email);
+            if (matches.length > 1) {
+              throw new Error('Multiple Auth identities match the canonical Primary Admin email.');
+            }
+            matchingUser = matches[0] ?? matchingUser;
+            if (data.users.length < 1000) break;
           }
-          process.stdout.write('Disposable primary Admin identity created.\\n');
+
+          if (!matchingUser) {
+            const { data, error } = await supabase.auth.admin.createUser({
+              email,
+              password,
+              email_confirm: true,
+              user_metadata: { full_name: 'Dairybuy Primary Admin E2E' },
+            });
+            if (error || !data.user) {
+              throw error ?? new Error('Supabase did not return the canonical Primary Admin identity.');
+            }
+            matchingUser = data.user;
+          } else {
+            const { data, error } = await supabase.auth.admin.updateUserById(matchingUser.id, {
+              password,
+              email_confirm: true,
+            });
+            if (error || !data.user) {
+              throw error ?? new Error('Could not prepare the canonical Primary Admin for isolated E2E.');
+            }
+            matchingUser = data.user;
+          }
+
+          if (matchingUser.email?.toLowerCase() !== email || !matchingUser.email_confirmed_at) {
+            throw new Error('Canonical Primary Admin identity is not email-verified.');
+          }
+          process.stdout.write('Canonical Primary Admin Auth identity prepared in disposable CI.\\n');
           NODE
 
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -v admin_email="$ADMIN_E2E_EMAIL" <<'SQL'
-          UPDATE public.user_roles
-          SET role='admin'
-          WHERE user_id=(SELECT id FROM auth.users WHERE lower(email)=lower(:'admin_email'));
+          # The auth.users trigger creates a customer role. Promote only the
+          # canonical email inside this disposable local database. The P0
+          # unique-Admin index remains enabled and is never bypassed.
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $assertions$
+          DECLARE
+            v_admin_id uuid;
+            v_admin_count integer;
+          BEGIN
+            SELECT id INTO v_admin_id
+            FROM auth.users
+            WHERE lower(email) = 'dairybuy@gmail.com'
+              AND email_confirmed_at IS NOT NULL;
 
-          SELECT count(*)
-          FROM public.user_roles ur
-          JOIN auth.users au ON au.id=ur.user_id
-          WHERE ur.role='admin'
-            AND lower(au.email)=lower(:'admin_email')
-            AND au.email_confirmed_at IS NOT NULL
-          \gset
-          \if :count != 1
-            \echo 'Disposable primary Admin fixture was not provisioned'
-            \quit 1
-          \endif
+            IF v_admin_id IS NULL THEN
+              RAISE EXCEPTION 'Verified canonical Primary Admin Auth identity is missing';
+            END IF;
+
+            IF EXISTS (
+              SELECT 1 FROM public.user_roles
+              WHERE role = 'admin'
+                AND user_id <> v_admin_id
+            ) THEN
+              RAISE EXCEPTION 'Unexpected non-canonical Admin role exists in disposable CI';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM public.user_roles
+              WHERE user_id = v_admin_id
+                AND role IN ('customer', 'admin')
+            ) THEN
+              RAISE EXCEPTION 'Canonical Auth trigger did not create an eligible role row';
+            END IF;
+
+            UPDATE public.user_roles
+            SET role = 'admin'
+            WHERE user_id = v_admin_id
+              AND role = 'customer';
+
+            SELECT count(*) INTO v_admin_count
+            FROM public.user_roles
+            WHERE role = 'admin';
+
+            IF v_admin_count <> 1 OR NOT EXISTS (
+              SELECT 1 FROM public.user_roles
+              WHERE user_id = v_admin_id AND role = 'admin'
+            ) THEN
+              RAISE EXCEPTION 'Expected exactly one Admin role assigned to the canonical identity; found %', v_admin_count;
+            END IF;
+          END
+          $assertions$;
           SQL
 
           {
