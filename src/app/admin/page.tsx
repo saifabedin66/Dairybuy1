@@ -169,6 +169,21 @@ export default async function AdminHomePage() {
               title="Customer management"
               description="Search registered customer accounts, review contact details and inspect recent authentication activity."
             />
+            <ModuleLink
+              href="/admin/catalogue"
+              title="Catalogue management"
+              description="Manage product categories, products, variants, pack sizes and image references."
+            />
+            <ModuleLink
+              href="/admin/vendors"
+              title="Vendor management"
+              description="Manage internal milk suppliers, approval state and vendor-product mappings."
+            />
+            <ModuleLink
+              href="/admin/pricing"
+              title="Vendor pricing"
+              description="Review current and historical vendor rates, effective dates and customer-facing totals."
+            />
           </div>
         </section>
 
