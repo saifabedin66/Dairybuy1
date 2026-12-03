@@ -29,13 +29,7 @@ function optionalText(form: FormData, key: string, max: number): string | null {
   return raw ? raw.slice(0, max) : null;
 }
 function validImageUrl(raw: string): boolean {
-  if (IMAGE_PATH.test(raw)) return true;
-  try {
-    const url = new URL(raw);
-    return url.protocol === "https:" && url.hostname.length > 0;
-  } catch {
-    return false;
-  }
+  return IMAGE_PATH.test(raw);
 }
 
 async function audit(
@@ -230,7 +224,7 @@ export async function addProductImageAction(
   const altText = optionalText(form, "alt_text", 240);
   const displayOrder = integer(form, "display_order", 0, 10_000);
   if (!SAFE_ID.test(productId) || !validImageUrl(imageUrl) || imageUrl.length > 2048 || displayOrder === null) {
-    return { success: false, message: "Use an existing product, a secure HTTPS or /images/ URL, and a valid display order." };
+    return { success: false, message: "Use an existing product and a local /images/ asset path with a valid display order." };
   }
   const payload = { product_id: productId, image_url: imageUrl, alt_text: altText, display_order: displayOrder, is_primary: false };
   const { client, message } = await getClient();
