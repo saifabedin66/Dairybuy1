@@ -19,7 +19,7 @@ export default async function AdminPricingPage() {
   const { supabase } = await requireAdmin();
   const [priceResult, vendorResult, variantResult, productResult] = await Promise.all([
     supabase.from("vendor_prices").select("id,vendor_id,product_variant_id,milk_type,price_per_delivery_paise,plan_7_day_paise,plan_30_day_paise,delivery_fee_paise,total_customer_delivery_paise,effective_from,effective_to,is_current").order("effective_from", { ascending: false }),
-    supabase.from("vendors").select("id,name"),
+    supabase.from("vendors").select("id,name,vendor_type,is_approved"),
     supabase.from("product_variants").select("id,product_id,variant_name,pack_size,unit_quantity"),
     supabase.from("products").select("id,name,product_type"),
   ]);
@@ -65,7 +65,7 @@ export default async function AdminPricingPage() {
         </div>
         <section className="mb-6">
           <VendorRateForm
-            vendors={(vendorResult.data ?? []).map((vendor) => ({ id: vendor.id, name: vendor.name, vendor_type: vendor.vendor_type }))}
+            vendors={(vendorResult.data ?? []).filter((vendor) => vendor.is_approved).map((vendor) => ({ id: vendor.id, name: vendor.name, vendor_type: vendor.vendor_type }))}
             variants={(variantResult.data ?? []).map((variant) => ({
               ...variant,
               product_type: productResult.data?.find((product) => product.id === variant.product_id)?.product_type ?? "",
