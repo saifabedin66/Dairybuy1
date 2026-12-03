@@ -6,6 +6,7 @@ const navigation = [
   { href: "/admin", label: "Overview", shortLabel: "Home" },
   { href: "/admin/orders", label: "One-time orders", shortLabel: "Orders" },
   { href: "/admin/subscription-deliveries", label: "Subscription deliveries", shortLabel: "Deliveries" },
+  { href: "/admin/cod", label: "COD & cash", shortLabel: "COD cash" },
   { href: "/admin/inventory", label: "Inventory", shortLabel: "Stock" },
   { href: "/admin/customers", label: "Customers", shortLabel: "Customers" },
   { href: "/admin/catalogue", label: "Catalogue", shortLabel: "Catalogue" },
