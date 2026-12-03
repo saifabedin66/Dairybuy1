@@ -1,9 +1,8 @@
 # Dairybuy Admin P2 — Catalogue, Vendors & Pricing
 
-**Status:** In progress — P2.1 catalogue, P2.2 vendors, and P2.3 immediate pricing controls implemented; P2.4 final CI and regression review pending  
+**Status:** Implementation complete; final CI and regression evidence pending  
 **Repository:** `aryankhanstudent19-a11y/Dairybuy1`  
 **Branch:** `feat/admin-p0-p8`  
-**Base commit before P2:** `74b14044a66665cec96c17e81b363bfd75b37fbe`  
 **PR:** #36 (remain open; do not merge before P8)  
 **Scope:** Admin catalogue, vendor and pricing control; preserve storefront and checkout contracts.
 
@@ -22,72 +21,71 @@ Read-only inspection of Supabase Dev (`xdtdryvccuflkrogvtdo`) found:
 | vendor_prices | 42 |
 | inventory | 22 |
 
-Existing schema already models categories, products, variants, image URLs, vendors, vendor-product mappings and effective-dated vendor prices. P2 must extend this schema rather than create parallel catalogue tables.
+Existing schema already models categories, products, variants, image URLs, vendors, vendor-product mappings and effective-dated vendor prices. P2 extends this schema rather than creating parallel catalogue tables.
 
 Existing storefront integration:
 - `public_catalogue` view feeds `catalogue-db-service.ts`.
 - `vendor-db-service.ts` reads approved vendors, active vendor-product mappings and current effective vendor-price rows.
 - Milk price display uses `total_customer_delivery_paise`; vendor base rate and delivery component remain separately represented.
-- Product presentation images are currently mapped in application code; `product_images` is not yet the source used by the storefront mapper.
-- The Admin shell now links Overview, Orders, Subscription Deliveries, Inventory, Customers, Catalogue, Vendors and Pricing.
+- Product presentation images use `product_images` when present, retaining the existing static image fallback.
+- The Admin shell links Overview, Orders, Subscription Deliveries, Inventory, Customers, Catalogue, Vendors and Pricing.
 
 ## 2. Pricing contract and safety findings
 
 The latest customer-approved pricing migration (2026-11-25) supersedes earlier delivery-fee notes:
 - Milk customer-facing price is the final per-delivery price.
-- Delivery is FREE; current `vendor_prices.delivery_fee_paise` is exactly zero and `total_customer_delivery_paise = price_per_delivery_paise`.
+- Delivery is FREE; current `vendor_prices.delivery_fee_paise` is zero and `total_customer_delivery_paise = price_per_delivery_paise`.
 - The current approved dataset contains 14 active rate rows. Older historical versions may contain non-zero delivery fees; they are retained for history and must not be reactivated or applied to new orders.
 - 7-day and 30-day plan base totals are the per-delivery customer price multiplied by 7 / 30. The quote flow separately applies the approved ₹60 30-day promotion.
 - Non-milk product selling price remains the final catalogue price (purchase price + sheet component); checkout snapshots that final price with zero extra delivery fee.
 - Order and subscription price snapshots remain immutable after checkout.
 - Monetary values remain integer paise in database operations.
 
-The one-time COD implementation that sets the order delivery total to zero is intentional, not a bug. The November 25 pricing migration explicitly supersedes the earlier order-level delivery-fee calculation and the database regression test asserts FREE delivery. P2 must preserve that contract, add regression coverage for it, and reject any new non-zero delivery-fee value unless the owner separately changes the business policy.
-
-Read-only Dev inspection found 42 total vendor-price versions, of which 14 are current; current rates have zero delivery fee. The older non-current rows include historical non-zero fee values. Do not normalize, overwrite, backfill or reactivate those historical rows.
+The one-time COD implementation that sets the order delivery total to zero is intentional, not a bug. P2 preserves that contract. New vendor rates reject non-zero delivery-fee values; historical non-zero fee rows remain historical data and are not rewritten.
 
 ## 3. Authorization and audit constraints
 
-- Every Admin page and Server Action must independently call the shared server-only Admin authorization guard.
+- Every Admin page and Server Action independently calls the shared server-only Admin authorization guard.
 - Never use a service-role client for Admin mutations.
-- Existing catalogue/vendor/pricing RLS policies use `has_staff_permission(...)`; the P0 migration makes the private authorization helper enforce the verified primary Admin identity. P2 must prove this behaviour in the disposable/local Supabase CI stack.
-- Every sensitive create/update/activate/deactivate/rate change must call `write_admin_audit_log` with safe before/after snapshots. Do not include secrets or credentials.
+- Existing catalogue/vendor/pricing RLS policies use `has_staff_permission(...)`; the P0 migration makes the private authorization helper enforce the verified primary Admin identity.
+- Every sensitive create/update/activate/deactivate/rate change calls `write_admin_audit_log` with safe before/after snapshots. Secrets and credentials must not be included.
 - No customer-facing Admin write path, public Admin signup or staff-permission matrix.
 - Prefer deactivation/archival over destructive deletes when products, variants, vendors or prices are referenced by orders/subscriptions.
 
-## 4. Implementation sequence
+## 4. Implementation sequence and evidence
 
 ### P2.1 — Catalogue management
-- Add Admin category, product, variant and image-management views.
-- Support updates to the approved fixed category taxonomy, product create/update, active/inactive state, orderable state and display ordering. New category IDs require a separate type/route taxonomy expansion.
-- Validate identifiers, slugs, text lengths, pack sizes, product type and non-negative paise values server-side.
-- Preserve existing product IDs and variant IDs; do not regenerate identifiers referenced by carts, orders, subscriptions or inventory.
-- Add tests for validation, authorization, audit invocation and non-destructive deactivation.
-- Integrate stored product image metadata into the public catalogue only after proving current image URL fallback behaviour.
+- Admin category, product, variant and image-management views are implemented.
+- Existing fixed category taxonomy is retained; new category IDs require a separate type/route taxonomy expansion.
+- Product create/update, active state, orderability and display ordering are supported with server-side validation.
+- Existing product and variant IDs are preserved; SKU product/pack identity and product type are immutable.
+- Product image records are connected to the public catalogue with static fallback retained.
+- The Admin image form intentionally accepts local `/images/` asset paths only. External HTTPS URLs and uploads are not supported by this form; copy now matches server validation.
+- Primary image selection uses an atomic, audited database RPC.
 
 ### P2.2 — Vendor and mapping management
-- Add Admin vendor directory and vendor detail/editor.
-- Support approval and ordering-enabled flags as separate controls.
-- Manage vendor-product/milk-type mappings without creating vendor Auth accounts or seller portals.
-- Enforce vendor type rules: cow/buffalo use milk vendors; canteen milk remains the single canteen vendor arrangement.
-- Audit every mapping and vendor state change.
+- Admin vendor directory and vendor detail/editor are implemented.
+- Approval and ordering-enabled flags are separate controls.
+- Vendor-product/milk-type mappings are managed without vendor Auth accounts or seller portals.
+- Cow/buffalo use milk vendors; canteen milk is restricted to the single canteen vendor arrangement.
+- Vendor type is immutable after mappings exist.
+- Ordering enablement checks active compatible mappings and current 500 ml + 1 L rates.
 
 ### P2.3 — Pricing and customer preview
-- Add current and historical vendor-rate views with effective-from/effective-to history.
-- Apply immediate rate changes atomically in integer paise; close the previous current row and prevent overlapping current rows.
-- Calculate 7-day and 30-day stored totals in the database and audit every rate change.
-- Enforce FREE delivery on new rates. Preserve historical non-zero fee rows without rewriting or reactivating them.
-- Future-dated activation remains gated until a reliable scheduler is configured; do not present a manually entered timestamp as an automatic schedule.
-- Show the 30-day ₹60 promotion separately from the base 30-day rate total.
-- Add unit, database and regression tests for 500 ml, 1 L, fractional litres, multi-pack quantities, mixed vendor carts, effective-dated history and plan totals.
+- Current and historical vendor-rate views show effective-from/effective-to history.
+- Immediate rate changes atomically close the previous current row and create a new effective row.
+- Database calculates 7-day and 30-day base totals in integer paise and audits each rate change.
+- New rates enforce FREE delivery; historical non-zero fee rows are not normalized, overwritten or reactivated.
+- Future-dated activation remains gated until a reliable scheduler is configured; the UI does not imply a manually entered timestamp will activate automatically.
+- The 30-day ₹60 promotion is shown separately from the base 30-day rate total.
 
 ### P2.4 — Integration and exit gate
-- Add Admin navigation links and responsive route coverage.
-- Ensure public catalogue and milk selector continue to read only active/orderable products and current effective rates.
-- Verify anonymous/customer cannot mutate catalogue, vendors, mappings, images or rates.
-- Verify the primary Admin can perform intended operations through the database policies/RPCs.
-- Run lint, TypeScript, unit tests, database/RLS regression, Auth E2E, storefront E2E/performance and production build.
-- Review migration diff and CI evidence; keep PR #36 open and unmerged.
+- Admin navigation and responsive routes are integrated.
+- Public catalogue continues to read active/orderable products and current effective rates.
+- Unit tests cover database-managed image precedence and static fallback.
+- The P2 pgTAP test now exercises the real price replacement transaction: old-row closure, new current row, 7/30-day totals, FREE delivery, unique current row, audit event, atomic primary-image switch, and customer denial.
+- The P2 pgTAP fixture is disposable and transaction-rolled-back. It must run only in the isolated local Supabase CI stack.
+- Final exit evidence required: lint, TypeScript, unit tests, database/RLS regression, Auth E2E, storefront performance and production build all green on the final PR head.
 
 ## 5. Explicit exclusions
 
@@ -97,10 +95,11 @@ Read-only Dev inspection found 42 total vendor-price versions, of which 14 are c
 - No payment gateway, refund, delivery dispatch or subscription lifecycle changes beyond pricing regression coverage.
 - No vendor login, vendor app, seller marketplace or staff sub-roles.
 - No notification implementation.
+- No future-dated vendor-rate scheduler.
 
 ## 6. Open engineering gates
 
-1. Validate the new forward migration against the disposable local Supabase stack in CI; do not rewrite migration history.
-2. Keep the hosted Dev/Production databases read-only until the owner separately authorizes a migration operation.
-3. Preserve the November 25 FREE-delivery regression and immutable order-item snapshot constraints; do not restore the superseded fee-once calculation.
-4. Future-dated vendor-rate activation remains deferred until a reliable scheduler is configured.
+1. Run the expanded P2 pgTAP behaviour test on the disposable local Supabase stack and fix any schema/fixture issues it reveals.
+2. Add and run Admin happy-path browser coverage only if a safe disposable primary-Admin login fixture can be provisioned without introducing production credentials.
+3. Verify final PR-head CI after all changes.
+4. Keep hosted Dev/Production databases read-only until the owner separately authorizes a migration operation.
