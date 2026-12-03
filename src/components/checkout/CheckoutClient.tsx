@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useBag } from "@/components/bag/BagContext";
 
+type CustomerProfile = {
+  fullName: string;
+  email: string;
+  phone: string;
+};
+
 type Address = {
   id: string;
   address_type: string;
@@ -97,7 +103,7 @@ function tomorrowKolkata(): string {
   }).format(date);
 }
 
-export function CheckoutClient() {
+export function CheckoutClient({ customer }: { customer: CustomerProfile }) {
   const router = useRouter();
   const { items, clearBag } = useBag();
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -194,6 +200,48 @@ export function CheckoutClient() {
     return data;
   }
 
+  useEffect(() => {
+    if (!addressId || !slotId || !deliveryDate || addresses.length === 0 || slots.length === 0 || items.length === 0) {
+      setPreview(null);
+      return;
+    }
+
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch("/api/checkout/validate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({ addressId, deliverySlotId: slotId, deliveryDate }),
+        });
+        const payload = record(await response.json());
+        if (!active) return;
+        if (!response.ok || payload["success"] !== true) {
+          const errors = record(payload["fieldErrors"]);
+          setFieldErrors(
+            Object.fromEntries(
+              Object.entries(errors).filter(
+                (entry): entry is [string, string] => typeof entry[1] === "string",
+              ),
+            ),
+          );
+          setPreview(null);
+          return;
+        }
+        setFieldErrors({});
+        setPreview(record(payload["data"]) as unknown as CheckoutPreview);
+      } catch {
+        if (active) setPreview(null);
+      }
+    }, 200);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [addressId, slotId, deliveryDate, addresses.length, slots.length, items]);
+
   async function reviewOrder() {
     setMessage("");
     try {
@@ -275,6 +323,15 @@ export function CheckoutClient() {
     <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
       <section className="space-y-5">
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-soft sm:p-7">
+          <div className="mb-5 rounded-xl border border-[#E2E8F0] bg-[#F8FCFF] p-4">
+            <h2 className="text-lg font-bold text-[#141923]">Personal details</h2>
+            <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+              <div><dt className="text-[#64748B]">Full name</dt><dd className="font-semibold text-[#141923]">{customer.fullName || "Add your name"}</dd></div>
+              <div><dt className="text-[#64748B]">Phone number</dt><dd className="font-semibold text-[#141923]">{customer.phone || "Add your phone number"}</dd></div>
+              <div className="sm:col-span-2"><dt className="text-[#64748B]">Email address</dt><dd className="break-all font-semibold text-[#141923]">{customer.email || "Not available"}</dd></div>
+            </dl>
+            <a href="/account" className="mt-3 inline-block text-sm font-semibold text-[#0284C7] underline">Edit personal details</a>
+          </div>
           <h2 className="text-xl font-bold text-[#141923]">1. Delivery address</h2>
           {addresses.length === 0 ? (
             <div className="mt-4 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] p-4 text-sm text-[#9D174D]">
@@ -467,7 +524,7 @@ export function CheckoutClient() {
           </>
         ) : (
           <p className="mt-4 rounded-xl border border-[#E2E8F0] bg-white p-4 text-sm text-[#4D596B]">
-            Review your delivery details to load the latest database prices and total.
+            Your latest database prices and total are checked automatically when your delivery details are valid.
           </p>
         )}
 
@@ -503,7 +560,7 @@ export function CheckoutClient() {
 
         <button
           type="button"
-          disabled={!preview || submitting || addresses.length === 0}
+          disabled={!preview || submitting || addresses.length === 0 || slots.length === 0 || items.length === 0}
           onClick={() => void placeOrder()}
           className="mt-3 min-h-11 w-full rounded-xl bg-[#0284C7] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0369A1] disabled:opacity-50"
         >
