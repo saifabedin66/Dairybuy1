@@ -1,15 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
-import { isAdminOrOwner } from "@/lib/services/auth-service";
+import { requireAdmin } from "@/lib/services/admin-authorization";
 import {
   ADMIN_ORDER_STATUSES,
   parseAdminOrderFilters,
 } from "@/lib/services/admin-order-filters";
-import {
-  createSupabaseServerClient,
-  isServerSupabaseConfigured,
-} from "@/lib/supabase/server";
 import { parseOrderDeliveryAddressSnapshot } from "@/lib/services/order-address-snapshot";
 
 export const dynamic = "force-dynamic";
@@ -64,24 +60,7 @@ export default async function AdminOrdersPage({
 }) {
   const params = await searchParams;
   const filters = parseAdminOrderFilters(params);
-  if (!isServerSupabaseConfigured()) redirect("/login?next=/admin/orders");
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-  if (authError || !user) redirect("/login?next=/admin/orders");
-
-  const { data: roles, error: roleError } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id);
-  if (
-    roleError ||
-    !(roles ?? []).some((entry) => isAdminOrOwner(entry.role))
-  ) {
-    redirect("/account");
-  }
+  const { supabase } = await requireAdmin();
 
   const [filterSlotsResult, filterAreasResult] = await Promise.all([
     supabase
