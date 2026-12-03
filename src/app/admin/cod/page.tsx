@@ -32,6 +32,7 @@ type CodReportRow = {
   handover_status: string | null;
   handover_expected_paise: number | null;
   handover_received_paise: number | null;
+  total_count: number;
 };
 type UnhandedCollection = {
   collection_id: string;
@@ -108,17 +109,25 @@ export default async function AdminCodPage({
   const validRange = rangeDays >= 0 && rangeDays <= 366;
   const reportFrom = validRange ? fromDate : defaultFrom;
   const reportTo = validRange ? toDate : today;
-  const areaFilter = param(params, "area");
-  const staffFilter = param(params, "staff");
+  const areaCandidate = param(params, "area");
+  const staffCandidate = param(params, "staff");
+  const areaFilter = areaCandidate && UUID_PATTERN.test(areaCandidate) ? areaCandidate : "";
+  const staffFilter = staffCandidate && UUID_PATTERN.test(staffCandidate) ? staffCandidate : "";
+  const invalidFilter = (!!areaCandidate && !areaFilter) || (!!staffCandidate && !staffFilter);
+  const requestedPage = pageNumber(param(params, "page"));
+  const pageSize = 50;
+  const reportOffset = (requestedPage - 1) * pageSize;
   const { supabase } = await requireAdmin();
   const rpc = supabase.rpc as unknown as CodRpc;
 
   const [reportResult, unhandedResult, areasResult] = await Promise.all([
-    rpc.call(supabase, "get_admin_cod_financial_report", {
+    rpc.call(supabase, "get_admin_cod_financial_report_page", {
       p_from_date: reportFrom,
       p_to_date: reportTo,
       p_service_area_id: areaFilter || null,
       p_staff_id: staffFilter || null,
+      p_limit: pageSize,
+      p_offset: reportOffset,
     }),
     rpc.call(supabase, "get_my_unhanded_cod_collections", {}),
     supabase.from("service_areas").select("id,name").eq("is_active", true).order("name"),
@@ -133,7 +142,7 @@ export default async function AdminCodPage({
     throw new Error("Unable to load COD cash operations.");
   }
 
-  const rows = (Array.isArray(reportResult.data) ? reportResult.data : []) as CodReportRow[];
+  const rows = (Array.isArray(reportResult.data) ? reportResult.data : []) as CodReportRow[];\n  const totalCount = rows[0]?.total_count ?? 0;\n  const hasNextPage = requestedPage * pageSize < totalCount;
   const unhanded = (Array.isArray(unhandedResult.data) ? unhandedResult.data : []) as UnhandedCollection[];
   const areas = (areasResult.data ?? []) as AreaRow[];
   const staffOptions = [...new Map(
@@ -141,7 +150,7 @@ export default async function AdminCodPage({
   ).values()];
 
   const collectionStats = {
-    delivered: rows.length,
+    delivered: totalCount,
     unrecorded: rows.filter((row) => row.collection_status === "not_recorded").length,
     disputed: rows.filter((row) => ["disputed", "rejected"].includes(row.collection_status)).length,
     verified: rows.filter((row) => row.collection_status === "verified").length,
@@ -206,7 +215,7 @@ export default async function AdminCodPage({
             {error}
           </p>
         ) : null}
-        {!validRange ? (
+        {invalidFilter ? (\n          <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Invalid service area or operator filter. Showing all matching records instead.</p>\n        ) : null}\n        {!validRange ? (
           <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             Date range must be valid and no longer than 367 days. Showing the latest 31 days instead.
           </p>
@@ -367,7 +376,7 @@ export default async function AdminCodPage({
 
         <section>
           <h2 className="mb-3 text-xl font-bold text-[#141923]">Delivered COD collection report</h2>
-          <p className="mb-3 text-xs text-[#64748B]">Kolkata delivery date · {reportFrom} to {reportTo} · {rows.length} row(s)</p>
+          <p className="mb-3 text-xs text-[#64748B]">Kolkata delivery date · {reportFrom} to {reportTo} · {totalCount} total order(s) · Page {requestedPage}</p>
           {rows.length === 0 ? (
             <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 text-sm text-[#64748B]">No delivered one-time COD orders match these filters.</div>
           ) : (
