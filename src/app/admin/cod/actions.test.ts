@@ -170,6 +170,46 @@ describe("Admin COD cash operations actions", () => {
     expect(mocks.redirect).toHaveBeenCalled();
   });
 
+  it("rejects rupee amounts with more than two decimals before the RPC", async () => {
+    await expectRedirect(recordCodCashCollectionAction(form({
+      orderId,
+      amountRupees: "25.001",
+      receiptReference: "",
+      collectionNotes: "",
+    })), "/admin/cod?error=");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects paise values beyond the database integer range", async () => {
+    await expectRedirect(recordCodCashCollectionAction(form({
+      orderId,
+      amountRupees: "21474836.48",
+      receiptReference: "",
+      collectionNotes: "",
+    })), "/admin/cod?error=");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("does not call any cash RPC when the shared Admin guard denies access", async () => {
+    mocks.getAdminContext.mockResolvedValueOnce({ ok: false, reason: "forbidden" });
+    await expectRedirect(recordCodCashCollectionAction(form({
+      orderId,
+      amountRupees: "25.00",
+      receiptReference: "",
+      collectionNotes: "",
+    })), "not%20authorized");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects duplicate collection IDs in a handover batch", async () => {
+    await expectRedirect(submitCashHandoverAction(form({
+      collectionIds: [collectionId, collectionId],
+      receivedAmountRupees: "50.00",
+      idempotencyKey,
+    })), "/admin/cod?error=");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("rejects malformed handover IDs before reaching the database", async () => {
     await expectRedirect(submitCashHandoverAction(form({
       collectionIds: ["not-a-uuid"],
