@@ -1,6 +1,6 @@
 -- P3.3 COD collection, cash handover and financial report security contract.
 BEGIN;
-SELECT extensions.plan(39);
+SELECT extensions.plan(40);
 
 SELECT extensions.ok(to_regprocedure('public.record_cod_cash_collection(uuid,integer,text,text)') IS NOT NULL,
   'COD cash recording RPC exists');
@@ -140,6 +140,10 @@ SELECT extensions.ok(
   position('v_existing.request_fingerprint<>v_fingerprint' IN replace(pg_get_functiondef('private.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure),' ',''))>0
   AND position('RETURN QUERY SELECT v_existing.id' IN pg_get_functiondef('private.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure))>0,
   'identical handover request safely replays the existing batch');
+SELECT extensions.ok(
+  position('pg_advisory_xact_lock' IN pg_get_functiondef('private.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure))>0,
+  'concurrent first submissions using the same idempotency key are serialized before lookup'
+);
 SELECT extensions.ok(
   position('A handover batch must use one delivery date, slot and service area' IN pg_get_functiondef('private.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure))>0
   AND position('da.staff_id=v_actor' IN pg_get_functiondef('private.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure))>0,
