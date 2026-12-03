@@ -129,6 +129,8 @@ jobs:
           e2e/admin-p2-happy-path.spec.ts
           e2e/checkout-validation.spec.ts
           e2e/cod-customer-journey.spec.ts
+          e2e/admin-p3-mobile-smoke.spec.ts
+          src/app/admin/subscription-deliveries/[id]/actions.test.ts
           src/app/api/subscriptions/quote/route.ts
           src/app/api/subscriptions/quote/route.test.ts
           src/app/api/subscriptions/checkout/route.ts
