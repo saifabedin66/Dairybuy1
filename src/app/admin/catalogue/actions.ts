@@ -29,7 +29,7 @@ function optionalText(form: FormData, key: string, max: number): string | null {
   return raw ? raw.slice(0, max) : null;
 }
 function validImageUrl(raw: string): boolean {
-  return IMAGE_PATH.test(raw);
+  return IMAGE_PATH.test(raw) && !raw.split("/").includes("..");
 }
 
 async function audit(
@@ -44,7 +44,7 @@ async function audit(
     p_table_name: table,
     p_record_id: recordId,
     p_old_values: null,
-    p_new_values: snapshot as Json,
+    p_new_values: snapshot as unknown as Json,
   });
   return !error;
 }
