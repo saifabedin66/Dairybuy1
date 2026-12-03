@@ -1,6 +1,6 @@
 # Dairybuy Admin P2 — Catalogue, Vendors & Pricing
 
-**Status:** In progress — P2.1/P2.2 Admin workspaces implemented; P2.3 pricing history view implemented; CI review pending  
+**Status:** In progress — P2.1 catalogue, P2.2 vendors, and P2.3 immediate pricing controls implemented; P2.4 final CI and regression review pending  
 **Repository:** `aryankhanstudent19-a11y/Dairybuy1`  
 **Branch:** `feat/admin-p0-p8`  
 **Base commit before P2:** `74b14044a66665cec96c17e81b363bfd75b37fbe`  
@@ -100,6 +100,7 @@ Read-only Dev inspection found 42 total vendor-price versions, of which 14 are c
 
 ## 6. Open engineering gates
 
-1. Generate the new forward migration through the Supabase CLI migration workflow; do not invent a migration filename or rewrite migration history.
+1. Validate the new forward migration against the disposable local Supabase stack in CI; do not rewrite migration history.
 2. Keep the hosted Dev/Production databases read-only until the owner separately authorizes a migration operation.
 3. Preserve the November 25 FREE-delivery regression and immutable order-item snapshot constraints; do not restore the superseded fee-once calculation.
+4. Future-dated vendor-rate activation remains deferred until a reliable scheduler is configured.
