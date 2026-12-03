@@ -172,12 +172,12 @@ SELECT extensions.ok(EXISTS (SELECT 1 FROM public.audit_logs
     AND user_id='b1111111-1111-4111-8111-111111111111'),
   'successful vendor rate replacement writes an audit event for the primary Admin');
 SELECT extensions.throws_ok(
-  $SELECT public.set_vendor_price_now(
+  $$SELECT public.set_vendor_price_now(
     (SELECT vendor_id FROM p2_price_fixture),
     (SELECT product_variant_id FROM p2_price_fixture),
     (SELECT milk_type FROM p2_price_fixture),
     12345,1
-  )$,
+  )$$,
   '22023',NULL,'new vendor rates reject any non-zero delivery fee');
 
 -- Image switching is atomic: the selected image becomes primary and all other
