@@ -119,6 +119,10 @@ jobs:
           src/app/layout.tsx
           src/app/admin/layout.tsx
           src/app/admin/orders/[id]/actions.ts
+          src/app/admin/cod/page.tsx
+          src/app/admin/cod/[orderId]/page.tsx
+          src/app/admin/cod/actions.ts
+          src/app/admin/cod/actions.test.ts
           src/lib/services/admin-authorization.ts
           playwright.config.ts
           e2e/auth.spec.ts
