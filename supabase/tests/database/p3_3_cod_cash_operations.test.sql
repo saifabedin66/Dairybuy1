@@ -1,6 +1,6 @@
 -- P3.3 COD collection, cash handover and financial report security contract.
 BEGIN;
-SELECT extensions.plan(36);
+SELECT extensions.plan(39);
 
 SELECT extensions.ok(to_regprocedure('public.record_cod_cash_collection(uuid,integer,text,text)') IS NOT NULL,
   'COD cash recording RPC exists');
@@ -104,7 +104,7 @@ SELECT extensions.ok(
   AND position('status<>''delivered''' IN pg_get_functiondef('private.record_cod_cash_collection(uuid,integer,text,text)'::regprocedure))>0,
   'cash recording locks the order and requires confirmed delivery');
 SELECT extensions.ok(
-  position('v_amount_collected_paise=v_order.total_paise' IN replace(pg_get_functiondef('private.record_cod_cash_collection(uuid,integer,text,text)'::regprocedure),' ',''))>0
+  position('p_amount_collected_paise=v_order.total_paise' IN replace(pg_get_functiondef('private.record_cod_cash_collection(uuid,integer,text,text)'::regprocedure),' ',''))>0
   AND position('status:=' IN pg_get_functiondef('private.record_cod_cash_collection(uuid,integer,text,text)'::regprocedure))>0,
   'cash recording classifies exact versus discrepant amount without capturing payment');
 SELECT extensions.ok(
@@ -146,7 +146,7 @@ SELECT extensions.ok(
   'handover requires authenticated operator ownership and one delivery group');
 
 SELECT extensions.ok(
-  position('received_amount_paise<>v_handover.expected_amount_paise' IN replace(pg_get_functiondef('private.review_delivery_cash_handover(uuid,text,text)'::regprocedure),' ',''))>0,
+  position('v_handover.received_amount_paise<>v_handover.expected_amount_paise' IN replace(pg_get_functiondef('private.review_delivery_cash_handover(uuid,text,text)'::regprocedure),' ',''))>0,
   'handover acceptance requires exact physical cash amount');
 SELECT extensions.ok(
   position('payments' IN pg_get_functiondef('private.review_delivery_cash_handover(uuid,text,text)'::regprocedure))=0,
