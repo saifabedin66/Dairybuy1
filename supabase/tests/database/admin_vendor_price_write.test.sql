@@ -81,6 +81,12 @@ FROM public.product_images
 WHERE id='b2222222-2222-4222-8222-222222222222';
 GRANT SELECT ON p2_image_fixture TO authenticated;
 
+-- Create the result table as the migration/test owner, then grant only the
+-- operations the authenticated RPC caller needs. This avoids relying on
+-- authenticated TEMP database privileges.
+CREATE TEMP TABLE p2_new_price (new_price_id uuid);
+GRANT SELECT, INSERT ON p2_new_price TO authenticated;
+
 -- Provision a disposable confirmed primary Admin identity in this test
 -- transaction. The fixed identity is rolled back at the end of the file.
 INSERT INTO auth.users
@@ -102,10 +108,10 @@ SELECT set_config('request.jwt.claim.sub','b1111111-1111-4111-8111-111111111111'
 SELECT set_config('request.jwt.claims','{"sub":"b1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
 
-CREATE TEMP TABLE p2_new_price AS
+INSERT INTO p2_new_price (new_price_id)
 SELECT public.set_vendor_price_now(
   vendor_id, product_variant_id, milk_type, 11111, 0
-) AS new_price_id
+)
 FROM p2_price_fixture;
 
 SELECT public.set_primary_product_image(id)
