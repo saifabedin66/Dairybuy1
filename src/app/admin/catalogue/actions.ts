@@ -8,7 +8,8 @@ export type AdminMutationState = { success: boolean; message: string };
 
 const FAILURE = "The change could not be saved. Refresh the page and try again.";
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const SAFE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;\nconst VENDOR_CODE = /^[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*$/;
+const SAFE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const VENDOR_CODE = /^[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*$/;
 const IMAGE_PATH = /^\/images\/[a-zA-Z0-9_./-]+$/;
 
 function value(form: FormData, key: string): string {
