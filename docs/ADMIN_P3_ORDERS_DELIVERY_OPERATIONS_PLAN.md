@@ -23,6 +23,7 @@ Deliver a safe, auditable operational workspace for one-time orders and delivery
 ## 3. Scope and sequence
 
 ### P3.0 — Baseline and contract audit
+**Status: completed (read-only source audit).**
 1. Inspect order, order-item, status-history, COD collection/handover, delivery-assignment and dispatch schema/RPCs.
 2. Map current status enums and legal transitions, cancellation cutoff implementation, idempotency keys/locking, audit writes and customer RLS.
 3. Identify which UI/API paths are already implemented and avoid duplicate tables or parallel state machines.
@@ -31,10 +32,11 @@ Deliver a safe, auditable operational workspace for one-time orders and delivery
 **Exit:** written schema/RPC/UI gap matrix; no production or hosted database access.
 
 ### P3.1 — One-time order queue and detail hardening
-1. Reuse shared primary-Admin server guard on queue, detail and every mutation.
+**Status: implemented; final CI verification pending.**
+1. Reuse shared primary-Admin server guard on queue, detail and every mutation. **Implemented:** both queue and detail pages now call `requireAdmin()` rather than duplicating a weaker role lookup; the shared guard verifies the approved primary email and role.
 2. Verify pagination/filter correctness, Kolkata-local delivery date display, snapshot fidelity and failure states.
 3. Show customer, items, delivery slot/area, payment status and chronological status/audit history without exposing mutable customer data.
-4. Add Admin E2E coverage for queue filters and order detail access.
+4. Add Admin E2E coverage for queue filters and order detail access. **Implemented:** primary-Admin E2E now opens the order queue and asserts delivery date, slot, area, status filters and pagination navigation. Detail deep-link/denial assertions remain for follow-up.
 
 **Exit:** only the verified primary Admin can view/manage the operational queue; customer and anonymous access denied.
 
