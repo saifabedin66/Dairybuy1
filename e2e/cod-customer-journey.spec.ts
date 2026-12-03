@@ -422,11 +422,79 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       await expect(page.getByRole("heading", { name: "Order delivered" })).toBeVisible();
       const { data: deliveredOrder, error: deliveredError } = await service
         .from("orders")
-        .select("status,payment_method,payment_status")
+        .select("status,payment_method,payment_status,total_paise,delivery_date")
         .eq("id", deliveryOrderId)
         .single();
       expect(deliveredError).toBeNull();
-      expect(deliveredOrder).toEqual({ status: "delivered", payment_method: "cod", payment_status: "pending" });
+      expect(deliveredOrder).toMatchObject({ status: "delivered", payment_method: "cod", payment_status: "pending" });
+
+      // P3.3: exercise the real Primary Admin cash collection, verification,
+      // handover and report journey after customer-confirmed delivery.
+      const cashAdminPage = await browser.newPage({ baseURL: appOrigin });
+      try {
+        await cashAdminPage.goto("/login");
+        await cashAdminPage.getByLabel("Email").fill(adminEmail);
+        await cashAdminPage.getByRole("textbox", { name: "Password", exact: true }).fill("Dairybuy-Admin-E2E-Only-2026!");
+        await cashAdminPage.getByRole("button", { name: "Login" }).click();
+        await expect(cashAdminPage).toHaveURL(/\\/account$/);
+
+        await cashAdminPage.goto(`/admin/cod/${deliveryOrderId}`);
+        await expect(cashAdminPage.getByRole("heading", { name: "Record cash received" })).toBeVisible();
+        await cashAdminPage.locator('input[name="amountRupees"]').fill((deliveredOrder!.total_paise / 100).toFixed(2));
+        await cashAdminPage.getByRole("button", { name: "Record COD cash" }).click();
+        await expect(cashAdminPage.getByRole("status")).toContainText("Cash collection recorded");
+        await expect(cashAdminPage.getByText("Collection record", { exact: true })).toBeVisible();
+
+        // Recording an exact amount must not itself settle the COD payment.
+        const { data: pendingPayment } = await service
+          .from("payments").select("status").eq("order_id", deliveryOrderId).single();
+        expect(pendingPayment?.status).toBe("pending");
+
+        await cashAdminPage.getByRole("button", { name: "Verify & capture payment" }).click();
+        await expect(cashAdminPage.getByRole("status")).toContainText("Cash verified and COD payment captured");
+        const { data: capturedPayment, error: capturedPaymentError } = await service
+          .from("payments").select("status").eq("order_id", deliveryOrderId).single();
+        expect(capturedPaymentError).toBeNull();
+        expect(capturedPayment?.status).toBe("captured");
+
+        const reportUrl = `/admin/cod?from=${deliveredOrder!.delivery_date}&to=${deliveredOrder!.delivery_date}`;
+        await cashAdminPage.goto(reportUrl);
+        await expect(cashAdminPage.getByRole("heading", { name: "COD & cash reconciliation" })).toBeVisible();
+        const handoverForm = cashAdminPage.locator("form").filter({
+          has: cashAdminPage.getByRole("button", { name: "Submit handover" }),
+        });
+        await expect(handoverForm).toBeVisible();
+        await expect(handoverForm.locator('input[name="collectionIds"]')).toBeChecked();
+        await handoverForm.locator('input[name="receivedAmountRupees"]').fill((deliveredOrder!.total_paise / 100).toFixed(2));
+        await handoverForm.getByRole("button", { name: "Submit handover" }).click();
+        await expect(cashAdminPage.getByRole("status")).toContainText("Cash handover submitted");
+
+        await cashAdminPage.getByRole("button", { name: "Accept exact handover" }).click();
+        await expect(cashAdminPage.getByRole("status")).toContainText("Cash handover accepted");
+        const { data: handoverRows, error: handoverError } = await service
+          .from("delivery_cash_handovers")
+          .select("status,expected_amount_paise,received_amount_paise")
+          .eq("staff_id", adminUserId!)
+          .order("submitted_at", { ascending: false })
+          .limit(1);
+        expect(handoverError).toBeNull();
+        expect(handoverRows).toHaveLength(1);
+        expect(handoverRows?.[0]).toMatchObject({
+          status: "accepted",
+          expected_amount_paise: deliveredOrder!.total_paise,
+          received_amount_paise: deliveredOrder!.total_paise,
+        });
+
+        // Handover acceptance is an office cash event, never a payment capture.
+        const { data: finalPayment, error: finalPaymentError } = await service
+          .from("payments").select("status").eq("order_id", deliveryOrderId).single();
+        expect(finalPaymentError).toBeNull();
+        expect(finalPayment?.status).toBe("captured");
+        await expect(cashAdminPage.getByText("accepted", { exact: true })).toBeVisible();
+      } finally {
+        await cashAdminPage.close();
+      }
+
       expect(orderIds).toHaveLength(2);
     } finally {
       // The local Supabase stack is disposable and is stopped with --no-backup
