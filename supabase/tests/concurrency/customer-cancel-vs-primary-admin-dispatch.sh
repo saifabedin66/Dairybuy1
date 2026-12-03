@@ -16,7 +16,8 @@ DELETE FROM public.delivery_assignment_orders WHERE order_id='$ORDER'::uuid;
 DELETE FROM public.delivery_assignments WHERE staff_id='$ADMIN'::uuid
  AND delivery_date=(now() AT TIME ZONE 'Asia/Kolkata')::date+1
  AND delivery_slot_id='$SLOT'::uuid AND service_area_id='$AREA'::uuid;
-DELETE FROM public.audit_logs WHERE user_id='$ADMIN'::uuid\n AND (action='cod_order.delivery_assigned' OR record_id='$ORDER');
+DELETE FROM public.audit_logs WHERE user_id='$ADMIN'::uuid
+ AND (action='cod_order.delivery_assigned' OR record_id='$ORDER');
 DELETE FROM public.order_status_history WHERE order_id='$ORDER'::uuid;
 DELETE FROM public.inventory_movements WHERE reference_id='$ORDER';
 DELETE FROM public.payments WHERE order_id='$ORDER'::uuid;
