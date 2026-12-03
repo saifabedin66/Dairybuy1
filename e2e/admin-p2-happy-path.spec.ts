@@ -1,0 +1,39 @@
+import { expect, test } from '@playwright/test';
+
+const appOrigin = new URL(process.env['PLAYWRIGHT_BASE_URL'] ?? 'http://127.0.0.1:3000').origin;
+
+test('primary Admin can update catalogue metadata and open vendor and pricing workspaces', async ({ page }) => {
+  const email = process.env['DAIRYBUY_ADMIN_E2E_EMAIL'];
+  const password = process.env['DAIRYBUY_ADMIN_E2E_PASSWORD'];
+  if (!email || !password) {
+    throw new Error('Disposable primary Admin E2E credentials were not provisioned by the isolated CI workflow.');
+  }
+
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Login' }).click();
+  await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/account');
+
+  await page.goto('/admin/catalogue');
+  await expect(page.getByRole('heading', { name: 'Catalogue management' })).toBeVisible();
+
+  const productForm = page.locator('form').filter({
+    has: page.locator('input[name="id"][value="milk-cow"]'),
+  });
+  await expect(productForm).toHaveCount(1);
+  const subtitle = productForm.locator('input[name="subtitle"]');
+  const previousSubtitle = await subtitle.inputValue();
+  const nextSubtitle = `P2 Admin E2E ${Date.now()}`.slice(0, 160);
+  await subtitle.fill(nextSubtitle);
+  await productForm.getByRole('button', { name: 'Save changes' }).click();
+  await expect(productForm.getByRole('status')).toContainText('Saved successfully.');
+
+  await page.goto('/admin/vendors');
+  await expect(page.getByRole('heading', { name: 'Vendor management' })).toBeVisible();
+
+  await page.goto('/admin/pricing');
+  await expect(page.getByRole('heading', { name: 'Vendor pricing' })).toBeVisible();
+
+  test.info().annotations.push({ type: 'previous-subtitle', description: previousSubtitle || '(empty)' });
+});
