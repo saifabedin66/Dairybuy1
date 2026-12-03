@@ -8,7 +8,6 @@ import {
   type AdminSubscriptionDeliveryAction,
 } from "@/lib/services/admin-subscription-deliveries";
 
-
 export type AdminSubscriptionDeliveryActionState = {
   success: boolean;
   message: string;
@@ -18,6 +17,11 @@ type DeliveryRpcResponse = {
   data: unknown;
   error: { code?: string } | null;
 };
+
+type DeliveryRpc = (
+  name: string,
+  args: Record<string, unknown>,
+) => Promise<DeliveryRpcResponse>;
 
 const INITIAL_ERROR = "The delivery could not be updated. Refresh and try again.";
 
@@ -78,11 +82,8 @@ export async function adminSubscriptionDeliveryAction(
   let rpcArgs: Record<string, unknown>;
 
   if (action === "dispatch") {
-    const assignRpc = supabase.rpc as unknown as (
-      name: string,
-      args: Record<string, unknown>,
-    ) => Promise<DeliveryRpcResponse>;
-    const { error: assignmentError } = await assignRpc(
+    const { error: assignmentError } = await (supabase.rpc as unknown as DeliveryRpc).call(
+      supabase,
       "assign_subscription_delivery",
       { p_delivery_id: deliveryId, p_staff_id: context.user.id },
     );
@@ -106,12 +107,11 @@ export async function adminSubscriptionDeliveryAction(
 
   // The generated Database type predates these Phase 5.7 public RPC wrappers.
   // Keep the narrow cast local; do not replace generated types or bypass RLS.
-  const rpc = supabase.rpc as unknown as (
-    name: string,
-    args: Record<string, unknown>,
-  ) => Promise<DeliveryRpcResponse>;
-
-  const { error } = await rpc(rpcName, rpcArgs);
+  const { error } = await (supabase.rpc as unknown as DeliveryRpc).call(
+    supabase,
+    rpcName,
+    rpcArgs,
+  );
 
   if (error) {
     if (error.code === "42501") {
