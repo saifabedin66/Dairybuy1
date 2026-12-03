@@ -33,20 +33,18 @@ Existing storefront integration:
 
 ## 2. Pricing contract and safety findings
 
-The approved business contract to preserve:
-- Milk charge is based on the selected vendor rate and requested litres.
-- A delivery fee is applied once to the applicable cart/order, not once per pack or cart line.
-- For a mixed cart, use the highest applicable delivery fee once for the order.
-- Subscription delivery pricing uses the applicable per-delivery price and the selected 7-day/30-day plan.
+The latest customer-approved pricing migration (2026-11-25) supersedes earlier delivery-fee notes:
+- Milk customer-facing price is the final per-delivery price.
+- Delivery is FREE; current `vendor_prices.delivery_fee_paise` is exactly zero and `total_customer_delivery_paise = price_per_delivery_paise`.
+- The current approved dataset contains 14 active rate rows. Older historical versions may contain non-zero delivery fees; they are retained for history and must not be reactivated or applied to new orders.
+- 7-day and 30-day plan base totals are the per-delivery customer price multiplied by 7 / 30. The quote flow separately applies the approved ₹60 30-day promotion.
+- Non-milk product selling price remains the final catalogue price (purchase price + sheet component); checkout snapshots that final price with zero extra delivery fee.
 - Order and subscription price snapshots remain immutable after checkout.
 - Monetary values remain integer paise in database operations.
 
-Read-only Dev inspection found vendor-price delivery fees ranging from ₹0 to ₹9. Existing current rows include zero-fee entries; historical rows include ₹4–₹9 values. Do not normalize, overwrite or backfill these values without a separately reviewed pricing migration.
+The one-time COD implementation that sets the order delivery total to zero is intentional, not a bug. The November 25 pricing migration explicitly supersedes the earlier order-level delivery-fee calculation and the database regression test asserts FREE delivery. P2 must preserve that contract, add regression coverage for it, and reject any new non-zero delivery-fee value unless the owner separately changes the business policy.
 
-A code/database contract discrepancy needs a regression fix:
-- The subscription quote implementation aggregates the greatest line delivery fee and multiplies it by the plan's delivery days.
-- The one-time COD database function reads vendor delivery fees but resets the order-level delivery total to zero before persisting the order. This appears to discard the selected fee.
-- P2 must add a regression test and a reviewed forward migration for the one-time fee rule. Do not patch historical migrations or apply a hosted migration during branch development.
+Read-only Dev inspection found 42 total vendor-price versions, of which 14 are current; current rates have zero delivery fee. The older non-current rows include historical non-zero fee values. Do not normalize, overwrite, backfill or reactivate those historical rows.
 
 ## 3. Authorization and audit constraints
 
