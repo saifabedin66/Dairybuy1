@@ -226,12 +226,21 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       // Confirm through the in-page cancellation flow.
       await expect(page.getByText(/^Cancellation deadline:/)).toHaveCount(0);
       await page.getByRole("button", { name: "Cancel order" }).click();
-      await expect(page.getByText("Cancellation deadline: 7 AM IST", { exact: true })).toBeVisible();
       const beforeCancellation = await service
         .from("orders")
-        .select("delivery_address_snapshot,subtotal_paise,delivery_fee_paise,total_paise,delivery_address_snapshot_source")
+        .select("delivery_slot_id,delivery_address_snapshot,subtotal_paise,delivery_fee_paise,total_paise,delivery_address_snapshot_source")
         .eq("id", orderId)
         .single();
+      expect(beforeCancellation.error).toBeNull();
+      const cancellationSlot = await service
+        .from("delivery_slots")
+        .select("cancellation_deadline_time")
+        .eq("id", beforeCancellation.data!.delivery_slot_id)
+        .single();
+      expect(cancellationSlot.error).toBeNull();
+      const [deadlineHour, deadlineMinute] = cancellationSlot.data!.cancellation_deadline_time.slice(0, 5).split(":").map(Number);
+      const deadlineLabel = `${deadlineHour % 12 || 12}${deadlineMinute === 0 ? "" : ":" + String(deadlineMinute).padStart(2, "0")} ${deadlineHour >= 12 ? "PM" : "AM"} IST`;
+      await expect(page.getByText(`Cancellation deadline: ${deadlineLabel}`, { exact: true })).toBeVisible();
       expect(beforeCancellation.error).toBeNull();
       const beforeCancellationItems = await service
         .from("order_items")
