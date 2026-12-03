@@ -91,7 +91,7 @@ function validDate(value: unknown): value is string {
     date.getUTCDate() === day;
 }
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function pageNumber(value: unknown) {
   if (typeof value !== "string" || !/^[1-9]\d{0,3}$/.test(value)) return 1;
@@ -130,6 +130,7 @@ export default async function AdminCodPage({
   const toCandidate = param(params, "to");
   const fromDate = validDate(fromCandidate) ? fromCandidate : defaultFrom;
   const toDate = validDate(toCandidate) ? toCandidate : today;
+  const invalidDateFilter = (!!fromCandidate && !validDate(fromCandidate)) || (!!toCandidate && !validDate(toCandidate));
   const rangeDays = (Date.parse(`${toDate}T00:00:00Z`) - Date.parse(`${fromDate}T00:00:00Z`)) / 86_400_000;
   const validRange = rangeDays >= 0 && rangeDays <= 366;
   const reportFrom = validRange ? fromDate : defaultFrom;
@@ -240,7 +241,7 @@ export default async function AdminCodPage({
             {error}
           </p>
         ) : null}
-        {invalidFilter ? (\n          <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Invalid service area or operator filter. Showing all matching records instead.</p>\n        ) : null}\n        {!validRange ? (
+        {invalidDateFilter ? (\n          <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Invalid calendar date filter. Showing the default Kolkata date range instead.</p>\n        ) : null}\n        {invalidFilter ? (\n          <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Invalid service area or operator filter. Showing all matching records instead.</p>\n        ) : null}\n        {!validRange ? (
           <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             Date range must be valid and no longer than 367 days. Showing the latest 31 days instead.
           </p>
