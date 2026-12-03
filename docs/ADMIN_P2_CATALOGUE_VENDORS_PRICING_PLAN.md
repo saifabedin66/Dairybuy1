@@ -100,6 +100,6 @@ The one-time COD implementation that sets the order delivery total to zero is in
 ## 6. Open engineering gates
 
 1. Run the expanded P2 pgTAP behaviour test on the disposable local Supabase stack and fix any schema/fixture issues it reveals.
-2. Add and run Admin happy-path browser coverage only if a safe disposable primary-Admin login fixture can be provisioned without introducing production credentials.
+2. The isolated Auth E2E workflow provisions a disposable, confirmed primary Admin identity using the local Supabase service key, grants the single Admin role in the disposable database, and runs a browser journey that updates product metadata and opens Vendor and Pricing workspaces. No production credentials or hosted database are used.
 3. Verify final PR-head CI after all changes.
 4. Keep hosted Dev/Production databases read-only until the owner separately authorizes a migration operation.
