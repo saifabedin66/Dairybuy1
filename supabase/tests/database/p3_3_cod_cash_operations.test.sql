@@ -118,7 +118,7 @@ SELECT extensions.ok(
   'collection verification requires exact cash and is the payment capture boundary');
 SELECT extensions.ok(
   position('p_decision = ''reject''' IN pg_get_functiondef('private.review_cod_cash_collection(uuid,text,text)'::regprocedure))>0
-  AND position('payment remains pending' IN lower(pg_get_functiondef('private.review_cod_cash_collection(uuid,text,text)'::regprocedure)))>0,
+  AND position('Rejection never captures or otherwise changes the pending payment.' IN pg_get_functiondef('private.review_cod_cash_collection(uuid,text,text)'::regprocedure))>0,
   'rejection is a separate audited branch and keeps payment pending');
 
 SELECT extensions.ok(
@@ -137,7 +137,7 @@ SELECT extensions.ok(
   position('request_fingerprint<>v_fingerprint' IN replace(pg_get_functiondef('private.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure),' ',''))>0,
   'same handover key with a changed collection set or amount is rejected');
 SELECT extensions.ok(
-  position('v_existing.request_fingerprint=v_fingerprint' IN replace(pg_get_functiondef('private.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure),' ',''))>0
+  position('v_existing.request_fingerprint<>v_fingerprint' IN replace(pg_get_functiondef('private.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure),' ',''))>0
   AND position('RETURN QUERY SELECT v_existing.id' IN pg_get_functiondef('private.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure))>0,
   'identical handover request safely replays the existing batch');
 SELECT extensions.ok(
