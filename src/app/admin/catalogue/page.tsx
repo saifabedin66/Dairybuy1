@@ -96,7 +96,7 @@ export default async function AdminCataloguePage() {
         <section className="mb-8">
           <div className="mb-3">
             <h2 className="text-xl font-bold text-slate-950">Product images</h2>
-            <p className="text-sm text-slate-500">Add HTTPS or local /images/ references. Existing image records are retained.</p>
+            <p className="text-sm text-slate-500">Add existing local /images/ asset references. External URLs and uploads are not supported here.</p>
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
             <ProductImageForm products={productOptions} />
