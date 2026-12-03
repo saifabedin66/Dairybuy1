@@ -1,6 +1,6 @@
 -- P3.2 integration: atomic Primary Admin assignment + one-time COD dispatch.
 BEGIN;
-SELECT extensions.plan(23);
+SELECT extensions.plan(30);
 
 SELECT extensions.ok(
   to_regprocedure('public.dispatch_one_time_cod_order_as_primary_admin(uuid,text)') IS NOT NULL,
@@ -30,6 +30,41 @@ SELECT extensions.ok(
   AND (SELECT prosecdef FROM pg_proc
        WHERE oid='public.dispatch_subscription_delivery_as_primary_admin(uuid)'::regprocedure),
   'atomic subscription dispatch wrapper exists with a definer boundary'
+);
+
+SELECT extensions.ok(
+  (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
+   WHERE oid='private.dispatch_subscription_delivery_as_primary_admin(uuid)'::regprocedure),
+  'private subscription dispatch implementation is SECURITY DEFINER with empty search_path'
+);
+SELECT extensions.ok(
+  has_function_privilege('authenticated','public.dispatch_subscription_delivery_as_primary_admin(uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.dispatch_subscription_delivery_as_primary_admin(uuid)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.dispatch_subscription_delivery_as_primary_admin(uuid)','EXECUTE'),
+  'subscription dispatch has the same authenticated-only public/private boundary'
+);
+SELECT extensions.ok(
+  position('private.assign_subscription_delivery' IN pg_get_functiondef('private.dispatch_subscription_delivery_as_primary_admin(uuid)'::regprocedure))>0
+  AND position('private.start_subscription_delivery' IN pg_get_functiondef('private.dispatch_subscription_delivery_as_primary_admin(uuid)'::regprocedure))>0,
+  'subscription dispatch assigns and starts through the existing state machines in one transaction'
+);
+SELECT extensions.ok(
+  position('auth.uid()' IN pg_get_functiondef('private.dispatch_subscription_delivery_as_primary_admin(uuid)'::regprocedure))>0,
+  'subscription assignment actor is derived from the authenticated database identity'
+);
+SELECT extensions.ok(
+  position('Only scheduled subscription deliveries can be assigned' IN pg_get_functiondef('private.assign_subscription_delivery(uuid,uuid)'::regprocedure))>0
+  AND position('Only assigned subscription deliveries can be dispatched' IN pg_get_functiondef('private.start_subscription_delivery(uuid)'::regprocedure))>0,
+  'subscription dispatch preserves scheduled-to-assigned-to-out-for-delivery state transitions'
+);
+SELECT extensions.ok(
+  position('Only out-for-delivery subscriptions can be completed' IN pg_get_functiondef('private.complete_subscription_delivery(uuid)'::regprocedure))>0
+  AND position('Only assigned or dispatched deliveries can be marked failed' IN pg_get_functiondef('private.fail_subscription_delivery(uuid,text)'::regprocedure))>0,
+  'subscription completion and failure remain constrained to their valid states'
+);
+SELECT extensions.ok(
+  position('payments' IN pg_get_functiondef('private.dispatch_subscription_delivery_as_primary_admin(uuid)'::regprocedure))=0,
+  'subscription dispatch remains separate from payment capture and settlement'
 );
 
 INSERT INTO auth.users
