@@ -376,30 +376,30 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       orderIds.push(deliveryOrderId);
       await expect(page.getByRole("heading", { name: "Thanks, your order is placed!" })).toBeVisible();
 
-      // Local-only synthetic Admin fixture must use the one approved primary identity.
-      const adminEmail = "Dairybuy@gmail.com";
-      const { data: adminResult, error: adminCreateError } = await service.auth.admin.createUser({
-        email: adminEmail,
-        password: "Dairybuy-Admin-E2E-Only-2026!",
-        email_confirm: true,
-        user_metadata: { full_name: "Dairybuy E2E Admin" },
-      });
-      expect(adminCreateError).toBeNull();
-      adminUserId = adminResult.user?.id ?? null;
-      expect(adminUserId).toBeTruthy();
-      const { data: roleRows, error: roleError } = await service
+      // Reuse the one canonical Primary Admin provisioned by the disposable
+      // Auth E2E workflow. Never create a second Admin identity in the journey.
+      const adminEmail = process.env["DAIRYBUY_ADMIN_E2E_EMAIL"];
+      const adminPassword = process.env["DAIRYBUY_ADMIN_E2E_PASSWORD"];
+      expect(adminEmail?.toLowerCase()).toBe("dairybuy@gmail.com");
+      expect(adminPassword).toBeTruthy();
+      const { data: adminUsers, error: adminListError } = await service.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      expect(adminListError).toBeNull();
+      const canonicalAdmin = adminUsers.users.find((user) => user.email?.toLowerCase() === adminEmail!.toLowerCase());
+      expect(canonicalAdmin).toBeTruthy();
+      adminUserId = canonicalAdmin!.id;
+      const { data: adminRole, error: adminRoleError } = await service
         .from("user_roles")
-        .update({ role: "admin" })
-        .eq("user_id", adminUserId!)
-        .select("role");
-      expect(roleError).toBeNull();
-      expect(roleRows?.some((row) => row.role === "admin")).toBe(true);
+        .select("role")
+        .eq("user_id", adminUserId)
+        .single();
+      expect(adminRoleError).toBeNull();
+      expect(adminRole?.role).toBe("admin");
 
       const adminPage = await browser.newPage({ baseURL: appOrigin });
       try {
         await adminPage.goto("/login");
         await adminPage.getByLabel("Email").fill(adminEmail);
-        await adminPage.getByRole("textbox", { name: "Password", exact: true }).fill("Dairybuy-Admin-E2E-Only-2026!");
+        await adminPage.getByRole("textbox", { name: "Password", exact: true }).fill(adminPassword!);
         await adminPage.getByRole("button", { name: "Login" }).click();
         await expect(adminPage).toHaveURL(/\/account$/);
         await adminPage.goto(`/admin/orders/${deliveryOrderId}`);
@@ -434,7 +434,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       try {
         await cashAdminPage.goto("/login");
         await cashAdminPage.getByLabel("Email").fill(adminEmail);
-        await cashAdminPage.getByRole("textbox", { name: "Password", exact: true }).fill("Dairybuy-Admin-E2E-Only-2026!");
+        await cashAdminPage.getByRole("textbox", { name: "Password", exact: true }).fill(adminPassword!);
         await cashAdminPage.getByRole("button", { name: "Login" }).click();
         await expect(cashAdminPage).toHaveURL(/\\/account$/);
 
@@ -502,7 +502,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
     } finally {
       // The local Supabase stack is disposable and is stopped with --no-backup
       // after the workflow asserts the two persisted COD lifecycle records.
-      if (adminUserId) await service.auth.admin.deleteUser(adminUserId);
+      // The canonical Admin belongs to the isolated workflow fixture; never delete it here.
       await service.from("inventory")
         .update({ available_stock: 0, reserved_stock: 0, safety_stock: 0 })
         .eq("product_variant_id", inventoryVariantId)
