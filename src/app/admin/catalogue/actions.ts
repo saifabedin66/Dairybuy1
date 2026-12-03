@@ -151,6 +151,14 @@ export async function saveProductAction(
   };
   const { client, message } = await getClient();
   if (!client) return { success: false, message };
+  if (id) {
+    const { data: existing, error: existingError } = await client
+      .from("products").select("product_type").eq("id", id).maybeSingle();
+    if (existingError || !existing) return { success: false, message: "The existing product could not be verified." };
+    if (existing.product_type !== payload.product_type) {
+      return { success: false, message: "Product type is immutable after creation because it changes checkout and vendor-pricing rules." };
+    }
+  }
   return finishMutation(client, id ? "product.save" : "product.create", "products", id || null, payload,
     async () => {
       const query = id
@@ -185,6 +193,18 @@ export async function saveVariantAction(
   const { data: product, error: productError } = await client
     .from("products").select("product_type").eq("id", productId).maybeSingle();
   if (productError || !product) return { success: false, message: "Select an existing product." };
+  if (id) {
+    const { data: existingVariant, error: existingVariantError } = await client
+      .from("product_variants").select("product_id,pack_size,pack_unit,unit_quantity")
+      .eq("id", id).maybeSingle();
+    if (existingVariantError || !existingVariant) {
+      return { success: false, message: "The existing SKU could not be verified." };
+    }
+    if (existingVariant.product_id !== productId || existingVariant.pack_size !== packSize ||
+        existingVariant.pack_unit !== packUnit || Number(existingVariant.unit_quantity) !== unitQuantity) {
+      return { success: false, message: "SKU product and pack identity are immutable. Create a new SKU and deactivate the old one instead." };
+    }
+  }
 
   let purchasePrice: number | null = null;
   let deliveryComponent: number | null = null;
@@ -262,6 +282,19 @@ export async function saveVendorAction(
   };
   const { client, message } = await getClient();
   if (!client) return { success: false, message };
+
+  if (id) {
+    const { data: existingVendor, error: existingVendorError } = await client
+      .from("vendors").select("vendor_type").eq("id", id).maybeSingle();
+    if (existingVendorError || !existingVendor) return { success: false, message: "The existing vendor could not be verified." };
+    if (existingVendor.vendor_type !== vendorType) {
+      const { count, error: countError } = await client
+        .from("vendor_products").select("id", { count: "exact", head: true }).eq("vendor_id", id);
+      if (countError || (count ?? 0) > 0) {
+        return { success: false, message: "Vendor type is immutable after product mappings exist. Create a separate vendor record for a different arrangement." };
+      }
+    }
+  }
 
   if (orderingEnabled) {
     const { data: mappings, error: mappingError } = await client
