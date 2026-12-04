@@ -123,8 +123,8 @@ SELECT extensions.is(
    WHERE n.nspname='public'
      AND p.prosecdef
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  8,
-  'all eight explicitly guarded public SECURITY DEFINER entry points remain callable by authenticated users, including Primary Admin assignment and atomic one-time/subscription dispatch'
+  16,
+  'all sixteen authenticated-callable public SECURITY DEFINER entry points remain present, including restored COD cash wrappers, Primary Admin assignment and atomic one-time/subscription dispatch'
 );
 
 SELECT extensions.is(
@@ -136,8 +136,8 @@ SELECT extensions.is(
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')
      AND p.prosrc ILIKE '%auth.uid()%'
      AND (p.prosrc ILIKE '%raise exception%' OR p.prosrc ILIKE '%42501%')),
-  25,
-  '25 private guarded implementations are callable by authenticated wrappers; COD creation, cancellation and fulfillment implementations remain private-only'
+  17,
+  '17 remaining private guarded implementations are callable by authenticated wrappers; COD cash implementations plus COD creation, cancellation and fulfillment implementations remain private-only behind public wrappers'
 );
 
 SELECT extensions.ok(
