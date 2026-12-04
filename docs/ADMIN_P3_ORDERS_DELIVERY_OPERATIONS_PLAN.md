@@ -1,6 +1,6 @@
 # Dairybuy Admin P3 — Orders & Delivery Operations
 
-**Status:** P3.0–P3.5 implemented; final-head Auth, database/RBAC, verification and storefront performance CI green on `0f9e4558625171d420bde917f08157677aafe6a2` (2026-12-04). Production release remains separately blocked by migration-ledger reconciliation and the unapproved Canteen 250 ml offer migration.  
+**Status:** P3.0–P3.5 implemented; final-head Auth, database/RBAC, verification and storefront performance CI green on `2b5deb1c20652fb8c40d8d422365d8429a9ad154` (2026-12-04). Production release remains separately blocked by migration-ledger reconciliation and the unapproved Canteen 250 ml offer migration.  
 **Repository:** `editorsasaQs/Dairybuy1`  
 **Branch:** `feat/admin-p0-p8` (reuse only; no new branch)  
 **PR:** #1 (keep open and draft; do not merge)  
@@ -173,17 +173,17 @@ Exit evidence: every collection/handover transition is server- and DB-authorized
 
 ## 6. Final CI gate — verified green (2026-12-04)
 
-**Status: P3 implementation and final CI exit gate are green on exact reviewed PR head `0f9e4558625171d420bde917f08157677aafe6a2`.** The subsequent documentation-only commit `951245ec9d13f5c3abfdb017502fefe49fe648ac` records the completed T2–T8 checklist; its required CI must be checked on that exact newer head before this handover is final. This CI gate does not authorize a merge, hosted migration or deployment.
+**Status: P3 implementation and final CI exit gate are green on exact reviewed PR head `2b5deb1c20652fb8c40d8d422365d8429a9ad154`.** Auth, database/RBAC, verification and performance jobs all completed successfully on this same SHA. This does not authorize a merge, hosted migration or deployment.
 
-Latest completed exact-head workflow evidence for `0f9e455`:
+Latest exact-head workflow evidence:
 
-- Auth PR checks [#47293587633](https://github.com/editorsasaQs/Dairybuy1/actions/runs/47293587633): success.
+- Auth PR checks [#47301279290](https://github.com/editorsasaQs/Dairybuy1/actions/runs/47301279290): success.
   - Verify: 14/14 steps successful, including retry-helper contract, workflow YAML, lint, TypeScript, unit tests and production build.
   - Database/RBAC: 47/47 steps successful, including all five T5 database regressions, P3.2 atomic dispatch, P3.3 COD cash/handover, P3.4 cutoff/race, RLS isolation and concurrency suites.
-  - Auth E2E: success. Customer authentication/checkout, mobile navigation, customer COD + Primary Admin cash lifecycle, Primary Admin mobile workspace, catalogue/vendor/pricing journey, persisted COD assertions and subscription checkout all passed. Failure-only diagnostic steps were skipped as expected.
-- Storefront performance [#47293587628](https://github.com/editorsasaQs/Dairybuy1/actions/runs/47293587628): success.
+  - Auth E2E: success. Customer authentication/checkout, mobile navigation, COD cash collection and Primary Admin handover, Primary Admin mobile workspace, catalogue/vendor/pricing, persisted COD lifecycle assertions and subscription checkout all passed. Failure-only diagnostic steps were skipped as expected.
+- Storefront performance [#47301279496](https://github.com/editorsasaQs/Dairybuy1/actions/runs/47301279496): success.
   - Five routes benchmarked with 100 concurrent connections for 15 seconds each.
-  - p97.5 latency: homepage 219 ms; products 792 ms; milk 94 ms; catalogue API 113 ms; milk-vendors API 102 ms.
+  - p97.5 latency: homepage 176 ms; products 792 ms; milk 80 ms; catalogue API 102 ms; milk-vendors API 86 ms.
   - Zero errors, timeouts or non-2xx responses; all routes remained within the 2,500 ms p97.5 budget and 10 requests/second minimum.
 - All checks above belong to the same reviewed head SHA. No test thresholds were relaxed.
 
@@ -193,5 +193,6 @@ Latest completed exact-head workflow evidence for `0f9e455`:
 - The approved identity model is one Primary/Super Admin login; Recovery Admin is a recovery contact only, not a second login.
 - P4–P8 remain roadmap items and are outside the currently authorized implementation scope unless separately approved.
 - No merge, production deployment, hosted Supabase writes, migration-history repair or production configuration changes were performed.
-- Production ledger aliases were compared against stored SQL bodies. Dev still has four canonical main migration versions missing; Production's aliases account for its historical renamed versions, but the pending `20261202120000_extend_first_order_250ml_offer_to_canteen.sql` expands the free 250 ml first-order offer to Canteen Milk, outside the currently approved Cow/Buffalo-only scope. The existing migration workflows also contain stale source-file/ledger-count preflight assumptions. These are release blockers: reconcile each environment with an owner-approved migration map, update fail-closed preflight expectations, and obtain explicit approval for any business-scope change before applying anything. Do not bypass guards or manually repair hosted history.
+- Dev still has four canonical main migration versions missing: `20261128090000`, `20261130210000`, `20261201114811`, and `20261202120000`. Its ledger version `20261127145811` functionally matches main `20261127165343` except for table COMMENT wording. Production has three renamed aliases: `20261130173400` matches `20261128090000`, `20261130173405` matches `20261130210000`, and version `20261201114811` has a stored-name mismatch but matching SQL body. The only actual Production migration absent from main parity after alias canonicalization is `20261202120000_extend_first_order_250ml_offer_to_canteen.sql`, which expands the free first-order offer to Canteen Milk outside the currently approved Cow/Buffalo-only scope. Existing Production migration workflows also contain stale source-file/ledger-count preflight assumptions (68/69 files and 67/68 records); they fail closed and must not be dispatched or bypassed until a reviewed reconciliation plan updates them.
+- Reconcile Dev and Production independently using an owner-approved migration map; decide how the unapproved Canteen offer migration is retired or explicitly approved; update and review fail-closed preflight checks; only then consider any hosted migration-history repair or schema apply. These operations require separate explicit approval.
 - Merge, deployment, production migration, ledger repair and production configuration changes remain unapproved and were not performed.
