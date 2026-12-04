@@ -1,4 +1,19 @@
 -- P4.2: enforce physical SKU eligibility inside the receipt RPC.
+-- Abort rather than silently replacing an unexpected receipt implementation.
+DO $guard$
+BEGIN
+  IF to_regprocedure('private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)') IS NULL
+     OR pg_catalog.strpos(
+       pg_catalog.pg_get_functiondef(
+         'private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)'::regprocedure
+       ),
+       'A receipt contains an unknown product SKU'
+     ) = 0 THEN
+    RAISE EXCEPTION 'P4.2 migration anchor mismatch: expected the reviewed receipt implementation';
+  END IF;
+END;
+$guard$;
+
 -- Forward-only replacement; preserve existing authorization, replay, locking and ledger semantics.
 
 CREATE OR REPLACE FUNCTION private.receive_inventory_stock(
