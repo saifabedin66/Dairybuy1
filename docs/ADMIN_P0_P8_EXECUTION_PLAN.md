@@ -1,8 +1,8 @@
 # Dairybuy Admin P0–P8 Execution Plan
 
-Status: APPROVED — execution plan locked
-Approved roadmap: P0 through P8, sequential delivery
-Currently authorized implementation scope: P0–P3 only; P4–P8 remain roadmap items and require separate owner approval before implementation.
+Status: P0–P3 AUTHORIZED; P4–P8 ROADMAP ONLY
+Long-term roadmap: P0 through P8, subject to phase-specific owner approval.
+Currently authorized implementation scope: P0–P3 only. P4–P8 are not authorized for implementation and each requires separate explicit owner approval.
 Repository: editorsasaQs/Dairybuy1
 Production branch: main
 Long-lived development branch: feat/admin-p0-p8
@@ -12,16 +12,16 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 1. Locked Git workflow
 
-- Create and use only `feat/admin-p0-p8` for all P0–P8 work.
+- Use `feat/admin-p0-p8` for the currently authorized P0–P3 work and any future phase only after its separate owner approval.
 - Do not create separate feature branches for individual phases.
 - Commit each completed logical phase to this same branch.
 - After every phase, run and record relevant lint, typecheck, unit, database/RLS, integration and regression tests.
 - Review the phase results with the project owner before moving to the next phase.
 - Do not merge intermediate phase work into `main`.
 - Do not deploy intermediate work to Hostinger or modify production deployment settings.
-- After P8 is complete, create one final PR from `feat/admin-p0-p8` to `main`.
-- Require CI to pass and review the complete diff and database migration plan.
-- Squash-merge the final PR once approved, then perform the separately authorized production migration/deployment sequence and health checks.
+- Keep the existing PR #1 open and in draft during the current P3 remediation. Do not create a replacement PR or merge it as part of T1–T8.
+- Require all applicable CI checks to pass on the exact reviewed head SHA and review the complete diff and database migration plan.
+- Any merge, hosted database migration or production deployment requires separate explicit owner approval at that time.
 - Never claim a test, merge, migration or deployment succeeded without tool evidence.
 
 ## 2. Project-wide invariants
