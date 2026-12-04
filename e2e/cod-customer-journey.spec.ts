@@ -546,19 +546,18 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         await cashAdminPage.getByRole("button", { name: "Accept exact handover" }).click();
         await expect(cashAdminPage.getByRole("status")).toContainText("Cash handover accepted");
         await cashAdminPage.goto(reportUrl);
-        const { data: handoverRows, error: handoverError } = await service
-          .from("delivery_cash_handovers")
-          .select("status,expected_amount_paise,received_amount_paise")
-          .eq("staff_id", adminUserId!)
-          .order("submitted_at", { ascending: false })
-          .limit(1);
-        expect(handoverError).toBeNull();
-        expect(handoverRows).toHaveLength(1);
-        expect(handoverRows?.[0]).toMatchObject({
-          status: "accepted",
-          expected_amount_paise: deliveredOrder!.total_paise,
-          received_amount_paise: deliveredOrder!.total_paise,
-        });
+        // Direct reads from delivery_cash_handovers are intentionally revoked,
+        // including for service_role. Verify the accepted batch through the
+        // authenticated Primary Admin report, which uses the protected RPC.
+        await expect(cashAdminPage.getByRole("heading", { name: "Cash handover batches" })).toBeVisible();
+        await expect(cashAdminPage.getByText(/^accepted$/i).first()).toBeVisible();
+        const expectedHandoverAmount = `₹${(deliveredOrder!.total_paise / 100).toFixed(2)}`;
+        await expect(
+          cashAdminPage.getByText(
+            `Expected ${expectedHandoverAmount} · Received ${expectedHandoverAmount}`,
+            { exact: true },
+          ),
+        ).toBeVisible();
 
         // Handover acceptance is an office cash event, never a payment capture.
         const { data: finalPayment, error: finalPaymentError } = await service
