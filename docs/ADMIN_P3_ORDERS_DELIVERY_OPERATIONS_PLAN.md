@@ -1,9 +1,9 @@
 # Dairybuy Admin P3 — Orders & Delivery Operations
 
-**Status:** P3.0–P3.2 complete; P3.3–P3.5 implementation added; final CI gate blocked before runner startup (investigation documented below)  
-**Repository:** `aryankhanstudent19-a11y/Dairybuy1`  
+**Status:** P3.0–P3.2 implemented; P3.3–P3.5 implementation present; final CI gate currently failing on database/RBAC and COD customer E2E checks (2026-12-04 audit)  
+**Repository:** `editorsasaQs/Dairybuy1`  
 **Branch:** `feat/admin-p0-p8` (reuse only; no new branch)  
-**PR:** #36 (keep open and draft; do not merge)  
+**PR:** #1 (keep open and draft; do not merge)  
 **Production:** No deployment, DNS, Hostinger or hosted Supabase writes
 
 ## 1. Goal
@@ -168,38 +168,33 @@ Exit evidence: every collection/handover transition is server- and DB-authorized
 - P3.3 Admin COD workspace and financial regression next; wait for relevant CI checks to pass before P3.4.
 - P3.4 cutoff/race/snapshot tests next; debug and rerun until green before P3.5.
 - P3.5 end-to-end/mobile/security/performance final gate. Any failed check blocks Phase 4.
-- Every implementation commit stays on `feat/admin-p0-p8`; PR #36 remains open/draft. No merge, production deployment, hosted DB write or CI-threshold relaxation.
+- Every implementation commit stays on `feat/admin-p0-p8`; PR #1 remains open/draft. No merge, production deployment, hosted DB write or CI-threshold relaxation.
 
 
-## 6. Final CI gate — runner allocation investigation (2026-12-04)
+## 6. Final CI gate — current failure investigation (2026-12-04)
 
-**Status: blocked outside the application test steps; Phase 3 is not complete.**
+**Status: Phase 3 is not complete. Latest inspected branch head: `d15c0dee43011e5637d91021bd524ee690271b32`.**
 
-Latest branch head inspected: `f62d91ed89500e37963ed712a43efbfd8c5653d3`.
+The latest available workflow evidence inspected for this audit:
+- Auth PR checks run `47245403751` and associated run `47245400507`.
+- Verify and storefront performance completed successfully in the inspected run.
+- Database/RBAC failed in `supabase/tests/database/p3_3_cod_cash_operations.test.sql`, Test 15: authenticated-role execution boundary assertion. The combined assertion checks four private functions, so the exact failing function still requires isolation.
+- COD customer journey E2E failed at `e2e/cod-customer-journey.spec.ts` around line 293 because the pre-cancellation snapshot projection omits `delivery_fee_paise`, while the post-cancellation projection includes it.
+- These are actual executed test failures, not runner-allocation failures. Older runner-allocation notes are superseded by this evidence.
+- Five existing database tests are present but not wired into `.github/workflows/auth-pr-checks.yml`: `customer_admin_role_boundary.test.sql`, `customer_cart_mutation_isolation.test.sql`, `final_delivery_cancellation_policy.test.sql`, `rls_auth_initplan_optimization.test.sql`, and `unindexed_foreign_key_indexes.test.sql`.
 
-Evidence from the latest pull-request workflow attempts:
-- Auth PR checks: run `47182201833`; jobs `verify`, `database-rbac`, and `auth-e2e` all completed as `failure`.
-- Storefront performance: run `47182201944`; job `load-smoke` completed as `failure`.
-- The GitHub job payloads report `runner_id: 0`, empty `runner_name`, and `steps: []` for the Auth jobs; the performance job also has no step summaries.
-- Jobs were created and completed within approximately two seconds. No checkout, npm, Supabase, Playwright, build, or performance step is recorded.
-- Job-log download returns `BlobNotFound`; there is no test output or failed step to debug.
-- The same pre-step failure pattern appears on earlier commits and reruns, so this is not evidence of a P3 application assertion failing.
+### Current remediation order
 
-### Gate response — do not mask the infrastructure failure
+1. Isolate Test 15 into individual per-function privilege assertions and trace effective grants across the Stage C and later migrations. Do not change grants until the offending function and intended public-wrapper security model are established.
+2. Correct the COD E2E snapshot projection so both snapshots select the same columns; preserve application behavior.
+3. Review and standardize the six Admin pages still using inline role checks instead of the shared `requireAdmin` guard, with route-denial regression tests.
+4. Run the five unwired database tests individually against disposable local Supabase; wire only verified passing tests into CI.
+5. Review GitHub Action runtime compatibility and transient Supabase image rate-limit handling without suppressing genuine failures.
+6. Re-run the full relevant P3 gate on the exact latest branch head. Phase 4 remains blocked until all required checks pass.
 
-1. Do not change application code, loosen tests, skip jobs, replace `ubuntu-latest`, or mark the checks successful to work around a runner that was never assigned.
-2. Repository owner must verify GitHub Actions is enabled for the repository and allowed by repository/organization policy.
-3. Repository owner must inspect account/organization **Billing & plans → Actions usage and spending limit**, including any payment or included-minute restriction. This is a diagnostic checklist, not a confirmed billing diagnosis.
-4. Check GitHub Actions service status for a hosted-runner incident.
-5. Once runner allocation is available, use the existing `workflow_dispatch` entry points or push the next reviewed commit to rerun Auth PR checks and storefront performance on the exact same branch head.
-6. Inspect actual step summaries and logs. Fix any real lint, type, unit, build, pgTAP/RLS, concurrency, E2E, or performance failure; rerun until every required check is green.
+### Release boundary
 
-### Exit criteria after runner recovery
-
-- Auth PR checks: YAML validation, lint, TypeScript, unit tests and production build pass.
-- Database/RBAC: all existing and P3.2–P3.4 pgTAP and concurrency tests pass on disposable local Supabase.
-- Auth/Admin E2E: customer COD lifecycle, canonical Primary Admin cash handover, mobile admin smoke, subscription checkout and related assertions pass.
-- Storefront performance: all five configured routes pass the unchanged 100-connection latency/error/throughput budget.
-- All checks belong to the latest PR head SHA. PR #36 stays open/draft; no merge, deployment, or hosted Supabase writes.
-
-**Decision:** P3.3, P3.4 and P3.5 implementation is present, but Phase 3 exit is blocked until GitHub assigns runners and the actual checks produce green results. Phase 4 must not start before that gate passes.
+- Keep all work on `feat/admin-p0-p8`; keep PR #1 open/draft.
+- The approved identity model is one Primary/Super Admin login; Recovery Admin is a recovery contact only, not a second login.
+- P4–P8 remain roadmap items and are outside the currently authorized implementation scope unless separately approved.
+- No merge, production deployment, hosted Supabase writes, or production configuration changes.
