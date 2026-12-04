@@ -60,7 +60,10 @@ jobs:
         run: npm ci
 
       - name: Validate CI helper shell syntax
-        run: bash -n .github/scripts/start-supabase-with-retry.sh
+        run: bash -n .github/scripts/start-supabase-with-retry.sh .github/scripts/test-start-supabase-with-retry.sh
+
+      - name: Test bounded Supabase startup retry contract
+        run: bash .github/scripts/test-start-supabase-with-retry.sh
 
       - name: Validate GitHub Actions workflow YAML syntax
         shell: bash
