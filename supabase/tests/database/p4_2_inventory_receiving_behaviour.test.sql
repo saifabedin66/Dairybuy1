@@ -41,7 +41,7 @@ INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
 VALUES
   ('c4220000-0000-4000-8000-000000000001','authenticated','authenticated',
-   'Dairybuy@gmail.com','',pg_catalog.now(),
+   'p4-2-receiving-fixture@test.invalid','',pg_catalog.now(),
    '{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
 UPDATE public.user_roles SET role='admin'
 WHERE user_id='c4220000-0000-4000-8000-000000000001';
