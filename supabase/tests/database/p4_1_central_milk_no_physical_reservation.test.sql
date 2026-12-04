@@ -2,7 +2,7 @@
 -- Generated subscription deliveries must not reserve physical inventory.
 -- The behavioural fixtures also prove mixed COD carts reserve only non-milk lines.
 BEGIN;
-SELECT extensions.plan(16);
+SELECT extensions.plan(17);
 
 SELECT extensions.ok(
   pg_catalog.strpos(pg_catalog.pg_get_functiondef(
@@ -64,7 +64,7 @@ INSERT INTO public.subscriptions
   (id,subscription_number,customer_id,customer_address_id,service_area_id,delivery_slot_id,
    plan_type,status,start_date,end_date,next_delivery_date,auto_renew,
    subtotal_paise,discount_paise,total_paise,delivery_fee_paise,
-   duration_days,payment_verified_at,cod_activated_at)
+   duration_days,payment_verified_at,cod_activated_at,address_snapshot)
 VALUES
   ('c4410000-0000-4000-8000-000000000020','P41-SUB-001','c4410000-0000-4000-8000-000000000001',
    'c4410000-0000-4000-8000-000000000010','00000000-0000-0000-0000-000000000001',
@@ -72,7 +72,17 @@ VALUES
    (SELECT delivery_date FROM p41_context),
    (SELECT delivery_date FROM p41_context) + 6,
    (SELECT delivery_date FROM p41_context),false,
-   28700,0,28700,0,7,pg_catalog.now(),NULL);
+   28700,0,28700,0,7,pg_catalog.now(),NULL,
+   (SELECT pg_catalog.to_jsonb(a) FROM public.customer_addresses AS a
+    WHERE a.id='c4410000-0000-4000-8000-000000000010'));
+
+SELECT extensions.ok(
+  (SELECT address_snapshot->>'recipient_name'='P4.1 Subscription Customer'
+          AND address_snapshot->>'pincode'='700046'
+   FROM public.subscriptions
+   WHERE id='c4410000-0000-4000-8000-000000000020'),
+  'subscription fixture carries the immutable checkout-time address snapshot required for delivery generation'
+);
 
 INSERT INTO public.subscription_items
   (subscription_id,product_variant_id,vendor_id,milk_type,quantity,quantity_litres,
