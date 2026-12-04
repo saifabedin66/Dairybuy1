@@ -1,6 +1,6 @@
 # Dairybuy Admin P3 — Orders & Delivery Operations
 
-**Status:** P3.0–P3.2 implemented; P3.3–P3.5 implementation present; final CI gate currently failing on database/RBAC and COD customer E2E checks (2026-12-04 audit)  
+**Status:** P3.0–P3.5 implemented; final-head Auth, database/RBAC, verification and storefront performance CI green on `ae2e7865958e7fb43a09be37211a9bd56a15cfd8` (2026-12-04). Production release remains separately blocked by migration-ledger reconciliation and the unapproved Canteen 250 ml offer migration.  
 **Repository:** `editorsasaQs/Dairybuy1`  
 **Branch:** `feat/admin-p0-p8` (reuse only; no new branch)  
 **PR:** #1 (keep open and draft; do not merge)  
@@ -10,7 +10,7 @@
 
 Deliver a safe, auditable operational workspace for one-time orders and delivery dispatch while preserving the centrally managed Dairybuy model, customer order snapshots, existing subscription-delivery operations, and the primary-Admin-only security boundary.
 
-## 2. Current implementation observed on the P2-green head
+## 2. Current implementation observed on the final P3 green head
 
 - `/admin/orders` provides a paginated one-time COD queue with date, slot, area and status filters.
 - `/admin/orders/[id]` shows customer/address snapshot, line-item and monetary snapshots, delivery/payment information and status history.
@@ -59,7 +59,7 @@ Deliver a safe, auditable operational workspace for one-time orders and delivery
 - Exercise the primary Admin one-time and subscription delivery lifecycle in disposable local Supabase.
 - Exercise invalid transitions, duplicate submissions, COD separation and customer denial.
 - Run lint, TypeScript, unit tests, pgTAP/RLS, Auth/Admin E2E, storefront performance and production build on the final P3 head.
-- Keep PR #36 open/draft; no merge or deployment.
+- Keep PR #1 open/draft; no merge or deployment.
 
 ## 4. Invariants
 
@@ -108,12 +108,12 @@ Confirmed current implementation:
 - Existing RPCs and backing tables are additive, RLS-protected, with direct API table grants revoked.
 - Existing action unit tests cover the six RPC paths and basic validation/error mapping.
 
-Confirmed gaps to close:
-- No P3.3 database pgTAP test files exist in the current tree, despite the expected migration/function contracts.
-- The customer COD E2E exercises delivery but does not exercise cash collection, Admin verification, handover or financial reporting.
-- The report RPC returns every matching row for up to 367 days; no page/limit contract exists.
-- Date parsing accepts impossible calendar dates such as a day beyond a month's actual length; malformed area/operator filters can reach UUID RPC parameters and fail the page.
-- Handover idempotency currently keys only by actor + idempotency key; a replay with the same key but a different collection set or received amount can return the earlier batch without detecting a changed request.
+Historical gaps identified before P3.3 implementation (resolved):
+- At the pre-implementation audit, P3.3 pgTAP coverage was missing; fixture-backed COD cash/handover regression coverage was subsequently added and is wired into CI.
+- At the pre-implementation audit, the customer COD E2E stopped before cash collection/handover; the completed journey now records and verifies cash, accepts handover and checks the financial report.
+- The initial report RPC had no bounded page contract; the implemented paginated RPC now caps page size and date range while preserving the original RPC.
+- The initial page accepted malformed dates/UUID filters; strict calendar-date and UUID validation with safe notices was added.
+- The initial handover idempotency key did not fingerprint the payload; the completed implementation serializes submissions, replays identical requests and rejects changed payloads.
 
 P3.3 implementation plan and gates:
 1. Keep the existing RPC/table architecture and add a request fingerprint to handover idempotency so the same key with changed collection IDs or received amount is rejected; identical retries must replay.
@@ -145,7 +145,7 @@ Exit evidence: every collection/handover transition is server- and DB-authorized
 - Reused the workflow-provisioned canonical Admin fixture; no second Admin identity is created by the COD E2E.
 
 ### P3.4 — Cancellation, customer isolation and audit regression
-**Status: implementation added; final-head CI pending.**
+**Status: implemented; final-head CI verified green.**
 - Extracted the inclusive 07:00 morning / 16:00 evening Kolkata cutoff into a private immutable predicate used by the live cancellation RPC; the public API still always uses the database clock.
 - Added deterministic pgTAP tests immediately before, exactly at and immediately after both cutoffs, null fail-closed cases, privileges, order-row locking, allowed-state boundary, inventory release/history and no payment/refund mutation.
 - Added a disposable-local race between customer cancellation and atomic Primary Admin dispatch. Exactly one path must win; the losing path must leave no stale assignment, duplicate history or double inventory release.
@@ -171,30 +171,26 @@ Exit evidence: every collection/handover transition is server- and DB-authorized
 - Every implementation commit stays on `feat/admin-p0-p8`; PR #1 remains open/draft. No merge, production deployment, hosted DB write or CI-threshold relaxation.
 
 
-## 6. Final CI gate — current failure investigation (2026-12-04)
+## 6. Final CI gate — verified green (2026-12-04)
 
-**Status: Phase 3 is not complete. Latest inspected branch head: `d15c0dee43011e5637d91021bd524ee690271b32`.**
+**Status: P3 implementation and final CI exit gate are green on exact PR head `ae2e7865958e7fb43a09be37211a9bd56a15cfd8`.** This does not authorize a merge, hosted migration or deployment; the separate Production migration-ledger/business-scope blocker remains documented in the P0–P8 execution plan.
 
-The latest available workflow evidence inspected for this audit:
-- Auth PR checks run `47245403751` and associated run `47245400507`.
-- Verify and storefront performance completed successfully in the inspected run.
-- Database/RBAC failed in `supabase/tests/database/p3_3_cod_cash_operations.test.sql`, Test 15: authenticated-role execution boundary assertion. The combined assertion checks four private functions, so the exact failing function still requires isolation.
-- COD customer journey E2E failed at `e2e/cod-customer-journey.spec.ts` around line 293 because the pre-cancellation snapshot projection omits `delivery_fee_paise`, while the post-cancellation projection includes it.
-- These are actual executed test failures, not runner-allocation failures. Older runner-allocation notes are superseded by this evidence.
-- Five existing database tests are present but not wired into `.github/workflows/auth-pr-checks.yml`: `customer_admin_role_boundary.test.sql`, `customer_cart_mutation_isolation.test.sql`, `final_delivery_cancellation_policy.test.sql`, `rls_auth_initplan_optimization.test.sql`, and `unindexed_foreign_key_indexes.test.sql`.
+Latest exact-head workflow evidence:
 
-### Current remediation order
-
-1. Isolate Test 15 into individual per-function privilege assertions and trace effective grants across the Stage C and later migrations. Do not change grants until the offending function and intended public-wrapper security model are established.
-2. Correct the COD E2E snapshot projection so both snapshots select the same columns; preserve application behavior.
-3. Review and standardize the six Admin pages still using inline role checks instead of the shared `requireAdmin` guard, with route-denial regression tests.
-4. Run the five unwired database tests individually against disposable local Supabase; wire only verified passing tests into CI.
-5. Review GitHub Action runtime compatibility and transient Supabase image rate-limit handling without suppressing genuine failures.
-6. Re-run the full relevant P3 gate on the exact latest branch head. Phase 4 remains blocked until all required checks pass.
+- Auth PR checks run [#47292178366](https://github.com/editorsasaQs/Dairybuy1/actions/runs/47292178366): success.
+  - Verify: 14/14 steps successful, including retry-helper contract, workflow YAML, lint, TypeScript, unit tests and production build.
+  - Database/RBAC: 47/47 steps successful, including the five T5 database regressions, P3.2 atomic dispatch, P3.3 COD cash/handover, P3.4 cutoff/race, RLS isolation and concurrency suites.
+  - Auth E2E: success. Customer auth/checkout, mobile navigation, customer COD + Primary Admin cash lifecycle, Primary Admin mobile workspace, catalogue/vendor/pricing journey, persisted COD assertions and subscription checkout all passed. Failure-only diagnostic steps were skipped as expected.
+- Storefront performance run [#47292178657](https://github.com/editorsasaQs/Dairybuy1/actions/runs/47292178657): success.
+  - Five routes benchmarked with 100 concurrent connections for 15 seconds each.
+  - p97.5 latency: homepage 319 ms; products 1,209 ms; milk 132 ms; catalogue API 161 ms; milk-vendors API 138 ms.
+  - Zero errors, timeouts or non-2xx responses; every route remained within the 2,500 ms p97.5 budget and 10 requests/second minimum.
+- All evidence above belongs to the same reviewed head SHA. No test thresholds were relaxed.
 
 ### Release boundary
 
 - Keep all work on `feat/admin-p0-p8`; keep PR #1 open/draft.
 - The approved identity model is one Primary/Super Admin login; Recovery Admin is a recovery contact only, not a second login.
 - P4–P8 remain roadmap items and are outside the currently authorized implementation scope unless separately approved.
-- No merge, production deployment, hosted Supabase writes, or production configuration changes.
+- No merge, production deployment, hosted Supabase writes, migration-history repair or production configuration changes were performed.
+- Production ledger aliases have been checked against stored SQL bodies; the remaining pending Canteen 250 ml offer migration is outside the currently approved Cow/Buffalo offer scope. Do not apply it without explicit owner approval.
