@@ -53,8 +53,14 @@ SELECT extensions.ok(
   'subscription assignment actor is derived from the authenticated database identity'
 );
 SELECT extensions.ok(
-  position('Only scheduled subscription deliveries can be assigned' IN pg_get_functiondef('private.assign_subscription_delivery(uuid,uuid)'::regprocedure))>0
-  AND position('Delivery must be assigned before dispatch' IN pg_get_functiondef('private.start_subscription_delivery(uuid)'::regprocedure))>0,
+  position('Only scheduled subscription deliveries can be assigned' IN
+    pg_get_functiondef('private.assign_subscription_delivery(uuid,uuid)'::regprocedure))>0
+  AND position('Only scheduled or assigned deliveries can be dispatched' IN
+    pg_get_functiondef('private.start_subscription_delivery(uuid)'::regprocedure))>0
+  AND position('v_delivery.status=''scheduled''' IN
+    pg_get_functiondef('private.start_subscription_delivery(uuid)'::regprocedure))>0
+  AND position('Owner/admin prepared subscription delivery' IN
+    pg_get_functiondef('private.start_subscription_delivery(uuid)'::regprocedure))>0,
   'subscription dispatch preserves scheduled-to-assigned-to-out-for-delivery state transitions'
 );
 SELECT extensions.ok(
