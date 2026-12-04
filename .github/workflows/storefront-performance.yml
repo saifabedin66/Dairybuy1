@@ -14,6 +14,7 @@ on:
       - "e2e/mobile-touch-smoke.spec.ts"
       - "package.json"
       - "package-lock.json"
+      - ".github/scripts/**"
       - ".github/workflows/storefront-performance.yml"
 
 permissions:
