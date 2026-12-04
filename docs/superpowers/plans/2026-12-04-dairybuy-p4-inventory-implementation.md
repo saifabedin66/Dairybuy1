@@ -30,10 +30,10 @@ For each task: (1) inspect current implementation and migration history, (2) wri
 
 **Implementation:**
 - [x] Add forward-only migration `20261204170000_p4_1_central_milk_no_physical_reservation.sql` to remove inventory reservation from `private.generate_subscription_deliveries(date)` while retaining delivery/order/item snapshots, activation checks, locks and idempotency.
-- [ ] Add pgTAP regression proving subscription generation contains no physical inventory reads/writes.
-- [ ] Add pgTAP regression proving COD order creation reserves only non-milk SKU lines.
+- [x] Add pgTAP regression proving subscription generation contains no physical inventory reads/writes.
+- [x] Add pgTAP regression proving COD order creation reserves only non-milk SKU lines.
 - [ ] Run Database/RBAC, Auth E2E, Verify and Performance CI on the exact head; inspect SQL logs and migration preflight.
-- [ ] Review generated function definition for no inventory dependency and preserved service-role-only execution.
+- [x] Review generated function definition for no inventory dependency and preserved service-role-only execution.
 
 **Acceptance:** subscription generation remains service-role-only and idempotent; COD checkout retains transactional reservation for physical non-milk SKUs; no milk flow changes `available_stock` or `reserved_stock`.
 
