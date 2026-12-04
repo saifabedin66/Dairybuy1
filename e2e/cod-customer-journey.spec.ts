@@ -467,7 +467,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         await cashAdminPage.getByLabel("Email").fill(adminEmail);
         await cashAdminPage.getByRole("textbox", { name: "Password", exact: true }).fill(adminPassword!);
         await cashAdminPage.getByRole("button", { name: "Login" }).click();
-        await expect(cashAdminPage).toHaveURL(/\\/account$/);
+        await expect(cashAdminPage).toHaveURL(/\/account$/);
 
         await cashAdminPage.goto(`/admin/cod/${deliveryOrderId}`);
         await expect(cashAdminPage.getByRole("heading", { name: "Record cash received" })).toBeVisible();
