@@ -1,12 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
-import { isAdminOrOwner } from "@/lib/services/auth-service";
 import { parseAdminSubscriptionDeliveryFilters } from "@/lib/services/admin-subscription-deliveries";
-import {
-  createSupabaseServerClient,
-  isServerSupabaseConfigured,
-} from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/services/admin-authorization";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -41,28 +37,7 @@ export default async function AdminSubscriptionDeliveriesPage({
   const params = await searchParams;
   const filters = parseAdminSubscriptionDeliveryFilters(params);
 
-  if (!isServerSupabaseConfigured()) {
-    redirect("/login?next=/admin/subscription-deliveries");
-  }
-
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    redirect("/login?next=/admin/subscription-deliveries");
-  }
-
-  const { data: roles, error: roleError } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id);
-
-  if (roleError || !(roles ?? []).some((entry) => isAdminOrOwner(entry.role))) {
-    redirect("/account");
-  }
+  const { supabase } = await requireAdmin();
 
   let deliveryQuery = supabase
     .from("subscription_deliveries")
