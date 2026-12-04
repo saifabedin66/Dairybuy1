@@ -20,7 +20,7 @@ SELECT extensions.ok(
   AND has_function_privilege('authenticated','public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE')
   AND NOT has_function_privilege('authenticated','private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE')
   AND (SELECT prosecdef FROM pg_proc WHERE oid='public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)'::regprocedure),
-  'authenticated-only public receipt wrapper is SECURITY INVOKER and calls the guarded private implementation'
+  'authenticated-only public receipt wrapper is SECURITY DEFINER and delegates to the guarded private implementation'
 );
 
 SELECT extensions.ok(
@@ -41,7 +41,7 @@ SELECT extensions.ok(
   AND has_function_privilege('authenticated','public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE')
   AND NOT has_function_privilege('authenticated','private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE')
   AND (SELECT prosecdef FROM pg_proc WHERE oid='public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)'::regprocedure),
-  'authenticated-only public adjustment wrapper is SECURITY INVOKER and calls the guarded private implementation'
+  'authenticated-only public adjustment wrapper is SECURITY DEFINER and delegates to the guarded private implementation'
 );
 
 SELECT extensions.ok(
