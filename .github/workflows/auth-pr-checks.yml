@@ -337,7 +337,7 @@ jobs:
 
       # No project ref, hosted token, DB password, or remote flag is supplied.
       - name: Start isolated local Supabase + Mailpit
-        run: supabase start --exclude imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: bash .github/scripts/start-supabase-with-retry.sh --exclude imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Export and validate loopback-only Supabase environment
         shell: bash
