@@ -15,6 +15,12 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/scripts/**"
+      - "docs/ADMIN_P0_P8_EXECUTION_PLAN.md"
+      - "docs/ADMIN_P3_ORDERS_DELIVERY_OPERATIONS_PLAN.md"
+      - "docs/DAIRYBUY_UNIFIED_ADMIN_ARCHITECTURE_SPEC_2026-11-27.md"
+      - "docs/HOSTINGER_PRODUCTION_RELEASE_CHECKLIST.md"
+      - "docs/PRODUCTION_MIGRATION_MANIFEST.md"
+      - "docs/superpowers/plans/**"
       - ".github/workflows/storefront-performance.yml"
 
 permissions:
