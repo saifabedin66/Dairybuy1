@@ -526,6 +526,9 @@ jobs:
             order_count integer;
             item_count integer;
             payment_count integer;
+            pending_payment_count integer;
+            captured_payment_count integer;
+            cod_collection_count integer;
             cancelled_count integer;
             delivered_count integer;
             out_for_delivery_count integer;
@@ -551,9 +554,27 @@ jobs:
             FROM public.payments p
             JOIN public.orders o ON o.id=p.order_id
             WHERE o.order_type='one_time' AND o.payment_method='cod'
-              AND p.gateway='cod' AND p.method='cod' AND p.status='pending';
+              AND p.gateway='cod' AND p.method='cod';
             IF payment_count <> 2 THEN
-              RAISE EXCEPTION 'Expected two pending COD payment records, found %', payment_count;
+              RAISE EXCEPTION 'Expected two COD payment records, found %', payment_count;
+            END IF;
+
+            SELECT count(*) INTO pending_payment_count
+            FROM public.payments p
+            JOIN public.orders o ON o.id=p.order_id
+            WHERE o.order_type='one_time' AND o.payment_method='cod'
+              AND o.status='cancelled' AND p.gateway='cod' AND p.method='cod' AND p.status='pending';
+            IF pending_payment_count <> 1 THEN
+              RAISE EXCEPTION 'Expected one pending COD payment for the cancelled order, found %', pending_payment_count;
+            END IF;
+
+            SELECT count(*) INTO captured_payment_count
+            FROM public.payments p
+            JOIN public.orders o ON o.id=p.order_id
+            WHERE o.order_type='one_time' AND o.payment_method='cod'
+              AND o.status='delivered' AND p.gateway='cod' AND p.method='cod' AND p.status='captured';
+            IF captured_payment_count <> 1 THEN
+              RAISE EXCEPTION 'Expected one captured COD payment for the delivered order, found %', captured_payment_count;
             END IF;
 
             SELECT count(*) INTO cancelled_count
@@ -595,8 +616,21 @@ jobs:
             IF EXISTS (SELECT 1 FROM public.refunds) THEN
               RAISE EXCEPTION 'COD-only Stage A must not create refunds';
             END IF;
-            IF EXISTS (SELECT 1 FROM public.cod_collections) THEN
-              RAISE EXCEPTION 'Customer delivery confirmation must not falsely record COD cash collection';
+            SELECT count(*) INTO cod_collection_count
+            FROM public.cod_collections c
+            JOIN public.orders o ON o.id=c.order_id
+            WHERE o.order_type='one_time' AND o.payment_method='cod';
+            IF cod_collection_count <> 1 THEN
+              RAISE EXCEPTION 'Expected one Admin-recorded COD collection for the delivered order, found %', cod_collection_count;
+            END IF;
+            IF EXISTS (
+              SELECT 1
+              FROM public.cod_collections c
+              JOIN public.orders o ON o.id=c.order_id
+              WHERE o.order_type='one_time' AND o.payment_method='cod'
+                AND o.status <> 'delivered'
+            ) THEN
+              RAISE EXCEPTION 'COD cash collection exists for an order that was not delivered';
             END IF;
             IF EXISTS (SELECT 1 FROM public.subscriptions) OR EXISTS (SELECT 1 FROM public.subscription_deliveries) THEN
               RAISE EXCEPTION 'One-time COD journey unexpectedly created subscription records';
