@@ -457,11 +457,15 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       await expect(page.getByRole("heading", { name: "Order delivered" })).toBeVisible();
       const { data: deliveredOrder, error: deliveredError } = await service
         .from("orders")
-        .select("status,payment_method,payment_status,total_paise,delivery_date")
+        .select("status,order_type,payment_method,payment_status,total_paise,delivery_date")
         .eq("id", deliveryOrderId)
         .single();
       expect(deliveredError).toBeNull();
       expect(deliveredOrder).toMatchObject({ status: "delivered", payment_method: "cod", payment_status: "pending" });
+      const { data: existingCashCollection, error: existingCashCollectionError } = await service
+        .from("cod_collections").select("id,status").eq("order_id", deliveryOrderId);
+      expect(existingCashCollectionError).toBeNull();
+      expect(existingCashCollection, "A fresh COD order must not already have a cash collection before the Primary Admin records it").toEqual([]);
 
       // P3.3: exercise the real Primary Admin cash collection, verification,
       // handover and report journey after customer-confirmed delivery.
@@ -473,8 +477,12 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         await cashAdminPage.getByRole("button", { name: "Login" }).click();
         await expect(cashAdminPage).toHaveURL(/\/account$/);
 
-        await cashAdminPage.goto(`/admin/cod/${deliveryOrderId}`);
-        await expect(cashAdminPage.getByRole("heading", { name: "Record cash received" })).toBeVisible();
+        const cashPageResponse = await cashAdminPage.goto(`/admin/cod/${deliveryOrderId}`);
+        const cashPageStatus = cashPageResponse?.status() ?? "no response";
+        const cashPageText = await cashAdminPage.locator("body").innerText().catch(() => "Unable to read rendered page body");
+        await expect(cashAdminPage.getByRole("heading", { name: "Record cash received" }),
+          `COD cash page should render the recording form. HTTP status: ${cashPageStatus}. Body: ${cashPageText.slice(0, 1800)}`,
+        ).toBeVisible();
         await cashAdminPage.locator('input[name="amountRupees"]').fill((deliveredOrder!.total_paise / 100).toFixed(2));
         await cashAdminPage.getByRole("button", { name: "Record COD cash" }).click();
         await expect(cashAdminPage.getByRole("status")).toContainText("Cash collection recorded");
