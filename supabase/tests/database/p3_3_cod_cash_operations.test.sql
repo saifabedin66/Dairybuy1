@@ -1,6 +1,6 @@
 -- P3.3 COD collection, cash handover and financial report security contract.
 BEGIN;
-SELECT extensions.plan(40);
+SELECT extensions.plan(49);
 
 SELECT extensions.ok(to_regprocedure('public.record_cod_cash_collection(uuid,integer,text,text)') IS NOT NULL,
   'COD cash recording RPC exists');
@@ -56,10 +56,54 @@ SELECT extensions.ok(
   'anonymous role cannot invoke cash or financial report RPCs');
 SELECT extensions.ok(
   NOT has_function_privilege('authenticated','private.record_cod_cash_collection(uuid,integer,text,text)','EXECUTE')
-  AND NOT has_function_privilege('authenticated','private.review_cod_cash_collection(uuid,text,text)','EXECUTE')
-  AND NOT has_function_privilege('authenticated','private.submit_delivery_cash_handover(uuid[],integer,uuid)','EXECUTE')
-  AND NOT has_function_privilege('authenticated','private.get_admin_cod_financial_report_page(date,date,uuid,uuid,integer,integer)','EXECUTE'),
-  'authenticated role cannot bypass private cash/report implementations');
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
+       WHERE oid='public.record_cod_cash_collection(uuid,integer,text,text)'::regprocedure),
+  'authenticated cannot execute private record_cod_cash_collection; public wrapper is SECURITY DEFINER with pinned search_path');
+SELECT extensions.ok(
+  NOT has_function_privilege('authenticated','private.review_cod_cash_collection(uuid,text,text)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
+       WHERE oid='public.review_cod_cash_collection(uuid,text,text)'::regprocedure),
+  'authenticated cannot execute private review_cod_cash_collection; public wrapper is SECURITY DEFINER with pinned search_path');
+SELECT extensions.ok(
+  NOT has_function_privilege('authenticated','private.get_admin_cod_collection(uuid)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
+       WHERE oid='public.get_admin_cod_collection(uuid)'::regprocedure),
+  'authenticated cannot execute private get_admin_cod_collection; public wrapper is SECURITY DEFINER with pinned search_path');
+SELECT extensions.ok(
+  NOT has_function_privilege('authenticated','private.resolve_cod_collection_discrepancy(uuid,integer,text,text)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
+       WHERE oid='public.resolve_cod_collection_discrepancy(uuid,integer,text,text)'::regprocedure),
+  'authenticated cannot execute private resolve_cod_collection_discrepancy; public wrapper is SECURITY DEFINER with pinned search_path');
+SELECT extensions.ok(
+  NOT has_function_privilege('authenticated','private.submit_delivery_cash_handover(uuid[],integer,uuid)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
+       WHERE oid='public.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure),
+  'authenticated cannot execute private submit_delivery_cash_handover; public wrapper is SECURITY DEFINER with pinned search_path');
+SELECT extensions.ok(
+  NOT has_function_privilege('authenticated','private.review_delivery_cash_handover(uuid,text,text)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
+       WHERE oid='public.review_delivery_cash_handover(uuid,text,text)'::regprocedure),
+  'authenticated cannot execute private review_delivery_cash_handover; public wrapper is SECURITY DEFINER with pinned search_path');
+SELECT extensions.ok(
+  NOT has_function_privilege('authenticated','private.correct_delivery_cash_handover(uuid,bigint,text,text)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
+       WHERE oid='public.correct_delivery_cash_handover(uuid,bigint,text,text)'::regprocedure),
+  'authenticated cannot execute private correct_delivery_cash_handover; public wrapper is SECURITY DEFINER with pinned search_path');
+SELECT extensions.ok(
+  NOT has_function_privilege('authenticated','private.get_my_unhanded_cod_collections()','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
+       WHERE oid='public.get_my_unhanded_cod_collections()'::regprocedure),
+  'authenticated cannot execute private get_my_unhanded_cod_collections; public wrapper is SECURITY DEFINER with pinned search_path');
+SELECT extensions.ok(
+  NOT has_function_privilege('authenticated','private.get_admin_cod_financial_report(date,date,uuid,uuid)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
+       WHERE oid='public.get_admin_cod_financial_report(date,date,uuid,uuid)'::regprocedure),
+  'authenticated cannot execute private get_admin_cod_financial_report; public wrapper is SECURITY DEFINER with pinned search_path');
+SELECT extensions.ok(
+  NOT has_function_privilege('authenticated','private.get_admin_cod_financial_report_page(date,date,uuid,uuid,integer,integer)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
+       WHERE oid='public.get_admin_cod_financial_report_page(date,date,uuid,uuid,integer,integer)'::regprocedure),
+  'authenticated cannot execute private get_admin_cod_financial_report_page; public wrapper is SECURITY DEFINER with pinned search_path');
 
 SELECT extensions.ok(
   (SELECT relrowsecurity FROM pg_class WHERE oid='public.cod_collections'::regclass)
