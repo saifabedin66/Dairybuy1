@@ -26,7 +26,13 @@ curl -fsS -H "Authorization: Bearer YOUR_CRON_SECRET" "https://dairybuy.com/api/
 
 ## Production database gate
 
-The currently connected Production database has 67 migration records. The reviewed main branch has 68 SQL migration files; the only missing version is `20261128090000` (customer delivery order cutoffs). Use the dedicated protected workflow `.github/workflows/production-apply-pending-migrations.yml` only after its CI is green and the workflow preflight confirms Production is exactly the reviewed 67-migration prefix. The workflow applies only the single pending migration and verifies exact 68-version parity.
+**Read-only migration snapshot — 2026-12-04 (no hosted writes):**
+- Canonical `main` SHA `331146d4a4e48585a1b8878b5740ae0f64e4d088` contains **71** migration SQL files.
+- Dairybuy-dev has **67** migration ledger records; Dairybuy-production has **70**.
+- Dev ledger differences: it contains non-canonical version `20261127145811` while main contains `20261127165343`; its canonical ledger is also missing `20261128090000`, `20261130210000`, `20261201114811`, and `20261202120000`.
+- Production ledger differences: main versions `20261128090000`, `20261130210000`, and `20261202120000` are absent; Production contains additional non-main versions `20261130173400` and `20261130173405`. Do not assume these timestamp aliases have identical SQL bodies until verified.
+- The current Production workflows still contain older 68/69-file and 67/68-ledger preflight assumptions. They are stale and must not be run or have their guards bypassed. Reconcile stored migration SQL bodies and schema/function state first, then produce a new exact ordered manifest and reviewed preflight.
+- This is a ledger comparison only; it does not prove schema parity or that timestamp aliases are equivalent. No migration repair, apply, or production change was performed.
 
 Never use the first-install migration workflow against the existing non-empty Production database. It is intentionally guarded to refuse a non-empty target.
 
