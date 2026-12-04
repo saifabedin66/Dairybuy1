@@ -450,8 +450,25 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         await adminPage.close();
       }
 
-      await page.goto(`/orders/${deliveryOrderId}`);
-      await expect(page.getByRole("button", { name: "I have received my order" })).toBeVisible();
+      const dispatchedOrder = await service
+        .from("orders")
+        .select("status,customer_id")
+        .eq("id", deliveryOrderId)
+        .single();
+      expect(dispatchedOrder.error).toBeNull();
+      expect(dispatchedOrder.data).toMatchObject({
+        status: "out_for_delivery",
+        customer_id: customerId,
+      });
+
+      const customerOrderResponse = await page.goto(`/orders/${deliveryOrderId}`);
+      const customerOrderHttpStatus = customerOrderResponse?.status() ?? "no response";
+      const customerOrderFinalUrl = page.url();
+      const customerOrderBody = await page.locator("body").innerText().catch(() => "Unable to read customer order page body");
+      await expect(
+        page.getByRole("button", { name: "I have received my order" }),
+        `Customer delivery confirmation should render. HTTP status: ${customerOrderHttpStatus}. Final URL: ${customerOrderFinalUrl}. DB order status: ${dispatchedOrder.data.status}. Body: ${customerOrderBody.slice(0, 2200)}`,
+      ).toBeVisible();
       page.once("dialog", (dialog) => dialog.accept());
       await page.getByRole("button", { name: "I have received my order" }).click();
       await expect(page.getByRole("heading", { name: "Order delivered" })).toBeVisible();
