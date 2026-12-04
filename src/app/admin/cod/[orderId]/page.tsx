@@ -99,8 +99,8 @@ export default async function AdminCodOrderPage({
   const collectionRows = (Array.isArray(collectionResult.data) ? collectionResult.data : []) as CollectionRow[];
   const collection = collectionRows[0] ?? null;
   const query = await searchParams;
-  const notice = typeof query["notice"] === "string" ? query.notice : "";
-  const error = typeof query["error"] === "string" ? query.error : "";
+  const notice = typeof query["notice"] === "string" ? query["notice"] : "";
+  const error = typeof query["error"] === "string" ? query["error"] : "";
   const canReview = collection?.collection_status === "collected";
   const canCorrect = collection && ["disputed", "rejected"].includes(collection.collection_status);
 
