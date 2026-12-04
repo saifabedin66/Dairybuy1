@@ -19,7 +19,7 @@ Runtime: Next.js, Node.js 22.x, Supabase
 - Review the phase results with the project owner before moving to the next phase.
 - Do not merge intermediate phase work into `main`.
 - Do not deploy intermediate work to Hostinger or modify production deployment settings.
-- Keep the existing PR #1 open and in draft during the current P3 remediation. Do not create a replacement PR or merge it as part of T1–T8.
+- Keep the existing PR #1 open and in draft during authorized P4 implementation; do not merge it as part of phase work. Do not create a replacement PR or merge it as part of T1–T8.
 - Require all applicable CI checks to pass on the exact reviewed head SHA and review the complete diff and database migration plan.
 - Any merge, hosted database migration or production deployment requires separate explicit owner approval at that time.
 - Never claim a test, merge, migration or deployment succeeded without tool evidence.

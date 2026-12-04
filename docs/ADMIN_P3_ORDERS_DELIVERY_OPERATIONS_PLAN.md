@@ -1,6 +1,6 @@
 # Dairybuy Admin P3 — Orders & Delivery Operations
 
-**Status:** P3.0–P3.5 implemented; final-head Auth, database/RBAC, verification and storefront performance CI green on `22431a33a4c23cbd4b942b462d68278aa79bad95` (2026-12-04). Production release remains separately blocked by migration-ledger reconciliation and the unapproved Canteen 250 ml offer migration.  
+**Status:** P3.0–P3.5 implemented; final-head Auth, database/RBAC, verification and storefront performance CI green on `c49c5135fabd332bb5c4b3cac3deca7cc12439e2` (2026-12-04). Production release remains separately blocked by migration-ledger reconciliation and the unapproved Canteen 250 ml offer migration.  
 **Repository:** `editorsasaQs/Dairybuy1`  
 **Branch:** `feat/admin-p0-p8` (reuse only; no new branch)  
 **PR:** #1 (keep open and draft; do not merge)  
@@ -200,4 +200,4 @@ Latest exact-head workflow evidence on `22431a33a4c23cbd4b942b462d68278aa79bad95
 
 ## 7. P3 phase closure
 
-**P3 is closed as an implementation phase.** The exact reviewed PR head `22431a33a4c23cbd4b942b462d68278aa79bad95` has successful Auth PR checks [#47302268001](https://github.com/editorsasaQs/Dairybuy1/actions/runs/47302268001) and Storefront performance [#47302267987](https://github.com/editorsasaQs/Dairybuy1/actions/runs/47302267987). Auth Verify, Database/RBAC, Auth E2E and Performance load-smoke all completed successfully. The P3 phase closure does **not** close or merge PR #1 and does not authorize production migration or deployment.
+**P3 is closed as an implementation phase.** The exact reviewed PR head `22431a33a4c23cbd4b942b462d68278aa79bad95` has successful Auth PR checks [#47302268001](https://github.com/editorsasaQs/Dairybuy1/actions/runs/47305061350) and Storefront performance [#47302267987](https://github.com/editorsasaQs/Dairybuy1/actions/runs/47305061331). Auth Verify, Database/RBAC, Auth E2E and Performance load-smoke all completed successfully. The P3 phase closure does **not** close or merge PR #1 and does not authorize production migration or deployment.
