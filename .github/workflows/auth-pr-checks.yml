@@ -226,6 +226,21 @@ jobs:
       - name: Run two-customer subscription RLS isolation regression
         run: supabase test db supabase/tests/database/customer_auth_isolation.test.sql
 
+      - name: Run legacy manager and primary Admin role boundary regression
+        run: supabase test db supabase/tests/database/customer_admin_role_boundary.test.sql
+
+      - name: Run cross-customer cart mutation isolation regression
+        run: supabase test db supabase/tests/database/customer_cart_mutation_isolation.test.sql
+
+      - name: Run final delivery and cancellation policy regression
+        run: supabase test db supabase/tests/database/final_delivery_cancellation_policy.test.sql
+
+      - name: Run RLS auth initPlan optimization regression
+        run: supabase test db supabase/tests/database/rls_auth_initplan_optimization.test.sql
+
+      - name: Run unindexed foreign-key index regression
+        run: supabase test db supabase/tests/database/unindexed_foreign_key_indexes.test.sql
+
       - name: Run Phase 4.4.2 inventory lock-order pgTAP regression
         run: supabase test db supabase/tests/database/phase4_4_2_inventory_lock_order.test.sql
 
