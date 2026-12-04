@@ -456,7 +456,13 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         .eq("id", deliveryOrderId)
         .single();
       expect(dispatchedOrder.error).toBeNull();
-      expect(dispatchedOrder.data).toMatchObject({
+      if (dispatchedOrder.data === null) {
+        throw new Error(
+          `Expected dispatched order ${deliveryOrderId} to be readable; query returned no row.`,
+        );
+      }
+      const persistedDispatchedOrder = dispatchedOrder.data;
+      expect(persistedDispatchedOrder).toMatchObject({
         status: "out_for_delivery",
         customer_id: customerId,
       });
@@ -467,7 +473,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       const customerOrderBody = await page.locator("body").innerText().catch(() => "Unable to read customer order page body");
       await expect(
         page.getByRole("button", { name: "I have received my order" }),
-        `Customer delivery confirmation should render. HTTP status: ${customerOrderHttpStatus}. Final URL: ${customerOrderFinalUrl}. DB order status: ${dispatchedOrder.data.status}. Body: ${customerOrderBody.slice(0, 2200)}`,
+        `Customer delivery confirmation should render. HTTP status: ${customerOrderHttpStatus}. Final URL: ${customerOrderFinalUrl}. DB order status: ${persistedDispatchedOrder.status}. Body: ${customerOrderBody.slice(0, 2200)}`,
       ).toBeVisible();
       page.once("dialog", (dialog) => dialog.accept());
       await page.getByRole("button", { name: "I have received my order" }).click();

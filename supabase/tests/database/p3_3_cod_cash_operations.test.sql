@@ -94,10 +94,6 @@ SELECT extensions.ok(
   AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
        WHERE oid='public.get_my_unhanded_cod_collections()'::regprocedure),
   'authenticated cannot execute private get_my_unhanded_cod_collections; public wrapper is SECURITY DEFINER with pinned search_path');
-SELECT extensions.is(
-  (SELECT count(*)::integer FROM public.get_my_unhanded_cod_collections()),
-  0,
-  'unhanded COD collection RPC executes with its declared result shape for the Primary Admin');
 SELECT extensions.ok(
   NOT has_function_privilege('authenticated','private.get_admin_cod_financial_report(date,date,uuid,uuid)','EXECUTE')
   AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
@@ -270,6 +266,11 @@ SELECT set_config('request.jwt.claim.sub','c1111111-1111-4111-8111-111111111111'
 SELECT set_config('request.jwt.claims',
   '{"sub":"c1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
+
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.get_my_unhanded_cod_collections()),
+  0,
+  'unhanded COD collection RPC executes with its declared result shape for the Primary Admin');
 
 SELECT extensions.is(
   (SELECT was_replayed FROM public.record_cod_cash_collection(
