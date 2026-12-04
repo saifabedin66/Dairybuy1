@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
 import { formatInventoryRupees } from "@/lib/services/admin-inventory";
 import { requireAdmin } from "@/lib/services/admin-authorization";
