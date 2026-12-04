@@ -394,6 +394,7 @@ jobs:
           set -euo pipefail
           ADMIN_E2E_EMAIL="dairybuy@gmail.com"
           ADMIN_E2E_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$ADMIN_E2E_PASSWORD"
           export ADMIN_E2E_EMAIL ADMIN_E2E_PASSWORD
 
           # This job uses a fresh loopback-only Supabase stack. Create or reuse

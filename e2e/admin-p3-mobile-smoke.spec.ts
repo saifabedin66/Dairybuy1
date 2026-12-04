@@ -23,12 +23,12 @@ test.describe("Primary Admin P3 mobile operations", () => {
     const routes = [
       { path: "/admin/orders", heading: "Order management" },
       { path: "/admin/cod", heading: "COD & cash reconciliation" },
-      { path: "/admin/subscription-deliveries", heading: /subscription deliveries/i },
+      { path: "/admin/subscription-deliveries", heading: "Subscription deliveries" },
     ];
 
     for (const route of routes) {
       await page.goto(route.path);
-      await expect(page.getByRole("heading", { name: route.heading })).toBeVisible();
+      await expect(page.getByRole("heading", { name: route.heading, exact: true, level: 1 })).toBeVisible();
       const dimensions = await page.evaluate(() => ({
         viewport: document.documentElement.clientWidth,
         document: document.documentElement.scrollWidth,
