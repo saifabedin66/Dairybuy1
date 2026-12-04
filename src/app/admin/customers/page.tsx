@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
 import { CustomerActivityRealtimeStatus } from "./CustomerActivityRealtimeStatus";
 import { requireAdmin } from "@/lib/services/admin-authorization";
