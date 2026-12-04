@@ -461,7 +461,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         .eq("id", deliveryOrderId)
         .single();
       expect(deliveredError).toBeNull();
-      expect(deliveredOrder).toMatchObject({ status: "delivered", payment_method: "cod", payment_status: "pending" });
+      expect(deliveredOrder).toMatchObject({ status: "delivered", order_type: "one_time", payment_method: "cod", payment_status: "pending" });
       const { data: existingCashCollection, error: existingCashCollectionError } = await service
         .from("cod_collections").select("id,status").eq("order_id", deliveryOrderId);
       expect(existingCashCollectionError).toBeNull();
