@@ -85,10 +85,10 @@ jobs:
           src/app/api/cart/route.ts
           src/app/api/orders/route.ts
           src/app/api/orders/route.test.ts
-          src/app/api/orders/[id]/cancel/route.ts
-          src/app/api/orders/[id]/confirm-delivery/route.ts
+          'src/app/api/orders/[id]/cancel/route.ts'
+          'src/app/api/orders/[id]/confirm-delivery/route.ts'
           src/components/orders/ConfirmDeliveryButton.tsx
-          src/app/api/orders/[id]/cancel/route.test.ts
+          'src/app/api/orders/[id]/cancel/route.test.ts'
           src/app/account/orders/page.tsx
           src/components/orders/CancelOrderButton.tsx
           src/components/milk/HomeMilkConfigurator.tsx
@@ -103,7 +103,7 @@ jobs:
           src/lib/services/cart-service.ts
           src/lib/milk.ts
           src/app/checkout/page.tsx
-          src/app/orders/[id]/page.tsx
+          'src/app/orders/[id]/page.tsx'
           src/components/checkout/CheckoutClient.tsx
           src/components/bag/BagContext.tsx
           src/lib/bag.ts
@@ -125,15 +125,15 @@ jobs:
           src/app/login/page.tsx
           src/app/signup/page.tsx
           src/app/account/page.tsx
-          src/app/orders/[id]/page.tsx
+          'src/app/orders/[id]/page.tsx'
           src/app/admin/orders/page.tsx
-          src/app/admin/orders/[id]/page.tsx
+          'src/app/admin/orders/[id]/page.tsx'
           src/lib/supabase/types.ts
           src/components/layout/SiteHeader.tsx
           src/components/layout/StorefrontFooter.tsx
           src/app/layout.tsx
           src/app/admin/layout.tsx
-          src/app/admin/orders/[id]/actions.ts
+          'src/app/admin/orders/[id]/actions.ts'
           src/app/admin/cod/page.tsx
           src/app/admin/cod/[orderId]/page.tsx
           src/app/admin/cod/actions.ts
@@ -145,7 +145,7 @@ jobs:
           e2e/checkout-validation.spec.ts
           e2e/cod-customer-journey.spec.ts
           e2e/admin-p3-mobile-smoke.spec.ts
-          src/app/admin/subscription-deliveries/[id]/actions.test.ts
+          'src/app/admin/subscription-deliveries/[id]/actions.test.ts'
           src/app/api/subscriptions/quote/route.ts
           src/app/api/subscriptions/quote/route.test.ts
           src/app/api/subscriptions/checkout/route.ts
@@ -153,13 +153,13 @@ jobs:
           src/app/api/cron/subscription-deliveries/route.ts
           src/app/api/cron/subscription-deliveries/route.test.ts
           src/app/admin/subscription-deliveries/page.tsx
-          src/app/admin/subscription-deliveries/[id]/page.tsx
-          src/app/admin/subscription-deliveries/[id]/actions.ts
-          src/app/admin/subscription-deliveries/[id]/DeliveryActions.tsx
+          'src/app/admin/subscription-deliveries/[id]/page.tsx'
+          'src/app/admin/subscription-deliveries/[id]/actions.ts'
+          'src/app/admin/subscription-deliveries/[id]/DeliveryActions.tsx'
           src/lib/services/admin-subscription-deliveries.ts
           src/lib/services/admin-subscription-deliveries.test.ts
           src/app/account/subscriptions/page.tsx
-          src/app/account/subscriptions/[id]/page.tsx
+          'src/app/account/subscriptions/[id]/page.tsx'
           src/app/account/subscriptions/new/page.tsx
           src/app/milk/page.tsx
           src/components/subscriptions/SubscriptionCheckoutClient.tsx
@@ -172,7 +172,7 @@ jobs:
           src/app/admin/inventory/page.tsx
           src/app/admin/page.tsx
           src/app/admin/customers/page.tsx
-          src/app/admin/customers/[id]/page.tsx
+          'src/app/admin/customers/[id]/page.tsx'
           src/app/admin/customers/CustomerActivityRealtimeStatus.tsx
           src/app/admin/catalogue/actions.ts
           src/app/admin/catalogue/CatalogueForms.tsx
