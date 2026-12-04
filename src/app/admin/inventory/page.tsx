@@ -1,12 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
-import { isAdminOrOwner } from "@/lib/services/auth-service";
 import { formatInventoryRupees } from "@/lib/services/admin-inventory";
-import {
-  createSupabaseServerClient,
-  isServerSupabaseConfigured,
-} from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/services/admin-authorization";
 import { InventoryOperations } from "./InventoryOperations";
 
 export const dynamic = "force-dynamic";
@@ -21,24 +17,7 @@ function formatDate(value: string) {
 }
 
 export default async function AdminInventoryPage() {
-  if (!isServerSupabaseConfigured()) redirect("/login?next=/admin/inventory");
-
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) redirect("/login?next=/admin/inventory");
-
-  const { data: roles, error: roleError } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id);
-
-  if (roleError || !(roles ?? []).some((entry) => isAdminOrOwner(entry.role))) {
-    redirect("/account");
-  }
+  const { supabase } = await requireAdmin();
 
   const [
     vendorResult,
