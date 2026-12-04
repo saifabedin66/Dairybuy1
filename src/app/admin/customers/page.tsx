@@ -2,11 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
 import { CustomerActivityRealtimeStatus } from "./CustomerActivityRealtimeStatus";
-import { isAdminOrOwner } from "@/lib/services/auth-service";
-import {
-  createSupabaseServerClient,
-  isServerSupabaseConfigured,
-} from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/services/admin-authorization";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -72,18 +68,7 @@ export default async function AdminCustomersPage({
     ? Math.min(requestedPage, 10000)
     : 1;
 
-  if (!isServerSupabaseConfigured()) redirect("/login?next=/admin/customers");
-  const supabase = await createSupabaseServerClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) redirect("/login?next=/admin/customers");
-
-  const { data: roles, error: roleError } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id);
-  if (roleError || !(roles ?? []).some((entry) => isAdminOrOwner(entry.role))) {
-    redirect("/account");
-  }
+  const { supabase } = await requireAdmin();
 
   let profilesQuery = supabase
     .from("profiles")
