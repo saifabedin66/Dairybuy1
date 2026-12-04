@@ -1,6 +1,6 @@
 -- P3.3 COD collection, cash handover and financial report security contract.
 BEGIN;
-SELECT extensions.plan(55);
+SELECT extensions.plan(56);
 
 SELECT extensions.ok(to_regprocedure('public.record_cod_cash_collection(uuid,integer,text,text)') IS NOT NULL,
   'COD cash recording RPC exists');
@@ -94,6 +94,10 @@ SELECT extensions.ok(
   AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
        WHERE oid='public.get_my_unhanded_cod_collections()'::regprocedure),
   'authenticated cannot execute private get_my_unhanded_cod_collections; public wrapper is SECURITY DEFINER with pinned search_path');
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.get_my_unhanded_cod_collections()),
+  0,
+  'unhanded COD collection RPC executes with its declared result shape for the Primary Admin');
 SELECT extensions.ok(
   NOT has_function_privilege('authenticated','private.get_admin_cod_financial_report(date,date,uuid,uuid)','EXECUTE')
   AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
