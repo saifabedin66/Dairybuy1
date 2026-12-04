@@ -564,7 +564,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
           .from("payments").select("status").eq("order_id", deliveryOrderId).single();
         expect(finalPaymentError).toBeNull();
         expect(finalPayment?.status).toBe("captured");
-        await expect(cashAdminPage.getByText("accepted", { exact: true })).toBeVisible();
+        await expect(cashAdminPage.getByRole("article").getByText("accepted", { exact: true })).toBeVisible();
       } finally {
         await cashAdminPage.close();
       }
