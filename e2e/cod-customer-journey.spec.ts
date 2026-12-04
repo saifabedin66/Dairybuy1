@@ -462,10 +462,10 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         .single();
       expect(deliveredError).toBeNull();
       expect(deliveredOrder).toMatchObject({ status: "delivered", order_type: "one_time", payment_method: "cod", payment_status: "pending" });
-      const { data: existingCashCollection, error: existingCashCollectionError } = await service
-        .from("cod_collections").select("id,status").eq("order_id", deliveryOrderId);
-      expect(existingCashCollectionError).toBeNull();
-      expect(existingCashCollection, "A fresh COD order must not already have a cash collection before the Primary Admin records it").toEqual([]);
+      // Direct reads from cod_collections are intentionally revoked even for
+      // service_role. The authenticated Primary Admin detail RPC below is the
+      // supported way to confirm that no collection exists: it must render the
+      // "Record cash received" form rather than a collection record.
 
       // P3.3: exercise the real Primary Admin cash collection, verification,
       // handover and report journey after customer-confirmed delivery.
