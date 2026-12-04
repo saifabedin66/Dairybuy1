@@ -1,6 +1,6 @@
 -- P3.3 COD collection, cash handover and financial report security contract.
 BEGIN;
-SELECT extensions.plan(49);
+SELECT extensions.plan(54);
 
 SELECT extensions.ok(to_regprocedure('public.record_cod_cash_collection(uuid,integer,text,text)') IS NOT NULL,
   'COD cash recording RPC exists');
@@ -218,6 +218,99 @@ SELECT extensions.ok(
   position('Asia/Kolkata' IN pg_get_functiondef('private.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure))>0
   AND position('cod_cash_handover.submitted' IN pg_get_functiondef('private.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure))>0,
   'handover numbering uses Kolkata business date and writes an audit event');
+
+-- Fixture-backed authorization and idempotency regression.
+INSERT INTO auth.users
+  (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+VALUES
+  ('c1111111-1111-4111-8111-111111111111','authenticated','authenticated',
+   'Dairybuy@gmail.com','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
+  ('c2222222-2222-4222-8222-222222222222','authenticated','authenticated',
+   'p3-cash-customer@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
+
+UPDATE public.user_roles SET role='admin'::public.user_role_enum
+WHERE user_id='c1111111-1111-4111-8111-111111111111';
+
+INSERT INTO public.customer_addresses
+  (id,customer_id,service_area_id,address_type,recipient_name,phone,address_line1,city,state,pincode,is_default)
+VALUES
+  ('c2222222-0000-4000-8000-000000000001','c2222222-2222-4222-8222-222222222222',
+   '00000000-0000-0000-0000-000000000001','home','P3 cash test','9000000033',
+   'P3 cash test address','Kolkata','West Bengal','700046',true);
+
+INSERT INTO public.orders
+  (id,customer_id,customer_address_id,service_area_id,delivery_slot_id,delivery_date,idempotency_key,
+   order_type,status,subtotal_paise,delivery_fee_paise,total_paise,payment_status,payment_method)
+VALUES
+  ('c2222222-0000-4000-8000-000000000002','c2222222-2222-4222-8222-222222222222',
+   'c2222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
+   '00000000-0000-0000-0000-000000000011',(now() AT TIME ZONE 'Asia/Kolkata')::date,
+   'c2222222-aaaa-4aaa-8aaa-000000000002','one_time','delivered',10000,0,10000,'pending','cod'),
+  ('c2222222-0000-4000-8000-000000000003','c2222222-2222-4222-8222-222222222222',
+   'c2222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
+   '00000000-0000-0000-0000-000000000011',(now() AT TIME ZONE 'Asia/Kolkata')::date,
+   'c2222222-aaaa-4aaa-8aaa-000000000003','one_time','delivered',12000,0,12000,'pending','cod');
+
+INSERT INTO public.order_items
+  (order_id,product_variant_id,quantity,unit_price_paise,total_price_paise)
+VALUES
+  ('c2222222-0000-4000-8000-000000000002','milk-cow-500ml',1,10000,10000),
+  ('c2222222-0000-4000-8000-000000000003','milk-cow-500ml',1,12000,12000);
+
+INSERT INTO public.payments(order_id,amount_paise,currency,gateway,status,method)
+VALUES
+  ('c2222222-0000-4000-8000-000000000002',10000,'INR','cod','pending','cod'),
+  ('c2222222-0000-4000-8000-000000000003',12000,'INR','cod','pending','cod');
+
+SELECT set_config('request.jwt.claim.sub','c1111111-1111-4111-8111-111111111111',true);
+SELECT set_config('request.jwt.claims',
+  '{"sub":"c1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+
+SELECT extensions.is(
+  (SELECT was_replayed FROM public.record_cod_cash_collection(
+    'c2222222-0000-4000-8000-000000000002',10000,'P3-ADMIN-RECEIPT','Primary Admin cash collection test')),
+  false,
+  'Primary Admin can record an eligible delivered COD collection through the public RPC'
+);
+SELECT extensions.is(
+  (SELECT was_replayed FROM public.record_cod_cash_collection(
+    'c2222222-0000-4000-8000-000000000002',10000,'P3-ADMIN-RECEIPT','Primary Admin cash collection test')),
+  true,
+  'identical Primary Admin collection retry is idempotently replayed'
+);
+
+SELECT set_config('request.jwt.claim.sub','c2222222-2222-4222-8222-222222222222',true);
+SELECT set_config('request.jwt.claims',
+  '{"sub":"c2222222-2222-4222-8222-222222222222","role":"authenticated"}',true);
+
+SELECT extensions.throws_ok(
+  $SELECT * FROM public.record_cod_cash_collection(
+    'c2222222-0000-4000-8000-000000000003',12000,NULL,'customer must not collect cash')$,
+  '42501',
+  'Only the assigned delivery staff or owner/admin can record this collection',
+  'ordinary customer cannot record COD cash'
+);
+SELECT extensions.throws_ok(
+  $SELECT * FROM public.review_cod_cash_collection(
+    'c2222222-0000-4000-8000-000000000002','verify','unauthorized customer review')$,
+  '42501',
+  'Only owner/admin can review COD cash collections',
+  'ordinary customer cannot verify COD cash'
+);
+
+SELECT set_config('request.jwt.claim.sub','c1111111-1111-4111-8111-111111111111',true);
+SELECT set_config('request.jwt.claims',
+  '{"sub":"c1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
+
+SELECT extensions.is(
+  (SELECT payment_status::text FROM public.review_cod_cash_collection(
+    'c2222222-0000-4000-8000-000000000002','verify','Primary Admin verified exact cash')),
+  'captured',
+  'Primary Admin can verify an exact collection and capture the COD payment'
+);
+
+RESET ROLE;
 
 SELECT * FROM extensions.finish();
 ROLLBACK;
