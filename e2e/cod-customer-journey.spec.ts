@@ -501,8 +501,14 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         expect(capturedPayment?.status).toBe("captured");
 
         const reportUrl = `/admin/cod?from=${deliveredOrder!.delivery_date}&to=${deliveredOrder!.delivery_date}`;
-        await cashAdminPage.goto(reportUrl);
-        await expect(cashAdminPage.getByRole("heading", { name: "COD & cash reconciliation" })).toBeVisible();
+        const reportResponse = await cashAdminPage.goto(reportUrl);
+        const reportStatus = reportResponse?.status() ?? "no response";
+        const reportFinalUrl = cashAdminPage.url();
+        const reportBody = await cashAdminPage.locator("body").innerText().catch(() => "Unable to read report page body");
+        await expect(
+          cashAdminPage.getByRole("heading", { name: "COD & cash reconciliation" }),
+          `COD report page did not render. HTTP status: ${reportStatus}. Final URL: ${reportFinalUrl}. Body: ${reportBody.slice(0, 2400)}`,
+        ).toBeVisible();
         const handoverForm = cashAdminPage.locator("form").filter({
           has: cashAdminPage.getByRole("button", { name: "Submit handover" }),
         });
