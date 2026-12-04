@@ -2,7 +2,7 @@
 
 ## Runtime contract
 
-- Vercel Cron calls `GET /api/cron/subscription-deliveries` daily at 18:45 UTC (00:15 Asia/Kolkata).
+- Hostinger hPanel Cron calls `GET /api/cron/subscription-deliveries` daily at 18:45 UTC (00:15 Asia/Kolkata).
 - The route computes the delivery date using the `Asia/Kolkata` timezone; it never trusts a caller-supplied date.
 - Requests require `Authorization: Bearer <CRON_SECRET>`. Missing configuration fails closed; invalid tokens never initialize the service-role client.
 - The route calls the existing service-role-only `public.generate_subscription_deliveries(p_delivery_date)` wrapper. It does not duplicate subscription eligibility, COD/prepaid activation, stock reservation, or locking logic.
@@ -11,7 +11,7 @@
 
 ## Deployment configuration — Hostinger
 
-The repository's `vercel.json` schedule is not executed by Hostinger. For the production Hostinger Node.js website:
+The production scheduler is owned by Hostinger hPanel. There is no Vercel deployment or Vercel Cron dependency. For the production Hostinger Node.js website:
 
 1. Add a high-entropy `CRON_SECRET` to the Node.js application's Environment Variables in hPanel. Keep `SUPABASE_SERVICE_ROLE_KEY` server-only and ensure `NEXT_PUBLIC_SUPABASE_URL` points to Dairybuy-production.
 2. Deploy/restart the Node.js app so the route receives the configured environment.
@@ -24,4 +24,4 @@ The hPanel cron command must use the same secret as the app's `CRON_SECRET`. Do 
 
 ## Timing note
 
-The schedule runs shortly after midnight Kolkata time, targeting the current local delivery date. It is deliberately scheduled in UTC because Vercel Cron schedules use UTC. Changing delivery preparation timing requires revisiting this schedule and the business cutoff policy together.
+The schedule runs shortly after midnight Kolkata time, targeting the current local delivery date. It is deliberately scheduled in UTC because Hostinger hPanel cron schedules use UTC. Changing delivery preparation timing requires revisiting this schedule and the business cutoff policy together.
