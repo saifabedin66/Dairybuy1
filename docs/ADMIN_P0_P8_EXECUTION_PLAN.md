@@ -1,8 +1,9 @@
 # Dairybuy Admin P0–P8 Execution Plan
 
 Status: APPROVED — execution plan locked
-Approved scope: P0 through P8, sequential delivery
-Repository: aryankhanstudent19-a11y/Dairybuy1
+Approved roadmap: P0 through P8, sequential delivery
+Currently authorized implementation scope: P0–P3 only; P4–P8 remain roadmap items and require separate owner approval before implementation.
+Repository: editorsasaQs/Dairybuy1
 Production branch: main
 Long-lived development branch: feat/admin-p0-p8
 Production domain: https://dairybuy.com
@@ -25,8 +26,8 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 2. Project-wide invariants
 
-- One Super Admin login: `Dairybuy@gmail.com`.
-- Recovery email: `Jt3962282@gmail.com`; it is a recovery contact, not a second Admin login.
+- Exactly one Primary/Super Admin login.
+- Recovery Admin is a recovery contact only, not a second login or independently privileged account.
 - The client sets their own password. Never create, request, store or expose the client's password.
 - No separate staff roles in the Admin product at this stage.
 - Notifications are explicitly out of scope for P0–P8.
@@ -37,6 +38,8 @@ Runtime: Next.js, Node.js 22.x, Supabase
 - No production database, Auth configuration, DNS, hosting setting or deployment changes during branch development without explicit production-change approval.
 
 ## 3. Phase roadmap and exit criteria
+
+**Scope control (2026-12-04):** The P0–P8 roadmap below is retained as the long-term plan. Current implementation authorization is limited to the approved P3 remediation sequence (T1–T8). P4–P8 must not be implemented or expanded without separate explicit owner approval.
 
 ### P0 — Security and database readiness
 - Reconcile migration files and migration ledgers across GitHub, Supabase Dev and Supabase Production.
