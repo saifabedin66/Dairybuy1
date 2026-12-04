@@ -294,6 +294,10 @@ jobs:
         run: supabase test db supabase/tests/database/p3_3_cod_cash_operations.test.sql
       - name: Run Admin vendor pricing and primary product image security regression
         run: supabase test db supabase/tests/database/admin_vendor_price_write.test.sql
+      - name: Run P4.2 physical receipt eligibility contract regression
+        run: supabase test db supabase/tests/database/p4_2_inventory_receiving_contract.test.sql
+      - name: Run P4.2 physical receipt behaviour regression
+        run: supabase test db supabase/tests/database/p4_2_inventory_receiving_behaviour.test.sql
       - name: Run physical inventory receiving and adjustment security regression
         run: supabase test db supabase/tests/database/phase4_6_1_inventory_receiving_adjustments.test.sql
 
