@@ -1,6 +1,6 @@
 -- P3.3 COD collection, cash handover and financial report security contract.
 BEGIN;
-SELECT extensions.plan(56);
+SELECT extensions.plan(57);
 
 SELECT extensions.ok(to_regprocedure('public.record_cod_cash_collection(uuid,integer,text,text)') IS NOT NULL,
   'COD cash recording RPC exists');
@@ -192,6 +192,11 @@ SELECT extensions.ok(
   position('A handover batch must use one delivery date, slot and service area' IN pg_get_functiondef('private.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure))>0
   AND position('da.staff_id=v_actor' IN pg_get_functiondef('private.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure))>0,
   'handover requires authenticated operator ownership and one delivery group');
+
+SELECT extensions.ok(
+  position('p_received_amount_paise::bigint' IN replace(pg_get_functiondef('private.submit_delivery_cash_handover(uuid[],integer,uuid)'::regprocedure),' ',''))>0,
+  'handover result casts received paise to its declared bigint output'
+);
 
 SELECT extensions.ok(
   position('v_handover.received_amount_paise<>v_handover.expected_amount_paise' IN replace(pg_get_functiondef('private.review_delivery_cash_handover(uuid,text,text)'::regprocedure),' ',''))>0,

@@ -54,6 +54,12 @@ async function callAdminRpc(
   }
   const rpc = context.supabase.rpc as unknown as CodRpc;
   const result = await rpc.call(context.supabase, name, args);
+  if (result.error) {
+    console.error("[admin/cod] RPC failed", {
+      functionName: name,
+      code: result.error.code ?? "unknown",
+    });
+  }
   return { data: result.data ?? null, error: result.error };
 }
 
