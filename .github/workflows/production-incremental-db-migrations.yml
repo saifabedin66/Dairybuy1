@@ -22,7 +22,7 @@ jobs:
       SUPABASE_POOLER_HOST: aws-1-ap-south-1.pooler.supabase.com
     steps:
       - name: Checkout exact main migration chain
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: main
           persist-credentials: false
@@ -92,7 +92,7 @@ jobs:
 
       - name: Retain migration ledger evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: dairybuy-production-migration-parity
           path: |
