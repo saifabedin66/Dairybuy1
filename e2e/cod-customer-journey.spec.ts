@@ -245,7 +245,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       await expect(page.getByText(`Cancellation deadline: ${deadlineLabel}`, { exact: true })).toBeVisible();
       const beforeCancellationItems = await service
         .from("order_items")
-        .select("product_variant_id,product_name_snapshot,variant_name_snapshot,vendor_name_snapshot,quantity,unit_price_paise,total_price_paise")
+        .select("product_variant_id,product_name_snapshot,variant_name_snapshot,vendor_name_snapshot,quantity,unit_price_paise,delivery_fee_paise,total_price_paise")
         .eq("order_id", orderId)
         .order("id");
       expect(beforeCancellationItems.error).toBeNull();
