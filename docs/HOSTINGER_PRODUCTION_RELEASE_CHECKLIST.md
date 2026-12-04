@@ -14,6 +14,8 @@
 Hostinger Node.js websites support scheduled Node.js cron jobs, and cron schedules use UTC. For this application, use a protected HTTP call so the route reads the Node.js app's environment variables:
 
 - hPanel path: Websites → Manage site → Advanced → Cron Jobs.
+- Read-only account verification on 2026-12-04 confirmed the job already exists at `45 18 * * *` (00:15 Asia/Kolkata). Its 179-character command reads `CRON_SECRET` from the deployed app `.env` file and calls the protected route; it contains neither a literal secret nor the Supabase service-role key.
+- Do not manually trigger the production endpoint during routine verification: it generates the current Kolkata delivery date. Check the hPanel cron output after its scheduled run instead.
 - Command:
 
 ```sh
