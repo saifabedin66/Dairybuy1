@@ -6,9 +6,19 @@
 
 **Architecture:** Keep the existing Next.js 16 / Node 22 / Supabase / pgTAP / Playwright stack. First fix confirmed test and type errors, then standardize Admin authorization, close the E2E and database coverage gaps, and only then make narrowly scoped CI reliability improvements. Keep all tests against disposable local Supabase; production remains untouched.
 
-**Tech Stack:** GitHub Actions, Node.js 22, TypeScript, Next.js, Supabase CLI 3.0.0, PostgreSQL/pgTAP, Playwright 1.65.
+**Tech Stack:** GitHub Actions, Node.js 22, TypeScript, Next.js, Supabase CLI 3.5.0, PostgreSQL/pgTAP, Playwright 1.65.
 
 **Spec:** `docs/ADMIN_P0_P8_EXECUTION_PLAN.md` and the approved T1–T8 execution blueprint in conversation context.
+
+## Latest execution status — 2026-12-04
+
+- **T1–T4:** complete as documented in the prior handover.
+- **T5:** complete. Five database regression files are wired into `.github/workflows/auth-pr-checks.yml`. The cart fixture now reads the authoritative catalogue price instead of a stale literal. Auth run #47286397763 and performance run #47286397800 passed on commit `66531fdee1eeaeccb1f2ceb9cd772e9fd1be60de`; all five added SQL tests, full database/RBAC job, Auth E2E and performance smoke passed.
+- **T6:** implementation complete; final CI verification pending. Added `.github/scripts/start-supabase-with-retry.sh` and a no-Docker contract test. Only registry rate-limit signatures are retried (3 attempts, 15s/30s backoff); deterministic startup failures fail immediately. Updated GitHub Actions to Node-24-compatible majors (`checkout@v6`, `setup-node@v6`, `setup-python@v6`, `upload-artifact@v5`) and pinned production Supabase CLI setup to `3.5.0`. App runtime remains Node 22.x.
+- **T7:** read-only audit and confirmed documentation/configuration corrections completed. The old two-Admin architecture note now matches one Primary Admin login plus recovery contact only. Hostinger hPanel is documented as the sole production cron scheduler; obsolete `vercel.json` was removed. Primary Admin identity references in the app and P0 migration agree on `dairybuy@gmail.com`. The cron endpoint checks a timing-safe bearer token before initializing the service-role client and uses the existing idempotent generator.
+- **T7 production migration blocker:** live read-only Supabase ledger comparison on 2026-12-04 found main at 71 SQL files, Dev at 67 records and Production at 70 records. Dev has the non-canonical activity-events version `20261127145811` instead of main's `20261127165343`, plus four canonical versions absent from its ledger. Production lacks main versions `20261128090000`, `20261130210000`, and `20261202120000`, and has additional non-main versions `20261130173400` and `20261130173405`. Stored SQL-body equivalence for timestamp aliases is not yet proven. Existing production migration workflows still expect 68/69 source files and 67/68 ledger records; their preflights are stale and must not be bypassed or run until a new exact reconciliation is approved. No hosted migration, SQL write, repair, production setting change or deployment was performed.
+- **T8:** not started. It begins only after T6's final-head CI is green and the T7 code/config review is complete. Production ledger reconciliation remains a separate release blocker and is outside the T8 CI-only gate.
+
 
 ## Global Constraints
 
