@@ -19,6 +19,7 @@ on:
       - "package-lock.json"
       - "next.config.*"
       - "tsconfig.json"
+      - ".github/scripts/**"
       - ".github/workflows/auth-pr-checks.yml"
       - ".github/workflows/production-health-verification.yml"
       - ".github/workflows/production-db-migrations.yml"
@@ -57,6 +58,9 @@ jobs:
 
       - name: Install locked dependencies
         run: npm ci
+
+      - name: Validate CI helper shell syntax
+        run: bash -n .github/scripts/start-supabase-with-retry.sh
 
       - name: Validate GitHub Actions workflow YAML syntax
         shell: bash
