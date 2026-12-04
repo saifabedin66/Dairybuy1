@@ -1,8 +1,8 @@
 # Dairybuy Admin P0–P8 Execution Plan
 
-Status: P0–P3 AUTHORIZED; P4–P8 ROADMAP ONLY
+Status: P0–P4 AUTHORIZED; P5–P8 ROADMAP ONLY
 Long-term roadmap: P0 through P8, subject to phase-specific owner approval.
-Currently authorized implementation scope: P0–P3 only. P4–P8 are not authorized for implementation and each requires separate explicit owner approval.
+Currently authorized implementation scope: P0–P4. P5–P8 remain roadmap-only and each requires separate explicit owner approval.
 Repository: editorsasaQs/Dairybuy1
 Production branch: main
 Long-lived development branch: feat/admin-p0-p8
@@ -12,7 +12,7 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 1. Locked Git workflow
 
-- Use `feat/admin-p0-p8` for the currently authorized P0–P3 work and any future phase only after its separate owner approval.
+- Use `feat/admin-p0-p8` for the currently authorized P0–P4 work and any future phase only after its separate owner approval.
 - Do not create separate feature branches for individual phases.
 - Commit each completed logical phase to this same branch.
 - After every phase, run and record relevant lint, typecheck, unit, database/RLS, integration and regression tests.
@@ -39,7 +39,7 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 3. Phase roadmap and exit criteria
 
-**Scope control (2026-12-04):** The P0–P8 roadmap below is retained as the long-term plan. Current implementation authorization is limited to the approved P3 remediation sequence (T1–T8). P4–P8 must not be implemented or expanded without separate explicit owner approval.
+**Scope control (2026-12-04):** P0–P3 implementation is complete. The owner has now explicitly authorized P4 Inventory. P5–P8 remain roadmap-only and must not be implemented without separate explicit owner approval.
 
 ### P0 — Security and database readiness
 - Reconcile migration files and migration ledgers across GitHub, Supabase Dev and Supabase Production.
@@ -71,10 +71,14 @@ Exit: validated CRUD and pricing regression tests pass; customer catalogue remai
 - COD expected/collected/handover states remain distinct from delivery completion.
 Exit: valid transitions, cancellation cutoffs, idempotency, audit history and customer isolation are tested.
 
-### P4 — Inventory
-- Vendor receiving, stock ledger, adjustments, reservation visibility and stock reconciliation.
-- Confirm the approved Pro availability presentation against actual stock/checkout rules; never fabricate stock or mislead customers.
-Exit: all stock mutations use guarded transactional operations; concurrent reservation and ledger tests pass.
+### P4 — Inventory (AUTHORIZED 2026-12-04)
+- Harden vendor receiving and immutable stock-ledger writes at the database boundary.
+- Align subscription stock behaviour with the approved centrally supplied milk rule; milk must not consume physical inventory.
+- Harden stock adjustments, including reserved-stock protection and idempotent replay.
+- Add per-order reservation visibility for physical non-milk stock.
+- Surface read-only stock and reservation reconciliation in the Primary Admin workspace.
+- Preserve the storefront's approved availability presentation; never fabricate a physical receipt or silently rewrite stock.
+Exit: all stock mutations use guarded transactional operations; physical stock is non-milk only; concurrent reservation, order lifecycle, and ledger reconciliation tests pass.
 
 ### P5 — Subscription administration
 - 7-day/30-day plans, lifecycle, pause/resume/skip/cancel, future vendor changes.
@@ -110,7 +114,7 @@ For each phase:
 6. Review security, regression and migration risks.
 7. Commit the phase to `feat/admin-p0-p8`.
 8. Report changed files, database objects, test evidence, known gaps and next phase prerequisites.
-9. Wait for the owner's phase review before advancing.
+9. For a phase explicitly authorized as a multi-task sequence, execute its separately planned tasks one-by-one with a CI gate after each; report the phase result before advancing to the next phase.
 
 ## 5. Production release gate
 

@@ -1,6 +1,6 @@
 # Dairybuy Admin P3 — Orders & Delivery Operations
 
-**Status:** P3.0–P3.5 implemented; final-head Auth, database/RBAC, verification and storefront performance CI green on `2b5deb1c20652fb8c40d8d422365d8429a9ad154` (2026-12-04). Production release remains separately blocked by migration-ledger reconciliation and the unapproved Canteen 250 ml offer migration.  
+**Status:** P3.0–P3.5 implemented; final-head Auth, database/RBAC, verification and storefront performance CI green on `22431a33a4c23cbd4b942b462d68278aa79bad95` (2026-12-04). Production release remains separately blocked by migration-ledger reconciliation and the unapproved Canteen 250 ml offer migration.  
 **Repository:** `editorsasaQs/Dairybuy1`  
 **Branch:** `feat/admin-p0-p8` (reuse only; no new branch)  
 **PR:** #1 (keep open and draft; do not merge)  
@@ -173,9 +173,9 @@ Exit evidence: every collection/handover transition is server- and DB-authorized
 
 ## 6. Final CI gate — verified green (2026-12-04)
 
-**Status: P3 implementation and final CI exit gate are green on exact reviewed PR head `2b5deb1c20652fb8c40d8d422365d8429a9ad154`.** Auth, database/RBAC, verification and performance jobs all completed successfully on this same SHA. This does not authorize a merge, hosted migration or deployment.
+**Status: P3 implementation and final CI exit gate are green on exact reviewed PR head `22431a33a4c23cbd4b942b462d68278aa79bad95`.** Auth, database/RBAC, verification and performance jobs all completed successfully on this same SHA. This does not authorize a merge, hosted migration or deployment.
 
-Latest exact-head workflow evidence:
+Latest exact-head workflow evidence on `22431a33a4c23cbd4b942b462d68278aa79bad95`:
 
 - Auth PR checks [#47301279290](https://github.com/editorsasaQs/Dairybuy1/actions/runs/47301279290): success.
   - Verify: 14/14 steps successful, including retry-helper contract, workflow YAML, lint, TypeScript, unit tests and production build.
@@ -191,8 +191,13 @@ Latest exact-head workflow evidence:
 
 - Keep all work on `feat/admin-p0-p8`; keep PR #1 open/draft.
 - The approved identity model is one Primary/Super Admin login; Recovery Admin is a recovery contact only, not a second login.
-- P4–P8 remain roadmap items and are outside the currently authorized implementation scope unless separately approved.
+- P4 is now explicitly authorized for implementation (2026-12-04); P5–P8 remain roadmap-only and require separate approval.
 - No merge, production deployment, hosted Supabase writes, migration-history repair or production configuration changes were performed.
 - Dev still has four canonical main migration versions missing: `20261128090000`, `20261130210000`, `20261201114811`, and `20261202120000`. Its ledger version `20261127145811` functionally matches main `20261127165343` except for table COMMENT wording. Production has three renamed aliases: `20261130173400` matches `20261128090000`, `20261130173405` matches `20261130210000`, and version `20261201114811` has a stored-name mismatch but matching SQL body. The only actual Production migration absent from main parity after alias canonicalization is `20261202120000_extend_first_order_250ml_offer_to_canteen.sql`, which expands the free first-order offer to Canteen Milk outside the currently approved Cow/Buffalo-only scope. Existing Production migration workflows also contain stale source-file/ledger-count preflight assumptions (68/69 files and 67/68 records); they fail closed and must not be dispatched or bypassed until a reviewed reconciliation plan updates them.
 - Reconcile Dev and Production independently using an owner-approved migration map; decide how the unapproved Canteen offer migration is retired or explicitly approved; update and review fail-closed preflight checks; only then consider any hosted migration-history repair or schema apply. These operations require separate explicit approval.
 - Merge, deployment, production migration, ledger repair and production configuration changes remain unapproved and were not performed.
+
+
+## 7. P3 phase closure
+
+**P3 is closed as an implementation phase.** The exact reviewed PR head `22431a33a4c23cbd4b942b462d68278aa79bad95` has successful Auth PR checks [#47302268001](https://github.com/editorsasaQs/Dairybuy1/actions/runs/47302268001) and Storefront performance [#47302267987](https://github.com/editorsasaQs/Dairybuy1/actions/runs/47302267987). Auth Verify, Database/RBAC, Auth E2E and Performance load-smoke all completed successfully. The P3 phase closure does **not** close or merge PR #1 and does not authorize production migration or deployment.

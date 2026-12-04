@@ -1,0 +1,60 @@
+# Dairybuy P4.4 — Active Reservation Visibility Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Execute one task at a time; each step has a CI gate.
+
+**Goal:** Let the Primary Admin see which active one-time COD orders reserve each physical non-milk SKU and service-area stock balance.
+**Architecture:** Add one read-only, SECURITY INVOKER RPC over the existing movement ledger and order records; render the result in the existing inventory page.
+**Tech Stack:** PostgreSQL, Supabase RPC, Next.js Server Components, Vitest/Playwright.
+**Spec:** `docs/superpowers/specs/2026-12-04-dairybuy-p4-inventory-design.md`
+
+## Global Constraints
+- Physical reservation visibility includes only active non-milk `grocery_dairy` stock.
+- Milk subscriptions are centrally supplied and do not reserve physical stock.
+- Do not expose customer names, phone numbers, address or other PII in the reservation table.
+- Read-only RPC; no service-role client, writes or stock repair.
+
+## Review Focus
+- Released/cancelled/delivered orders do not appear as active reservations.
+- Duplicate reservation/release movements are aggregated correctly per order and inventory row.
+- Zero or negative net reservations are omitted.
+- Non-Admin and anonymous users cannot execute or read the RPC.
+- Ordering is stable and result volume is bounded.
+
+---
+
+### Task 1: Add the read-only RPC contract test
+
+**Files:**
+- Create: `supabase/tests/database/p4_4_admin_inventory_reservation_visibility.test.sql`
+
+- [ ] Assert the exact RPC signature, SECURITY INVOKER status, empty search_path, authenticated-only execute grant and Primary Admin check.
+- [ ] Add fixtures for active, released and fulfilled order reservations; assert only positive active non-milk balances are returned.
+- [ ] Assert no customer PII fields are returned and stable order/date ordering is preserved.
+- [ ] Run the test and confirm RED before implementation.
+
+### Task 2: Implement the RPC
+
+**Files:**
+- Create: `supabase/migrations/20261204200000_p4_4_admin_inventory_reservation_visibility.sql`
+
+- [ ] Create `public.get_admin_inventory_reservations()` returning inventory/order identifiers, order number, delivery date/slot, SKU/product labels, service area, active reserved units and order status.
+- [ ] Aggregate `order_reservation`, `order_reservation_release` and `order_fulfilled` movements by inventory and order reference.
+- [ ] Restrict to active one-time COD orders and active, orderable `grocery_dairy` variants.
+- [ ] Use `SECURITY INVOKER SET search_path=''`; check `auth.uid()` and `private.is_admin_or_owner()`; rely on existing RLS for underlying reads.
+- [ ] Grant execute to authenticated only; revoke from PUBLIC/anon/service_role.
+
+### Task 3: Render the Admin reservation table
+
+**Files:**
+- Modify: `src/app/admin/inventory/page.tsx`
+- Modify: `src/app/admin/inventory/InventoryOperations.tsx` only if a client-side display component is required.
+
+- [ ] Call the RPC with the cookie-scoped Admin Supabase client and fail closed on query error.
+- [ ] Show order number, date/slot, SKU, area and reserved units; link to existing Admin order detail only if the route is confirmed.
+- [ ] Add an explicit empty state and keep mobile layout horizontally safe.
+- [ ] Do not display customer PII or add a mutation control.
+
+### Task 4: Verify and commit
+
+- [ ] Run RPC pgTAP, inventory unit tests, lint, typecheck, build and the focused Admin browser test.
+- [ ] Commit as `feat: show active inventory reservations in admin`.
