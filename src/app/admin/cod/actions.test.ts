@@ -43,7 +43,14 @@ function form(entries: Record<string, string | string[]>) {
 }
 
 async function expectRedirect(promise: Promise<unknown>, includes: string) {
-  await expect(promise).rejects.toThrow(includes);
+  try {
+    await promise;
+    throw new Error("Expected the server action to redirect.");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const comparable = includes.includes("%") ? message : decodeURIComponent(message);
+    expect(comparable).toContain(includes);
+  }
 }
 
 describe("Admin COD cash operations actions", () => {
