@@ -24,7 +24,7 @@ BEGIN
   IF v_start = 0 THEN
     RAISE EXCEPTION 'P4.1 subscription inventory reservation start anchor not found; migration aborted';
   END IF;
-  v_end := pg_catalog.strpos(v_definition, v_after, v_start);
+  v_end := v_start + pg_catalog.strpos(pg_catalog.substr(v_definition, v_start), v_after) - 1;
   IF v_end = 0 OR v_end <= v_start THEN
     RAISE EXCEPTION 'P4.1 subscription delivery continuation anchor not found; migration aborted';
   END IF;
