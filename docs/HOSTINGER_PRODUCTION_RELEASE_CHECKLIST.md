@@ -7,7 +7,7 @@
 - Required server-side environment variables: `NEXT_PUBLIC_SUPABASE_URL` for Dairybuy-production, the matching publishable/anon key, and `SUPABASE_SERVICE_ROLE_KEY` (server-only).
 - Configure `NEXT_PUBLIC_SITE_URL=https://dairybuy.com` and ensure auth callback URLs in Supabase allow the production origin.
 - Restart/redeploy the Node.js app after environment-variable changes.
-- The `vercel.json` cron configuration is not executed by Hostinger.
+- Hostinger hPanel is the only production cron scheduler; no Vercel deployment or Vercel Cron dependency is used.
 
 ## Subscription delivery scheduler
 
