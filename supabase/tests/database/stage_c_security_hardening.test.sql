@@ -127,6 +127,21 @@ SELECT extensions.is(
   'all sixteen authenticated-callable public SECURITY DEFINER entry points remain present, including restored COD cash wrappers, Primary Admin assignment and atomic one-time/subscription dispatch'
 );
 
+DO $diagnostic$
+BEGIN
+  RAISE NOTICE 'Stage C authenticated-callable private guards: %', (
+    SELECT pg_catalog.string_agg(p.oid::regprocedure::text, ', ' ORDER BY p.oid::regprocedure::text)
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='private'
+      AND p.prosecdef
+      AND has_function_privilege('authenticated',p.oid,'EXECUTE')
+      AND p.prosrc ILIKE '%auth.uid()%'
+      AND (p.prosrc ILIKE '%raise exception%' OR p.prosrc ILIKE '%42501%')
+  );
+END;
+$diagnostic$;
+
 SELECT extensions.is(
   (SELECT count(*)::integer
    FROM pg_proc p
