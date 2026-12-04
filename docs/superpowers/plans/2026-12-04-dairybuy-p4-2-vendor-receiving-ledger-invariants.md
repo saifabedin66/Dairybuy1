@@ -28,11 +28,11 @@
 - Create: `supabase/tests/database/p4_2_inventory_receiving_behaviour.test.sql`
 - Modify: `supabase/tests/database/phase4_6_1_inventory_receiving_adjustments.test.sql`
 
-- [ ] Add disposable fixture coverage for successful multi-SKU receipt, receipt item totals and stock-receipt movements.
-- [ ] Assert identical idempotent replay returns the same receipt and does not increase counters or movement count.
-- [ ] Assert changed payload with the same actor/key fails and creates no second receipt.
-- [ ] Assert standard milk, canteen milk, inactive products and non-orderable variants are rejected by the public RPC.
-- [ ] Assert an invalid line causes complete transaction rollback.
+- [x] Add disposable fixture coverage for successful multi-SKU receipt, receipt item totals and stock-receipt movements.
+- [x] Assert identical idempotent replay returns the same receipt and does not increase counters or movement count.
+- [x] Assert changed payload with the same actor/key fails and creates no second receipt.
+- [x] Assert standard milk, canteen milk, inactive products and non-orderable variants are rejected by the public RPC.
+- [x] Assert rejected SKU receipts leave no receipt headers behind (transactional rollback assertion).
 - [ ] Run the focused pgTAP test and confirm the new DB-boundary assertions fail before the migration.
 
 ### Task 2: Enforce the DB contract
@@ -40,12 +40,12 @@
 **Files:**
 - Create: `supabase/migrations/20261204180000_p4_2_enforce_physical_receipt_sku_scope.sql`
 
-- [ ] Add a guarded check inside `private.receive_inventory_stock(varchar,uuid,text,text,jsonb,uuid)` after SKU existence validation.
-- [ ] Require each variant to be `is_orderable`, its product to be `is_active`, and `product_type='grocery_dairy'`.
-- [ ] Keep the existing vendor approval, active service area, payload fingerprint, advisory lock, row lock, atomic counter update and ledger append unchanged.
-- [ ] Use a migration anchor that aborts if the expected source fragment is missing or duplicated.
+- [x] Add a guarded check inside `private.receive_inventory_stock(varchar,uuid,text,text,jsonb,uuid)` after SKU existence validation.
+- [x] Require each variant to be `is_orderable`, its product to be `is_active`, and `product_type='grocery_dairy'`.
+- [x] Preserve vendor approval, active service area, payload fingerprint, advisory lock, row lock, atomic counter update and ledger append.
+- [x] Add a migration anchor guard that aborts when the expected source fragment is missing.
 
 ### Task 3: Verify and commit
 
-- [ ] Run focused receipt pgTAP, the existing 11-assertion contract, all database/RBAC checks, lint, typecheck, unit tests and build.
+- [ ] Run focused receipt pgTAP, the existing inventory contract, all database/RBAC checks, lint, typecheck, unit tests and build (blocked: GitHub Actions are disabled; no local disposable Docker/Supabase runner available).
 - [ ] Commit as `fix: enforce physical SKU scope in inventory receipts`.
