@@ -564,7 +564,10 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
           .from("payments").select("status").eq("order_id", deliveryOrderId).single();
         expect(finalPaymentError).toBeNull();
         expect(finalPayment?.status).toBe("captured");
-        await expect(cashAdminPage.getByRole("article").getByText("accepted", { exact: true })).toBeVisible();
+        const acceptedHandoverCard = cashAdminPage.getByRole("article").filter({
+          hasText: `Expected ${expectedHandoverAmount} · Received ${expectedHandoverAmount}`,
+        });
+        await expect(acceptedHandoverCard.getByText("accepted", { exact: true })).toBeVisible();
       } finally {
         await cashAdminPage.close();
       }
