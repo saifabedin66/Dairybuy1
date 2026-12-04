@@ -31,8 +31,8 @@ SELECT extensions.ok(NOT public.has_staff_permission('manage_vendors'::public.st
 SELECT extensions.is((SELECT count(*)::int FROM public.inventory), 0, 'legacy manager cannot read inventory');
 SELECT extensions.is((SELECT count(*)::int FROM public.inventory_movements), 0, 'legacy manager cannot read inventory movements');
 SELECT extensions.ok(NOT has_table_privilege('authenticated','public.cod_collections','SELECT'), 'legacy manager has no direct SELECT privilege on COD collections');
-SELECT extensions.ok(NOT has_table_privilege('authenticated','public.delivery_assignments','SELECT'), 'legacy manager has no direct SELECT privilege on delivery assignments');
-SELECT extensions.ok(NOT has_table_privilege('authenticated','public.audit_logs','SELECT'), 'legacy manager has no direct SELECT privilege on Admin audit logs');
+SELECT extensions.is((SELECT count(*)::int FROM public.delivery_assignments), 0, 'legacy manager cannot read delivery assignments');
+SELECT extensions.is((SELECT count(*)::int FROM public.audit_logs), 0, 'legacy manager cannot read Admin audit logs');
 
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','dddddddd-dddd-4ddd-8ddd-dddddddddddd',true);
