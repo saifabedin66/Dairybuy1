@@ -11,7 +11,7 @@
 
 ## Deployment configuration — Hostinger
 
-The production scheduler is owned by Hostinger hPanel. There is no Vercel deployment or Vercel Cron dependency. For the production Hostinger Node.js website:
+The production scheduler is owned by Hostinger hPanel. There is no Vercel deployment or Vercel Cron dependency. A read-only Hostinger account check on 2026-12-04 confirmed the subscription-delivery cron is already configured at `45 18 * * *`; its 179-character command reads `CRON_SECRET` from the deployed app `.env` file and calls the protected route. The command does not contain a literal secret or the Supabase service-role key. No manual production invocation was performed because it could generate live deliveries. For future changes, use:
 
 1. Add a high-entropy `CRON_SECRET` to the Node.js application's Environment Variables in hPanel. Keep `SUPABASE_SERVICE_ROLE_KEY` server-only and ensure `NEXT_PUBLIC_SUPABASE_URL` points to Dairybuy-production.
 2. Deploy/restart the Node.js app so the route receives the configured environment.
