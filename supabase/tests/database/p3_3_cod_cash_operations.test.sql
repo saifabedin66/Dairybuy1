@@ -285,15 +285,15 @@ SELECT set_config('request.jwt.claims',
   '{"sub":"c2222222-2222-4222-8222-222222222222","role":"authenticated"}',true);
 
 SELECT extensions.throws_ok(
-  $SELECT * FROM public.record_cod_cash_collection(
-    'c2222222-0000-4000-8000-000000000003',12000,NULL,'customer must not collect cash')$,
+  $$SELECT * FROM public.record_cod_cash_collection(
+    'c2222222-0000-4000-8000-000000000003',12000,NULL,'customer must not collect cash')$$,
   '42501',
   'Only the assigned delivery staff or owner/admin can record this collection',
   'ordinary customer cannot record COD cash'
 );
 SELECT extensions.throws_ok(
-  $SELECT * FROM public.review_cod_cash_collection(
-    'c2222222-0000-4000-8000-000000000002','verify','unauthorized customer review')$,
+  $$SELECT * FROM public.review_cod_cash_collection(
+    'c2222222-0000-4000-8000-000000000002','verify','unauthorized customer review')$$,
   '42501',
   'Only owner/admin can review COD cash collections',
   'ordinary customer cannot verify COD cash'
