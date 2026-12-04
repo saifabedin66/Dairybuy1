@@ -93,8 +93,8 @@ jobs:
             canonical_version="${pair##*:}"
             old_present=0
             canonical_present=0
-            grep -Fxq "$old_version" /tmp/remote-before.txt && old_present=1 || true
-            grep -Fxq "$canonical_version" /tmp/remote-before.txt && canonical_present=1 || true
+            if grep -Fxq "$old_version" /tmp/remote-before.txt; then old_present=1; fi
+            if grep -Fxq "$canonical_version" /tmp/remote-before.txt; then canonical_present=1; fi
             if [ "$old_present" -eq "$canonical_present" ]; then
               echo "::error::Unexpected ledger state for $old_version -> $canonical_version"
               exit 1
