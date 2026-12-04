@@ -77,7 +77,6 @@ jobs:
           test "$local_count" = "69" || { echo "::error::Expected 69 reviewed migrations, found $local_count"; exit 1; }
           test "$remote_count" = "67" || { echo "::error::Expected exactly 67 Production migrations before applying the two pending migrations, found $remote_count"; exit 1; }
 
-          pending_version=$(tail -n 1 /tmp/local-versions.txt)
           pending_versions=$(tail -n 2 /tmp/local-versions.txt | paste -sd "," -)
           test "$pending_versions" = "20261128090000,20261130210000" || { echo "::error::Unexpected pending migration versions $pending_versions"; exit 1; }
           head -n -2 /tmp/local-versions.txt > /tmp/local-prefix.txt
