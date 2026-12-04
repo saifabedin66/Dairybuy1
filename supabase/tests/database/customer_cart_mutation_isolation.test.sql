@@ -10,9 +10,16 @@ VALUES
 INSERT INTO public.carts(id,customer_id,status) VALUES
 ('a1a1a1a1-0000-4000-8000-000000000001','a1a1a1a1-aaaa-4aaa-8aaa-aaaaaaaaaaaa','active'),
 ('b2b2b2b2-0000-4000-8000-000000000001','b2b2b2b2-bbbb-4bbb-8bbb-bbbbbbbbbbbb','active');
-INSERT INTO public.cart_items(id,cart_id,product_variant_id,quantity,unit_price_paise,delivery_fee_paise) VALUES
-('a1a1a1a1-0000-4000-8000-000000000002','a1a1a1a1-0000-4000-8000-000000000001','ghee-red-cow-200ml',1,17000,900),
-('b2b2b2b2-0000-4000-8000-000000000002','b2b2b2b2-0000-4000-8000-000000000001','ghee-red-cow-200ml',1,17000,900);
+-- Read the authoritative catalogue price instead of duplicating a stale
+-- historical fixture price. Dairybuy's current cart policy stores free delivery.
+INSERT INTO public.cart_items(id,cart_id,product_variant_id,quantity,unit_price_paise,delivery_fee_paise)
+SELECT fixture.id,fixture.cart_id,fixture.product_variant_id,1,variant.final_price_paise,0
+FROM (VALUES
+  ('a1a1a1a1-0000-4000-8000-000000000002'::uuid,'a1a1a1a1-0000-4000-8000-000000000001'::uuid,'ghee-red-cow-200ml'::varchar),
+  ('b2b2b2b2-0000-4000-8000-000000000002'::uuid,'b2b2b2b2-0000-4000-8000-000000000001'::uuid,'ghee-red-cow-200ml'::varchar)
+) AS fixture(id,cart_id,product_variant_id)
+JOIN public.product_variants AS variant
+  ON variant.id=fixture.product_variant_id;
 
 SELECT extensions.ok(
   NOT has_table_privilege('anon','public.carts','SELECT')
