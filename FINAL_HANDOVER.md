@@ -1,4 +1,6 @@
-# Dairybuy — Consolidated Project Package
+# Dairybuy — Historical Consolidated Project Package
+
+> **Historical snapshot:** This handover describes an older consolidated package and is not the current Phase 3 status or release-readiness authority. Use the root `README.md`, `docs/ADMIN_P0_P8_EXECUTION_PLAN.md`, and `docs/ADMIN_P3_ORDERS_DELIVERY_OPERATIONS_PLAN.md` for the canonical repository, current branch scope, and verified CI status. Do not use this document's historical deployment/readiness statements as current instructions.
 
 This archive consolidates the latest customer-facing Next.js project, Phase 4.1 catalogue corrections, the AppDeploy dashboard source, project documents and historical source ZIP snapshots.
 
