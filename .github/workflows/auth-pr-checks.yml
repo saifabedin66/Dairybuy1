@@ -667,6 +667,17 @@ jobs:
           $assertions$;
           SQL
 
+      - name: Print COD E2E server diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f /tmp/dairybuy-next.log ]; then
+            echo "----- Last 300 lines of Next.js server log -----"
+            tail -n 300 /tmp/dairybuy-next.log
+          else
+            echo "Next.js server log not found."
+          fi
+
       - name: Upload Playwright diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@v4
