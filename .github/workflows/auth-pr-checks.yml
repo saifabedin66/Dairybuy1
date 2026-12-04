@@ -65,6 +65,14 @@ jobs:
       - name: Test bounded Supabase startup retry contract
         run: bash .github/scripts/test-start-supabase-with-retry.sh
 
+      - name: Set up Go for actionlint
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.24.x'
+
+      - name: Validate GitHub Actions workflows with actionlint
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 .github/workflows/*.yml
+
       - name: Validate GitHub Actions workflow YAML syntax
         shell: bash
         run: |
@@ -210,6 +218,12 @@ jobs:
       # No project ref, access token, DB password, or remote flag is supplied.
       - name: Start disposable local Supabase stack
         run: bash .github/scripts/start-supabase-with-retry.sh --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Lint disposable local Supabase database
+        run: supabase db lint --fail-on error
+
+      - name: Run disposable local Supabase security advisors
+        run: supabase db advisors --type security --fail-on error
 
       - name: Run RBAC pgTAP regression test against local database
         run: supabase test db supabase/tests/database/rbac_customer_admin_boundary.test.sql
