@@ -135,7 +135,7 @@ jobs:
           src/app/admin/layout.tsx
           'src/app/admin/orders/[id]/actions.ts'
           src/app/admin/cod/page.tsx
-          src/app/admin/cod/[orderId]/page.tsx
+          'src/app/admin/cod/[orderId]/page.tsx'
           src/app/admin/cod/actions.ts
           src/app/admin/cod/actions.test.ts
           src/lib/services/admin-authorization.ts
@@ -370,6 +370,7 @@ jobs:
         shell: bash
         run: |
           set -a
+          # shellcheck source=/dev/null
           source <(supabase status -o env)
           set +a
 
@@ -411,7 +412,7 @@ jobs:
         run: |
           npm run start -- -H 127.0.0.1 > /tmp/dairybuy-next.log 2>&1 &
           echo $! > /tmp/dairybuy-next.pid
-          for attempt in {1..60}; do
+          for _ in {1..60}; do
             if curl --fail --silent http://127.0.0.1:3000/login > /dev/null; then
               exit 0
             fi
