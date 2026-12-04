@@ -1,53 +1,73 @@
--- P4.1: subscription products are milk-only and centrally supplied.
--- Do not reserve them against the physical non-milk inventory ledger.
+-- Phase 4.4.2 inventory lock-order regression.
+-- Structural assertions for the production RPC; the shell harness separately
+-- exercises concurrent PostgreSQL sessions against the same row-lock strategy.
 BEGIN;
+SELECT extensions.plan(8);
 
-DO $migration$
-DECLARE
-  v_definition text;
-  v_declarations text := E'  v_req record;\n  v_inventory public.inventory%ROWTYPE;\n';
-  v_marker text := '    -- Reserve each selected SKU pack count in deterministic variant order.';
-  v_after text := '    UPDATE public.subscription_deliveries SET order_id=v_order_id';
-  v_start integer;
-  v_end integer;
-BEGIN
-  SELECT pg_catalog.pg_get_functiondef(
-    'private.generate_subscription_deliveries(date)'::pg_catalog.regprocedure
-  ) INTO v_definition;
+SELECT extensions.ok(
+  to_regprocedure('private.create_cod_order(uuid,uuid,date,uuid,text)') IS NOT NULL,
+  'private COD order implementation exists'
+);
+SELECT extensions.ok(
+  to_regprocedure('public.create_cod_order(uuid,uuid,date,uuid,text)') IS NOT NULL,
+  'authenticated PostgREST wrapper exists'
+);
 
-  IF pg_catalog.strpos(v_definition, v_declarations) = 0 THEN
-    RAISE EXCEPTION 'P4.1 subscription inventory declaration anchor not found; migration aborted';
-  END IF;
-  v_definition := pg_catalog.replace(v_definition, v_declarations, '');
+SELECT extensions.ok(
+  position('dby_required_stock' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0,
+  'RPC aggregates inventory requirements before reservation'
+);
+SELECT extensions.ok(
+  position('ORDER BY i.id' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0
+  AND position('FOR UPDATE OF i' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0,
+  'RPC locks inventory rows in deterministic inventory.id order'
+);
+SELECT extensions.ok(
+  position('v_lines <> (SELECT count(*) FROM pg_temp.dby_required_stock)' IN
+    pg_get_functiondef('private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure)) > 0,
+  'RPC fails closed when any required inventory row is missing'
+);
+SELECT extensions.ok(
+  NOT has_function_privilege('anon','public.create_cod_order(uuid,uuid,date,uuid,text)','EXECUTE')
+  AND has_function_privilege('authenticated','public.create_cod_order(uuid,uuid,date,uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.create_cod_order(uuid,uuid,date,uuid,text)','EXECUTE'),
+  'only authenticated users can execute public wrapper, private implementation stays inaccessible'
+);
 
-  v_start := pg_catalog.strpos(v_definition, v_marker);
-  IF v_start = 0 THEN
-    RAISE EXCEPTION 'P4.1 subscription inventory reservation start anchor not found; migration aborted';
-  END IF;
-  v_end := v_start + pg_catalog.strpos(pg_catalog.substr(v_definition, v_start), v_after) - 1;
-  IF v_end = 0 OR v_end <= v_start THEN
-    RAISE EXCEPTION 'P4.1 subscription delivery continuation anchor not found; migration aborted';
-  END IF;
-  IF pg_catalog.strpos(pg_catalog.substr(v_definition, v_start + pg_catalog.length(v_marker)), v_marker) > 0 THEN
-    RAISE EXCEPTION 'P4.1 subscription inventory reservation anchor is ambiguous; migration aborted';
-  END IF;
+SELECT extensions.ok(
+  position('v_delivery_total:=0;' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0
+  AND position('v_total:=v_subtotal+v_delivery_total' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0
+  AND position('SET delivery_fee=v_delivery_total' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0
+  AND position('ORDER BY variant_id,COALESCE(vendor_id' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0,
+  'COD RPC preserves FREE delivery and deterministic zero-fee order-item snapshots'
+);
 
-  v_definition :=
-    pg_catalog.substr(v_definition, 1, v_start - 1)
-    || '    -- Milk is centrally supplied by Dairybuy; subscription delivery generation'
-    || E'\n    -- creates order snapshots but never reserves physical non-milk inventory.\n\n'
-    || pg_catalog.substr(v_definition, v_end);
+SELECT extensions.ok(
+  position('SELECT l.variant_id, sum(l.quantity)::integer' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0
+  AND position('SELECT l.one_variant_id' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) = 0
+  AND position('SELECT l.half_variant_id' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) = 0,
+  'COD checkout reserves physical stock only for non-milk lines; centrally supplied milk is excluded'
+);
 
-  IF pg_catalog.strpos(v_definition, 'public.inventory') > 0
-     OR pg_catalog.strpos(v_definition, 'public.inventory_movements') > 0 THEN
-    RAISE EXCEPTION 'P4.1 subscription generator still references physical inventory; migration aborted';
-  END IF;
-
-  EXECUTE v_definition;
-END;
-$migration$;
-
-COMMENT ON FUNCTION private.generate_subscription_deliveries(date) IS
-'Service-role-only subscription delivery generator. Subscriptions contain centrally supplied milk; it creates delivery/order/item snapshots without reserving physical non-milk inventory.';
-
-COMMIT;
+SELECT * FROM extensions.finish();
+ROLLBACK;
