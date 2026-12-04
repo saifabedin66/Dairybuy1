@@ -411,8 +411,12 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       // Auth E2E workflow. Never create a second Admin identity in the journey.
       const adminEmail = process.env["DAIRYBUY_ADMIN_E2E_EMAIL"];
       const adminPassword = process.env["DAIRYBUY_ADMIN_E2E_PASSWORD"];
-      expect(adminEmail?.toLowerCase()).toBe("dairybuy@gmail.com");
-      expect(adminPassword).toBeTruthy();
+      if (typeof adminEmail !== "string" || adminEmail.toLowerCase() !== "dairybuy@gmail.com") {
+        throw new Error("The canonical Primary Admin E2E email is missing or invalid.");
+      }
+      if (typeof adminPassword !== "string" || adminPassword.length === 0) {
+        throw new Error("The disposable Primary Admin E2E password is missing.");
+      }
       const { data: adminUsers, error: adminListError } = await service.auth.admin.listUsers({ page: 1, perPage: 1000 });
       expect(adminListError).toBeNull();
       const canonicalAdmin = adminUsers.users.find((user) => user.email?.toLowerCase() === adminEmail!.toLowerCase());
