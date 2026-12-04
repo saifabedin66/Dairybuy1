@@ -29,13 +29,13 @@ jobs:
     timeout-minutes: 35
     steps:
       - name: Checkout reviewed commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -43,10 +43,10 @@ jobs:
       - name: Set up isolated Supabase
         uses: supabase/setup-cli@v3
         with:
-          version: 3.0.0
+          version: 3.5.0
 
       - name: Start disposable local database
-        run: supabase start
+        run: supabase start --exclude realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Export loopback-only database credentials
         shell: bash
@@ -141,7 +141,7 @@ jobs:
 
       - name: Upload benchmark diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: dairybuy-storefront-performance-diagnostics
           path: |
@@ -151,7 +151,7 @@ jobs:
           retention-days: 7
 
       - name: Stop disposable Supabase
-        if: always()
+        if: ${{ always() && !cancelled() }}
         timeout-minutes: 2
         continue-on-error: true
         shell: bash

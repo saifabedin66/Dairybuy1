@@ -26,7 +26,7 @@ on:
       - ".github/workflows/reconcile-production-migration-history.yml"
       - ".github/workflows/production-apply-pending-migrations.yml"
   push:
-    branches: ["main", "feature/supabase-auth-flow", "feat/admin-p0-p8"]
+    branches: ["main", "feature/supabase-auth-flow"]
 
 # This workflow is verification-only. It must never push commits to a PR branch.
 permissions:
@@ -44,13 +44,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout reviewed commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -189,7 +189,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout reviewed commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -197,12 +197,12 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3
         with:
-          version: 3.0.0
+          version: 3.5.0
 
       # Starts a fresh local stack and applies only repository migrations.
       # No project ref, access token, DB password, or remote flag is supplied.
       - name: Start disposable local Supabase stack
-        run: supabase start
+        run: supabase start --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Run RBAC pgTAP regression test against local database
         run: supabase test db supabase/tests/database/rbac_customer_admin_boundary.test.sql
@@ -287,7 +287,7 @@ jobs:
         run: bash supabase/tests/concurrency/customer-cancel-vs-primary-admin-dispatch.sh
 
       - name: Stop disposable local Supabase stack
-        if: always()
+        if: ${{ always() && !cancelled() }}
         timeout-minutes: 2
         continue-on-error: true
         shell: bash
@@ -304,13 +304,13 @@ jobs:
     timeout-minutes: 35
     steps:
       - name: Checkout reviewed commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -318,11 +318,11 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3
         with:
-          version: 3.0.0
+          version: 3.5.0
 
       # No project ref, hosted token, DB password, or remote flag is supplied.
       - name: Start isolated local Supabase + Mailpit
-        run: supabase start
+        run: supabase start --exclude imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Export and validate loopback-only Supabase environment
         shell: bash
@@ -680,7 +680,7 @@ jobs:
 
       - name: Upload Playwright diagnostics on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: dairybuy-auth-e2e-diagnostics
           path: |
@@ -698,7 +698,7 @@ jobs:
           fi
 
       - name: Stop disposable local Supabase stack
-        if: always()
+        if: ${{ always() && !cancelled() }}
         timeout-minutes: 2
         continue-on-error: true
         shell: bash
