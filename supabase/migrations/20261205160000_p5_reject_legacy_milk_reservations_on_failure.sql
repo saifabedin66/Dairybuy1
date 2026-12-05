@@ -6,12 +6,12 @@ DO $migration$
 DECLARE
   v_definition text;
   v_anchor text := '  FOR v_inv IN';
-  v_guard text := E'  IF EXISTS (SELECT 1 FROM public.order_items oi WHERE oi.order_id=v_order.id)\\n'
-    || E'     AND NOT EXISTS (SELECT 1 FROM public.order_items oi WHERE oi.order_id=v_order.id AND oi.milk_type IS NULL)\\n'
-    || E'     AND EXISTS (SELECT 1 FROM public.inventory_movements im WHERE im.reference_id=v_order.id::text\\n'
-    || E'       AND im.movement_type IN (''order_reservation'',''order_reservation_release'')) THEN\\n'
-    || E'    RAISE EXCEPTION ''Centrally supplied milk subscription must not have physical inventory reservations'' USING ERRCODE=''23514'';\\n'
-    || E'  END IF;\\n';
+  v_guard text := E'  IF EXISTS (SELECT 1 FROM public.order_items oi WHERE oi.order_id=v_order.id)\n'
+    || E'     AND NOT EXISTS (SELECT 1 FROM public.order_items oi WHERE oi.order_id=v_order.id AND oi.milk_type IS NULL)\n'
+    || E'     AND EXISTS (SELECT 1 FROM public.inventory_movements im WHERE im.reference_id=v_order.id::text\n'
+    || E'       AND im.movement_type IN (''order_reservation'',''order_reservation_release'')) THEN\n'
+    || E'    RAISE EXCEPTION ''Centrally supplied milk subscription must not have physical inventory reservations'' USING ERRCODE=''23514'';\n'
+    || E'  END IF;\n';
   v_position integer;
 BEGIN
   SELECT pg_catalog.pg_get_functiondef(
