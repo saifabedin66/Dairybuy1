@@ -148,22 +148,28 @@ test.describe("Customer subscription lifecycle and isolation", () => {
     expect(Date.parse(resumed.data!.next_delivery_date!)).toBeGreaterThanOrEqual(Date.parse(beforePause.data!.next_delivery_date!));
 
     const skipDate = dateAfter(4);
+    await page.goto(`/account/subscriptions/${subscription.subscriptionId}`);
     const skipDateField = page.getByLabel("Skip a delivery");
     await skipDateField.fill(skipDate);
     await page.getByRole("button", { name: "Skip selected date" }).click();
     await expect(page).toHaveURL(/action=success/);
-    let skips = await admin.from("subscription_skip_records").select("id", { count: "exact" })
-      .eq("subscription_id", subscription.subscriptionId).eq("skip_date", skipDate);
-    expect(skips.error).toBeNull();
-    expect(skips.count).toBe(1);
+    await expect.poll(async () => {
+      const result = await admin.from("subscription_skip_records").select("id", { count: "exact" })
+        .eq("subscription_id", subscription.subscriptionId).eq("skip_date", skipDate);
+      expect(result.error).toBeNull();
+      return result.count;
+    }).toBe(1);
 
+    await page.goto(`/account/subscriptions/${subscription.subscriptionId}`);
     await page.getByLabel("Skip a delivery").fill(skipDate);
     await page.getByRole("button", { name: "Skip selected date" }).click();
     await expect(page).toHaveURL(/action=success/);
-    skips = await admin.from("subscription_skip_records").select("id", { count: "exact" })
+    const replayedSkips = await admin.from("subscription_skip_records").select("id", { count: "exact" })
       .eq("subscription_id", subscription.subscriptionId).eq("skip_date", skipDate);
-    expect(skips.count).toBe(1);
+    expect(replayedSkips.error).toBeNull();
+    expect(replayedSkips.count).toBe(1);
 
+    await page.goto(`/account/subscriptions/${subscription.subscriptionId}`);
     const itemResult = await admin.from("subscription_items").select("id,vendor_id").eq("subscription_id", subscription.subscriptionId).single();
     expect(itemResult.error).toBeNull();
     expect(itemResult.data?.vendor_id).toBeTruthy();
