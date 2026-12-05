@@ -113,7 +113,7 @@
 - [x] **Step 5: Confirm existing customer-auth E2E covers both queue and detail route denial.** Request actions continue to use the Admin guard and no service-role client was added.
 - [x] **Step 6: Run focused Vitest suites (17 tests passed); wire the focused Playwright journey into disposable CI.**
 - [x] **Step 7: Add the Admin E2E journey to the CI browser job and assert responsive queue rendering at 390px.**
-- [ ] **Step 8: Finish the focused Admin Playwright journey and confirm all result states on the exact branch head.** Run `47520033966` reached the failed-delivery action, then failed because the terminal failure message was not visible. Queue paging, dispatch, and completion progressed before that assertion; verify them again after the failure path is fixed.
+- [x] **Step 8: Finish the focused Admin Playwright journey and confirm all result states.** On PR #2 head `d7436883695f3d93887cc492c045d3b098896cde`, Auth CI run `47545245049` passed `auth-e2e`, including queue paging, dispatch, completion, failure, and COD-pending assertions. Performance run `47545244922` passed `load-smoke`. Any subsequent changes require a fresh exact-SHA CI gate.
 
 ### Task 5: P5 final gate and roadmap reconciliation
 
@@ -130,7 +130,7 @@
 
 - [x] **Step 1: Update the roadmap authorization statement to reflect P5 authorization while keeping P6–P8 roadmap-only; document the clean continuation branch required after the squash merge.**
 - [ ] **Step 2: Run `npm run lint`, `npm run typecheck`, `npm test`, focused P5 pgTAP and concurrency checks, all relevant subscription/Admin Playwright journeys, and `npm run build`; record actual output and any existing unrelated failure explicitly.**
-- [ ] **Step 3: Inspect the complete diff, all forward-only migrations, function grants/search paths, RLS, generated types, workflow path filters, and branch status; verify no production setting or hosted database changed.**
+- [ ] **Step 3: Inspect the complete diff, all forward-only migrations, function grants/search paths, RLS, generated types, workflow path filters, and branch status; verify no production setting or hosted database changed. Include both completion and failed-delivery stale-reservation guards.**
 - [ ] **Step 4: Re-run the applicable GitHub CI checks on the exact final SHA and record the SHA and check results in the phase report.**
 - [ ] **Step 5: Commit the roadmap and final evidence update. Stop for owner review before advancing to P6; do not merge or deploy.**
 
@@ -143,3 +143,6 @@
 - Delivery completion does not record COD cash collection.
 - Lint, typecheck, unit, relevant pgTAP, concurrency, E2E, and build gates pass on the exact reviewed branch head; any unrelated failures are identified and resolved or explicitly reported before phase completion.
 - No merge, hosted database migration, production scheduler change, or deployment occurs under this plan.
+
+
+**P5 closeout addendum (2026-12-05):** The Admin E2E journey is now green on PR #2's verified head `d7436883695f3d93887cc492c045d3b098896cde`. The final inventory audit found the same stale legacy reservation risk on the failed-delivery RPC: the earlier P5 migration permits zero releases for all-milk deliveries but would still release stale legacy reservation movements if present. A forward-only guard has now been added in `20261205160000_p5_reject_legacy_milk_reservations_on_failure.sql`, with a P4.1 pgTAP structural assertion. This new migration and test have not yet run in CI; the next gate must verify them on the new exact head. The pgTAP guard assertions are structural, not yet a behavioral stale-movement/unchanged-stock proof.
