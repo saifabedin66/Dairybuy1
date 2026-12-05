@@ -497,7 +497,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       await expect(page.getByRole("heading", { name: "Order delivered" })).toBeVisible();
       const { data: deliveredOrder, error: deliveredError } = await service
         .from("orders")
-        .select("status,order_type,payment_method,payment_status,total_paise,delivery_date")
+        .select("status,order_number,order_type,payment_method,payment_status,total_paise,delivery_date")
         .eq("id", deliveryOrderId)
         .single();
       expect(deliveredError).toBeNull();
