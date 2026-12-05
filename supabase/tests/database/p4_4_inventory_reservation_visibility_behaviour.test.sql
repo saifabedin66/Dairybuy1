@@ -126,6 +126,7 @@ CREATE TEMP TABLE p44_page_one (LIKE p44_result) ON COMMIT DROP;
 CREATE TEMP TABLE p44_page_two (LIKE p44_result) ON COMMIT DROP;
 CREATE TEMP TABLE p44_status_filter (LIKE p44_result) ON COMMIT DROP;
 CREATE TEMP TABLE p44_area_filter (LIKE p44_result) ON COMMIT DROP;
+GRANT SELECT ON p44_context TO authenticated;
 GRANT INSERT,SELECT ON p44_result,p44_page_one,p44_page_two,p44_status_filter,p44_area_filter TO authenticated;
 
 SET LOCAL ROLE authenticated;
