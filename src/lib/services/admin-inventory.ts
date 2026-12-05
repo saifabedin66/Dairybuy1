@@ -46,6 +46,12 @@ export function isValidInventoryId(value: string): boolean {
   );
 }
 
+export function isValidServiceAreaId(value: string): boolean {
+  // PostgreSQL accepts UUID values independently of RFC version/variant bits;
+  // the launch service area uses the all-zero seed namespace.
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
 export function isValidIdempotencyKey(value: string): boolean {
   return isValidInventoryId(value);
 }

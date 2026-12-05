@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths:
       - "src/app/**"
+      - "supabase/config.toml"
+      - "supabase/migrations/**"
       - "src/lib/services/storefront-server.ts"
       - "src/lib/services/catalogue-db-service.ts"
       - "src/lib/services/vendor-db-service.ts"
@@ -14,6 +16,13 @@ on:
       - "e2e/mobile-touch-smoke.spec.ts"
       - "package.json"
       - "package-lock.json"
+      - ".github/scripts/**"
+      - "docs/ADMIN_P0_P8_EXECUTION_PLAN.md"
+      - "docs/ADMIN_P3_ORDERS_DELIVERY_OPERATIONS_PLAN.md"
+      - "docs/DAIRYBUY_UNIFIED_ADMIN_ARCHITECTURE_SPEC_2026-11-27.md"
+      - "docs/HOSTINGER_PRODUCTION_RELEASE_CHECKLIST.md"
+      - "docs/PRODUCTION_MIGRATION_MANIFEST.md"
+      - "docs/superpowers/plans/**"
       - ".github/workflows/storefront-performance.yml"
 
 permissions:
@@ -29,13 +38,13 @@ jobs:
     timeout-minutes: 35
     steps:
       - name: Checkout reviewed commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -43,16 +52,17 @@ jobs:
       - name: Set up isolated Supabase
         uses: supabase/setup-cli@v3
         with:
-          version: 3.0.0
+          version: 3.5.0
 
       - name: Start disposable local database
-        run: supabase start
+        run: bash .github/scripts/start-supabase-with-retry.sh --exclude realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Export loopback-only database credentials
         shell: bash
         run: |
           set -euo pipefail
           set -a
+          # shellcheck source=/dev/null
           source <(supabase status -o env)
           set +a
           case "${API_URL:-}" in
@@ -80,7 +90,7 @@ jobs:
         run: |
           npm run start -- -H 127.0.0.1 > /tmp/dairybuy-next.log 2>&1 &
           echo $! > /tmp/dairybuy-next.pid
-          for attempt in {1..60}; do
+          for _ in {1..60}; do
             if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then exit 0; fi
             sleep 2
           done
@@ -141,7 +151,7 @@ jobs:
 
       - name: Upload benchmark diagnostics
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: dairybuy-storefront-performance-diagnostics
           path: |
@@ -151,7 +161,7 @@ jobs:
           retention-days: 7
 
       - name: Stop disposable Supabase
-        if: always()
+        if: ${{ always() && !cancelled() }}
         timeout-minutes: 2
         continue-on-error: true
         shell: bash

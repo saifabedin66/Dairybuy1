@@ -1,10 +1,10 @@
 # Dairybuy Production Migration Manifest
 
-**Repository:** `aryankhanstudent19-a11y/Dairybuy1` (canonical project source from 2026-11-25)  
+**Canonical repository:** `editorsasaQs/Dairybuy1`  
 **Original source baseline:** `main` at `4bbf3ae06a6d6b0f16541ff3f9f377f623fe75fb`; COD-only hardening authored on `cod-only-launch-guard-20261122`.  
-**Historical audit scope:** 56-file baseline plus launch migrations #57–#58. This document is stale and is not a production deployment manifest until the 63-file source tree and hosted ledgers are reconciled.  
-**Historical database state:** The old 58-version audit is superseded. The 2026-11-25 environment audit reports 61 migration versions in each hosted ledger, with timestamp drift and three newer customer-feedback migrations absent from both hosted environments.  
-**Current decision:** Do not use the old 58-file count or historical Production-empty claim. The current source tree contains 63 SQL files; a new full ordered manifest and exact Dev/Production ledger reconciliation are release blockers.
+**Historical audit scope:** 56-file baseline plus launch migrations #57–#58. The 63-file manifest below is historical and is not a production deployment manifest.  
+**Historical database state:** All counts and environment findings below are historical snapshots, superseded by the 2026-12-04 read-only ledger comparison in `docs/HOSTINGER_PRODUCTION_RELEASE_CHECKLIST.md`.  
+**Current decision:** Do not use the 58-file or 63-file counts below, or any historical Production-empty claim. On 2026-12-04, canonical `main` contained 71 SQL migration files, Dev had 67 ledger records and Production had 70. Exact SQL-body and schema reconciliation remain release blockers; see the current Hostinger release checklist.
 
 ## 1. Repository ↔ Development ledger reconciliation
 

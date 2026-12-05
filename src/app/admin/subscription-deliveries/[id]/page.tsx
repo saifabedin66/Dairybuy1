@@ -1,12 +1,8 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Container } from "@/components/brand/Container";
-import { isAdminOrOwner } from "@/lib/services/auth-service";
 import { isValidSubscriptionDeliveryId } from "@/lib/services/admin-subscription-deliveries";
-import {
-  createSupabaseServerClient,
-  isServerSupabaseConfigured,
-} from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/services/admin-authorization";
 import { DeliveryActions } from "./DeliveryActions";
 
 export const dynamic = "force-dynamic";
@@ -47,28 +43,7 @@ export default async function AdminSubscriptionDeliveryDetailPage({
   const { id } = await params;
   if (!isValidSubscriptionDeliveryId(id)) notFound();
 
-  if (!isServerSupabaseConfigured()) {
-    redirect("/login?next=" + encodeURIComponent("/admin/subscription-deliveries/" + id));
-  }
-
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    redirect("/login?next=" + encodeURIComponent("/admin/subscription-deliveries/" + id));
-  }
-
-  const { data: roles, error: roleError } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id);
-
-  if (roleError || !(roles ?? []).some((entry) => isAdminOrOwner(entry.role))) {
-    redirect("/account");
-  }
+  const { supabase } = await requireAdmin();
 
   const { data: delivery, error: deliveryError } = await supabase
     .from("subscription_deliveries")

@@ -4,7 +4,7 @@
 
 begin;
 
-select extensions.plan(30);
+select extensions.plan(32);
 
 select extensions.ok(
   (select relrowsecurity from pg_class where oid='public.carts'::regclass),
@@ -65,35 +65,36 @@ select extensions.ok(
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 set local role anon;
 select extensions.ok((select count(*) > 0 from public.public_catalogue), 'anon can read the safe public catalogue');
-select extensions.ok(not public.is_staff(), 'anon helper wrapper reports not staff');
+select extensions.ok(NOT has_schema_privilege('anon','private','USAGE'), 'anon cannot reach private authorization helpers through public invoker wrappers');
 reset role;
 
--- Existing owner helper behavior and seeded catalogue remain intact.
-select set_config(
-  'request.jwt.claim.sub',
-  (select user_id::text from public.user_roles where role='owner' limit 1),
-  true
-);
+-- Only the verified primary identity receives operational Admin access.
+insert into auth.users
+  (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+values
+  ('99999999-9999-4999-8999-999999999999','authenticated','authenticated',
+   'Dairybuy@gmail.com','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
+update public.user_roles
+set role='admin'::public.user_role_enum
+where user_id='99999999-9999-4999-8999-999999999999';
+
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999999',true);
 select set_config(
   'request.jwt.claims',
-  json_build_object(
-    'sub', (select user_id::text from public.user_roles where role='owner' limit 1),
-    'role', 'authenticated'
-  )::text,
+  '{"sub":"99999999-9999-4999-8999-999999999999","role":"authenticated"}',
   true
 );
 set local role authenticated;
-select extensions.ok(public.is_owner(), 'owner retains owner helper access');
-select extensions.ok(public.has_staff_permission('manage_catalogue'::public.staff_permission_enum), 'owner retains staff permission helper access');
-select extensions.ok((select count(*) = 12 from public.products), 'owner can still read all 12 seeded products');
+select extensions.ok(public.is_admin_or_owner(), 'verified primary Admin retains Admin authorization');
+select extensions.ok(public.is_staff(), 'verified primary Admin retains staff access');
+select extensions.ok(public.has_staff_permission('manage_catalogue'::public.staff_permission_enum), 'primary Admin retains staff permission access');
+select extensions.ok(not public.is_owner(), 'legacy owner helper does not grant a second privileged login');
+select extensions.ok((select count(*) = 12 from public.products), 'primary Admin can read all 12 seeded products');
 reset role;
 
--- A different authenticated identity cannot see the owner's cart.
+-- A different authenticated identity cannot see the primary Admin's cart.
 insert into public.carts(customer_id, status)
-select user_id, 'active'
-from public.user_roles
-where role='owner'
-limit 1;
+values ('99999999-9999-4999-8999-999999999999', 'active');
 
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
 select set_config(
@@ -104,7 +105,7 @@ select set_config(
 set local role authenticated;
 select extensions.ok(
   (select count(*) = 0 from public.carts),
-  'non-owner authenticated user cannot see another customer cart'
+  'non-Admin authenticated user cannot see the primary Admin cart'
 );
 
 reset role;

@@ -1,6 +1,25 @@
 -- Phase 4.6.1 physical inventory receipt and adjustment security contract.
 BEGIN;
-SELECT extensions.plan(11);
+SELECT extensions.plan(17);
+
+SELECT extensions.diag(pg_catalog.format(
+  'receipt wrapper definer=%s acl=%s anon=%s authenticated=%s private authenticated=%s private acl=%s',
+  (SELECT prosecdef FROM pg_proc WHERE oid='public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)'::regprocedure),
+  (SELECT proacl::text FROM pg_proc WHERE oid='public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)'::regprocedure),
+  has_function_privilege('anon','public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE'),
+  has_function_privilege('authenticated','public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE'),
+  has_function_privilege('authenticated','private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE'),
+  (SELECT proacl::text FROM pg_proc WHERE oid='private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)'::regprocedure)
+));
+SELECT extensions.diag(pg_catalog.format(
+  'adjustment wrapper definer=%s acl=%s anon=%s authenticated=%s private authenticated=%s private acl=%s',
+  (SELECT prosecdef FROM pg_proc WHERE oid='public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)'::regprocedure),
+  (SELECT proacl::text FROM pg_proc WHERE oid='public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)'::regprocedure),
+  has_function_privilege('anon','public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE'),
+  has_function_privilege('authenticated','public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE'),
+  has_function_privilege('authenticated','private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE'),
+  (SELECT proacl::text FROM pg_proc WHERE oid='private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)'::regprocedure)
+));
 
 SELECT extensions.ok(
   to_regprocedure('public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)') IS NOT NULL
@@ -16,11 +35,21 @@ SELECT extensions.ok(
 );
 
 SELECT extensions.ok(
-  NOT has_function_privilege('anon','public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE')
-  AND has_function_privilege('authenticated','public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE')
-  AND has_function_privilege('authenticated','private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE')
-  AND NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)'::regprocedure),
-  'authenticated-only public receipt wrapper is SECURITY INVOKER and calls the guarded private implementation'
+  NOT has_function_privilege('anon','public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE'),
+  'anonymous callers cannot execute the public receipt wrapper'
+);
+SELECT extensions.ok(
+  has_function_privilege('authenticated','public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE'),
+  'authenticated callers can reach the guarded public receipt wrapper'
+);
+SELECT extensions.ok(
+  has_function_privilege('authenticated','private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE'),
+  'only authenticated callers can reach the guarded private receipt implementation'
+);
+SELECT extensions.ok(
+  NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)'::regprocedure),
+  'public receipt wrapper is SECURITY INVOKER and relies on the guarded private implementation'
 );
 
 SELECT extensions.ok(
@@ -37,11 +66,21 @@ SELECT extensions.ok(
 );
 
 SELECT extensions.ok(
-  NOT has_function_privilege('anon','public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE')
-  AND has_function_privilege('authenticated','public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE')
-  AND has_function_privilege('authenticated','private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE')
-  AND NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)'::regprocedure),
-  'authenticated-only public adjustment wrapper is SECURITY INVOKER and calls the guarded private implementation'
+  NOT has_function_privilege('anon','public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE'),
+  'anonymous callers cannot execute the public adjustment wrapper'
+);
+SELECT extensions.ok(
+  has_function_privilege('authenticated','public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE'),
+  'authenticated callers can reach the guarded public adjustment wrapper'
+);
+SELECT extensions.ok(
+  has_function_privilege('authenticated','private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE'),
+  'only authenticated callers can reach the guarded private adjustment implementation'
+);
+SELECT extensions.ok(
+  NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)'::regprocedure),
+  'public adjustment wrapper is SECURITY INVOKER and relies on the guarded private implementation'
 );
 
 SELECT extensions.ok(

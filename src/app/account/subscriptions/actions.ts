@@ -75,7 +75,7 @@ export async function customerSubscriptionAction(formData: FormData) {
           !datePattern.test(effectiveFrom) || !uuidPattern.test(idempotencyKey)) {
         throw new Error("Invalid vendor change request");
       }
-      const rpc = supabase.rpc as unknown as (
+      const rpc = supabase.rpc.bind(supabase) as unknown as (
         name: string,
         args: Record<string, string>,
       ) => Promise<{ error: { message?: string } | null }>;
@@ -90,7 +90,14 @@ export async function customerSubscriptionAction(formData: FormData) {
     } else {
       throw new Error("Unsupported subscription action");
     }
-  } catch {
+  } catch (error) {
+    console.error("[subscriptions:customer-action] request failed", {
+      action,
+      code: typeof error === "object" && error !== null && "code" in error
+        ? String(error.code)
+        : undefined,
+      message: error instanceof Error ? error.message : "Unknown error",
+    });
     failed = true;
   }
 

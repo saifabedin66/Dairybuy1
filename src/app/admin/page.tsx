@@ -1,11 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
-import { isAdminOrOwner } from "@/lib/services/auth-service";
-import {
-  createSupabaseServerClient,
-  isServerSupabaseConfigured,
-} from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/services/admin-authorization";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -57,24 +52,7 @@ function ModuleLink({
 }
 
 export default async function AdminHomePage() {
-  if (!isServerSupabaseConfigured()) redirect("/login?next=/admin");
-
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) redirect("/login?next=/admin");
-
-  const { data: roles, error: roleError } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id);
-
-  if (roleError || !(roles ?? []).some((entry) => isAdminOrOwner(entry.role))) {
-    redirect("/account");
-  }
+  const { supabase } = await requireAdmin();
 
   const [ordersResult, scheduledResult, failedResult] = await Promise.all([
     supabase
@@ -145,7 +123,7 @@ export default async function AdminHomePage() {
           <div className="mb-4">
             <h2 className="text-xl font-bold text-[#141923]">Operations modules</h2>
             <p className="mt-1 text-sm text-[#64748B]">
-              Existing protected workflows. Access remains limited to owners and admins.
+              Existing protected workflows. Access remains limited to the single primary Dairybuy Admin.
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
@@ -168,6 +146,21 @@ export default async function AdminHomePage() {
               href="/admin/customers"
               title="Customer management"
               description="Search registered customer accounts, review contact details and inspect recent authentication activity."
+            />
+            <ModuleLink
+              href="/admin/catalogue"
+              title="Catalogue management"
+              description="Manage product categories, products, variants, pack sizes and image references."
+            />
+            <ModuleLink
+              href="/admin/vendors"
+              title="Vendor management"
+              description="Manage internal milk suppliers, approval state and vendor-product mappings."
+            />
+            <ModuleLink
+              href="/admin/pricing"
+              title="Vendor pricing"
+              description="Review current and historical vendor rates, effective dates and customer-facing totals."
             />
           </div>
         </section>

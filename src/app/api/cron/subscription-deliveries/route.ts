@@ -1,22 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/admin";
+import { getKolkataDate } from "@/lib/services/kolkata-date";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const headers = { "Cache-Control": "no-store" };
-
-function getKolkataDate(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values["year"]}-${values["month"]}-${values["day"]}`;
-}
 
 function isAuthorized(request: Request, secret: string): boolean {
   const authorization = request.headers.get("authorization") ?? "";

@@ -1,6 +1,6 @@
 -- Stage B3 lifecycle, delivery generation and inventory security contract.
 BEGIN;
-SELECT extensions.plan(14);
+SELECT extensions.plan(15);
 
 SELECT extensions.ok(to_regprocedure('private.generate_subscription_deliveries(date)') IS NOT NULL,
   'service-role delivery generator exists');
@@ -54,6 +54,12 @@ SELECT extensions.ok(NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.audit_
   AND has_table_privilege('authenticated','public.inventory_movements','SELECT')
   AND has_table_privilege('authenticated','public.orders','SELECT'),
   'inventory reconciliation is SECURITY INVOKER and enforces owner/admin authorization through RLS');
+
+SELECT extensions.ok(
+  position('public.inventory' IN pg_get_functiondef('private.generate_subscription_deliveries(date)'::regprocedure)) = 0
+  AND position('public.inventory_movements' IN pg_get_functiondef('private.generate_subscription_deliveries(date)'::regprocedure)) = 0,
+  'centrally supplied subscription milk never reserves or mutates physical non-milk inventory'
+);
 
 SELECT * FROM extensions.finish();
 ROLLBACK;

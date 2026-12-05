@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from '@/lib/supabase/types';
+import type { Database, Tables } from '@/lib/supabase/types';
 import type {
   CategoryMeta,
   ProductCategory,
@@ -8,6 +8,7 @@ import type {
 } from '@/lib/services/catalogue-service';
 
 type PublicCatalogueRow = Database['public']['Views']['public_catalogue']['Row'];
+type ProductImageRow = Pick<Tables<'product_images'>, 'product_id' | 'image_url' | 'alt_text' | 'is_primary' | 'display_order'>;
 export type CatalogueQueryClient = SupabaseClient<Database>;
 
 const CATEGORY_IDS = new Set<ProductCategory>([
@@ -42,7 +43,12 @@ function required<T>(value: T | null, field: string): T {
 
 export function mapPublicCatalogueRows(
   rows: readonly PublicCatalogueRow[],
+  images: readonly ProductImageRow[] = [],
 ): { categories: CategoryMeta[]; products: ProductItem[] } {
+  const imageByProduct = new Map<string, ProductImageRow>();
+  for (const image of [...images].sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.display_order - b.display_order)) {
+    if (!imageByProduct.has(image.product_id)) imageByProduct.set(image.product_id, image);
+  }
   const categoryMap = new Map<string, CategoryMeta>();
   const productMap = new Map<string, ProductItem>();
 
@@ -63,6 +69,7 @@ export function mapPublicCatalogueRows(
     let product = productMap.get(productId);
     if (!product) {
       const presentation = PRESENTATION[productId] ?? FALLBACK_PRESENTATION;
+      const image = imageByProduct.get(productId);
       product = {
         id: productId,
         categoryId: categoryId as ProductCategory,
@@ -70,8 +77,8 @@ export function mapPublicCatalogueRows(
         slug: required(row.product_slug, 'product_slug'),
         subtitle: row.product_subtitle ?? '',
         description: row.product_description ?? '',
-        image: presentation.image,
-        imageAlt: presentation.imageAlt,
+        image: image?.image_url ?? presentation.image,
+        imageAlt: image?.alt_text ?? presentation.imageAlt,
         requiresVendorSelection: required(row.product_requires_vendor_selection, 'product_requires_vendor_selection'),
         productType: required(row.product_type, 'product_type'),
         featured: presentation.featured ?? false,
@@ -136,5 +143,15 @@ export async function getDatabaseCatalogue(
   const { data, error } = await query;
   if (error) throw error;
 
-  return mapPublicCatalogueRows(data ?? []);
+  const productIds = [...new Set((data ?? []).flatMap((row) => row.product_id ? [row.product_id] : []))];
+  const imageResult = productIds.length
+    ? await supabase.from('product_images')
+        .select('product_id,image_url,alt_text,is_primary,display_order')
+        .in('product_id', productIds)
+        .order('is_primary', { ascending: false })
+        .order('display_order', { ascending: true })
+    : { data: [], error: null };
+  if (imageResult.error) throw imageResult.error;
+
+  return mapPublicCatalogueRows(data ?? [], imageResult.data ?? []);
 }

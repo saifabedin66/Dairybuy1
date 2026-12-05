@@ -8,8 +8,9 @@ select extensions.plan(31);
 
 -- Schema and auth provisioning baseline.
 select extensions.ok(
-  (select count(*) = 34 from pg_tables where schemaname = 'public' and rowsecurity),
-  'all 34 public tables have row-level security enabled'
+  (select count(*) > 0 and bool_and(rowsecurity)
+   from pg_tables where schemaname = 'public'),
+  'all public tables have row-level security enabled'
 );
 select extensions.ok(to_regclass('public.profiles') is not null, 'profiles table exists');
 select extensions.ok(to_regclass('public.user_roles') is not null, 'user_roles table exists');
@@ -30,34 +31,34 @@ select extensions.ok(
   'auth.users signup trigger exists'
 );
 
--- Simulate the already-created owner account using transaction-local JWT claims.
--- Set claims before switching to authenticated so the owner UUID can be resolved
--- under the database test runner's privileged session.
-select set_config(
-  'request.jwt.claim.sub',
-  (select user_id::text from public.user_roles where role = 'owner' limit 1),
-  true
-);
+-- Provision the one approved primary Admin identity for this isolated test.
+insert into auth.users
+  (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+values
+  ('99999999-9999-4999-8999-999999999999','authenticated','authenticated',
+   'Dairybuy@gmail.com','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
+update public.user_roles
+set role='admin'::public.user_role_enum
+where user_id='99999999-9999-4999-8999-999999999999';
+
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999999',true);
 select set_config(
   'request.jwt.claims',
-  json_build_object(
-    'sub', (select user_id::text from public.user_roles where role = 'owner' limit 1),
-    'role', 'authenticated'
-  )::text,
+  '{"sub":"99999999-9999-4999-8999-999999999999","role":"authenticated"}',
   true
 );
 set local role authenticated;
 
-select extensions.ok(public.is_owner(), 'owner is_owner helper returns true');
-select extensions.ok(public.is_admin_or_owner(), 'owner admin-or-owner helper returns true');
-select extensions.ok(public.is_staff(), 'owner is_staff helper returns true');
+select extensions.ok(not public.is_owner(), 'primary Admin does not grant legacy owner access');
+select extensions.ok(public.is_admin_or_owner(), 'verified primary Admin is authorized');
+select extensions.ok(public.is_staff(), 'verified primary Admin is staff');
 select extensions.ok(
-  (select count(*) = 2 from public.user_roles where user_id = auth.uid()),
-  'owner can read their two assigned roles'
+  (select count(*) = 1 from public.user_roles where user_id = auth.uid()),
+  'primary Admin has exactly one role assignment'
 );
 select extensions.ok(
   (select count(*) = 12 from public.products),
-  'owner can read the seeded product catalogue'
+  'primary Admin can read the seeded product catalogue'
 );
 
 -- A non-owner authenticated identity must not gain staff/owner privileges.
@@ -81,12 +82,12 @@ select extensions.ok((select count(*) = 0 from public.profiles), 'ordinary user 
 reset role;
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
-select extensions.ok(not public.is_owner(), 'anonymous visitor is not owner');
-select extensions.ok(not public.is_admin_or_owner(), 'anonymous visitor is not admin or owner');
-select extensions.ok(not public.is_staff(), 'anonymous visitor is not staff');
+select extensions.ok(not has_schema_privilege('anon','private','USAGE'), 'anonymous visitor cannot resolve private authorization helpers');
+select extensions.ok(not has_table_privilege('anon','public.user_roles','SELECT'), 'anonymous visitor cannot read role assignments');
+select extensions.ok(not has_table_privilege('anon','public.audit_logs','SELECT'), 'anonymous visitor cannot read Admin audit records');
 select extensions.ok((select count(*) = 12 from public.products), 'anonymous visitor can read active public products');
-select extensions.ok((select count(*) = 0 from public.orders), 'anonymous visitor cannot read orders');
-select extensions.ok((select count(*) = 0 from public.profiles), 'anonymous visitor cannot read profiles');
+select extensions.ok(not has_table_privilege('anon','public.orders','SELECT'), 'anonymous visitor has no direct orders table access');
+select extensions.ok(not has_table_privilege('anon','public.profiles','SELECT'), 'anonymous visitor has no direct profiles table access');
 
 -- Privilege hardening checks.
 reset role;

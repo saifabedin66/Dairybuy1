@@ -19,6 +19,7 @@ on:
       - "package-lock.json"
       - "next.config.*"
       - "tsconfig.json"
+      - ".github/scripts/**"
       - ".github/workflows/auth-pr-checks.yml"
       - ".github/workflows/production-health-verification.yml"
       - ".github/workflows/production-db-migrations.yml"
@@ -44,19 +45,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout reviewed commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
 
       - name: Install locked dependencies
         run: npm ci
+
+      - name: Validate CI helper shell syntax
+        run: bash -n .github/scripts/start-supabase-with-retry.sh .github/scripts/test-start-supabase-with-retry.sh supabase/tests/concurrency/subscription-delivery-generation-concurrency.sh
+
+      - name: Test bounded Supabase startup retry contract
+        run: bash .github/scripts/test-start-supabase-with-retry.sh
+
+      - name: Set up Go for actionlint
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.24.x'
+
+      - name: Validate GitHub Actions workflows with actionlint
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 .github/workflows/*.yml
 
       - name: Validate GitHub Actions workflow YAML syntax
         shell: bash
@@ -70,10 +85,10 @@ jobs:
           src/app/api/cart/route.ts
           src/app/api/orders/route.ts
           src/app/api/orders/route.test.ts
-          src/app/api/orders/[id]/cancel/route.ts
-          src/app/api/orders/[id]/confirm-delivery/route.ts
+          'src/app/api/orders/[id]/cancel/route.ts'
+          'src/app/api/orders/[id]/confirm-delivery/route.ts'
           src/components/orders/ConfirmDeliveryButton.tsx
-          src/app/api/orders/[id]/cancel/route.test.ts
+          'src/app/api/orders/[id]/cancel/route.test.ts'
           src/app/account/orders/page.tsx
           src/components/orders/CancelOrderButton.tsx
           src/components/milk/HomeMilkConfigurator.tsx
@@ -88,13 +103,17 @@ jobs:
           src/lib/services/cart-service.ts
           src/lib/milk.ts
           src/app/checkout/page.tsx
-          src/app/orders/[id]/page.tsx
+          'src/app/orders/[id]/page.tsx'
           src/components/checkout/CheckoutClient.tsx
           src/components/bag/BagContext.tsx
           src/lib/bag.ts
           src/lib/services/auth-service.ts
           src/lib/services/order-address-snapshot.ts
           src/lib/services/order-address-snapshot.test.ts
+          src/app/api/cron/subscription-deliveries/route.ts
+          src/app/api/cron/subscription-deliveries/route.test.ts
+          src/lib/services/kolkata-date.ts
+          src/lib/services/kolkata-date.test.ts
           src/lib/services/__tests__/auth-and-security.test.ts
           src/lib/services/database-cart-service.ts
           src/lib/services/persisted-cart-service.ts
@@ -110,15 +129,27 @@ jobs:
           src/app/login/page.tsx
           src/app/signup/page.tsx
           src/app/account/page.tsx
-          src/app/orders/[id]/page.tsx
+          'src/app/orders/[id]/page.tsx'
           src/app/admin/orders/page.tsx
-          src/app/admin/orders/[id]/page.tsx
+          'src/app/admin/orders/[id]/page.tsx'
           src/lib/supabase/types.ts
           src/components/layout/SiteHeader.tsx
+          src/components/layout/StorefrontFooter.tsx
+          src/app/layout.tsx
+          src/app/admin/layout.tsx
+          'src/app/admin/orders/[id]/actions.ts'
+          src/app/admin/cod/page.tsx
+          'src/app/admin/cod/[orderId]/page.tsx'
+          src/app/admin/cod/actions.ts
+          src/app/admin/cod/actions.test.ts
+          src/lib/services/admin-authorization.ts
           playwright.config.ts
           e2e/auth.spec.ts
+          e2e/admin-p2-happy-path.spec.ts
           e2e/checkout-validation.spec.ts
           e2e/cod-customer-journey.spec.ts
+          e2e/admin-p3-mobile-smoke.spec.ts
+          'src/app/admin/subscription-deliveries/[id]/actions.test.ts'
           src/app/api/subscriptions/quote/route.ts
           src/app/api/subscriptions/quote/route.test.ts
           src/app/api/subscriptions/checkout/route.ts
@@ -126,13 +157,16 @@ jobs:
           src/app/api/cron/subscription-deliveries/route.ts
           src/app/api/cron/subscription-deliveries/route.test.ts
           src/app/admin/subscription-deliveries/page.tsx
-          src/app/admin/subscription-deliveries/[id]/page.tsx
-          src/app/admin/subscription-deliveries/[id]/actions.ts
-          src/app/admin/subscription-deliveries/[id]/DeliveryActions.tsx
+          e2e/subscription-lifecycle.spec.ts
+          e2e/admin-subscription-deliveries.spec.ts
+          'src/app/admin/subscription-deliveries/[id]/page.tsx'
+          'src/app/admin/subscription-deliveries/[id]/actions.ts'
+          'src/app/admin/subscription-deliveries/[id]/DeliveryActions.tsx'
           src/lib/services/admin-subscription-deliveries.ts
           src/lib/services/admin-subscription-deliveries.test.ts
           src/app/account/subscriptions/page.tsx
-          src/app/account/subscriptions/[id]/page.tsx
+          src/app/account/subscriptions/actions.ts
+          'src/app/account/subscriptions/[id]/page.tsx'
           src/app/account/subscriptions/new/page.tsx
           src/app/milk/page.tsx
           src/components/subscriptions/SubscriptionCheckoutClient.tsx
@@ -145,8 +179,18 @@ jobs:
           src/app/admin/inventory/page.tsx
           src/app/admin/page.tsx
           src/app/admin/customers/page.tsx
-          src/app/admin/customers/[id]/page.tsx
+          'src/app/admin/customers/[id]/page.tsx'
           src/app/admin/customers/CustomerActivityRealtimeStatus.tsx
+          src/app/admin/catalogue/actions.ts
+          src/app/admin/catalogue/CatalogueForms.tsx
+          src/app/admin/catalogue/page.tsx
+          src/app/admin/vendors/VendorForms.tsx
+          src/app/admin/vendors/page.tsx
+          src/app/admin/pricing/page.tsx
+          src/app/admin/pricing/actions.ts
+          src/app/admin/pricing/VendorRateForm.tsx
+          src/lib/services/catalogue-db-service.ts
+          src/lib/services/catalogue-db-service.test.ts
           src/app/admin/inventory/actions.ts
           src/app/admin/inventory/InventoryOperations.tsx
           src/lib/services/admin-inventory.ts
@@ -167,7 +211,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout reviewed commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -175,15 +219,37 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3
         with:
-          version: 3.0.0
+          version: 3.5.0
 
       # Starts a fresh local stack and applies only repository migrations.
       # No project ref, access token, DB password, or remote flag is supplied.
       - name: Start disposable local Supabase stack
-        run: supabase start
+        run: bash .github/scripts/start-supabase-with-retry.sh --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      # Lint application-facing functions. The default scans every schema,
+      # including pgTAP internals and private RPCs that use runtime temp
+      # tables, which produces plpgsql_check false positives. Private RPC
+      # behavior and grants are exercised by the pgTAP regressions below.
+      - name: Lint public application schema
+        run: supabase db lint --schema public --fail-on error
+
+      - name: Run disposable local Supabase security advisors
+        run: supabase db advisors --type security --fail-on error
 
       - name: Run RBAC pgTAP regression test against local database
         run: supabase test db supabase/tests/database/rbac_customer_admin_boundary.test.sql
+      - name: Run P0 single Super Admin security regression
+        run: supabase test db supabase/tests/database/single_super_admin_security_boundary.test.sql
+      - name: Run customer and operations RLS isolation regression
+        run: supabase test db supabase/tests/database/rls_customer_isolation_hardening.test.sql
+      - name: Run split RLS write-policy regression
+        run: supabase test db supabase/tests/database/rls_permissive_policy_split.test.sql
+      - name: Run Phase 4 security hardening regression
+        run: supabase test db supabase/tests/database/phase4_security_hardening.test.sql
+      - name: Run database security smoke regression
+        run: supabase test db supabase/tests/database/security_smoke.test.sql
+      - name: Run sensitive table grants regression
+        run: supabase test db supabase/tests/database/sensitive_table_grants.test.sql
       - name: Run authenticated cart persistence regression
         run: supabase test db supabase/tests/database/cart_persistence.test.sql
       - name: Run cart security regression
@@ -192,11 +258,28 @@ jobs:
       - name: Run two-customer subscription RLS isolation regression
         run: supabase test db supabase/tests/database/customer_auth_isolation.test.sql
 
+      - name: Run legacy manager and primary Admin role boundary regression
+        run: supabase test db supabase/tests/database/customer_admin_role_boundary.test.sql
+
+      - name: Run cross-customer cart mutation isolation regression
+        run: supabase test db supabase/tests/database/customer_cart_mutation_isolation.test.sql
+
+      - name: Run final delivery and cancellation policy regression
+        run: supabase test db supabase/tests/database/final_delivery_cancellation_policy.test.sql
+
+      - name: Run RLS auth initPlan optimization regression
+        run: supabase test db supabase/tests/database/rls_auth_initplan_optimization.test.sql
+
+      - name: Run unindexed foreign-key index regression
+        run: supabase test db supabase/tests/database/unindexed_foreign_key_indexes.test.sql
+
       - name: Run Phase 4.4.2 inventory lock-order pgTAP regression
         run: supabase test db supabase/tests/database/phase4_4_2_inventory_lock_order.test.sql
 
       - name: Run Phase 4.4.4 cancellation RPC security regression
         run: supabase test db supabase/tests/database/phase4_4_4_order_cancellation.test.sql
+      - name: Run P3.4 deterministic customer cancellation cutoff regression
+        run: supabase test db supabase/tests/database/p3_4_customer_cancellation_boundaries.test.sql
 
       - name: Run Phase 4.4.5 order status transition regression
         run: supabase test db supabase/tests/database/phase4_4_5_order_status_transition.test.sql
@@ -224,22 +307,63 @@ jobs:
         run: supabase test db supabase/tests/database/first_order_250ml_offer.test.sql
       - name: Run Stage B3 subscription lifecycle and inventory contract regression
         run: supabase test db supabase/tests/database/stage_b3_subscription_operations_contract.test.sql
+      - name: Run P5 subscription lifecycle behavior regression
+        run: supabase test db supabase/tests/database/p5_subscription_lifecycle_behaviour.test.sql
+      - name: Run P5 subscription delivery generation behavior regression
+        run: supabase test db supabase/tests/database/p5_subscription_delivery_generation_behaviour.test.sql
+      - name: Run P5 concurrent subscription delivery generation regression
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Concurrency attempt ${attempt}/3"
+            bash supabase/tests/concurrency/subscription-delivery-generation-concurrency.sh
+          done
+      - name: Run P4.1 centrally supplied milk inventory policy regression
+        run: supabase test db supabase/tests/database/p4_1_central_milk_no_physical_reservation.test.sql
       - name: Run customer feedback milk pricing and delivery policy regression
         run: supabase test db supabase/tests/database/customer_feedback_milk_pricing_and_delivery_rules.test.sql
+      - name: Run P3.2 Primary Admin delivery assignment security regression
+        run: supabase test db supabase/tests/database/p3_2_primary_admin_delivery_assignment.test.sql
+      - name: Run P3.2 atomic Primary Admin dispatch integration regression
+        run: supabase test db supabase/tests/database/p3_2_atomic_dispatch.test.sql
+      - name: Run P3.3 COD cash collection and handover security regression
+        run: supabase test db supabase/tests/database/p3_3_cod_cash_operations.test.sql
+      - name: Run Admin vendor pricing and primary product image security regression
+        run: supabase test db supabase/tests/database/admin_vendor_price_write.test.sql
+      - name: Run P4.2 physical receipt eligibility contract regression
+        run: supabase test db supabase/tests/database/p4_2_inventory_receiving_contract.test.sql
+      - name: Run P4.2 physical receipt behaviour regression
+        run: supabase test db supabase/tests/database/p4_2_inventory_receiving_behaviour.test.sql
+      - name: Run P4.3 stock adjustment database-boundary regression
+        run: supabase test db supabase/tests/database/p4_3_inventory_adjustment_contract.test.sql
+      - name: Run P4.3 stock adjustment behaviour regression
+        run: supabase test db supabase/tests/database/p4_3_inventory_adjustment_behaviour.test.sql
       - name: Run physical inventory receiving and adjustment security regression
         run: supabase test db supabase/tests/database/phase4_6_1_inventory_receiving_adjustments.test.sql
+      - name: Run P4.4 reservation visibility contract regression
+        run: supabase test db supabase/tests/database/p4_4_inventory_reservation_visibility_contract.test.sql
+      - name: Run P4.4 reservation visibility behaviour regression
+        run: supabase test db supabase/tests/database/p4_4_inventory_reservation_visibility_behaviour.test.sql
+      - name: Run P4.5 inventory reconciliation contract regression
+        run: supabase test db supabase/tests/database/p4_5_inventory_reconciliation_contract.test.sql
+      - name: Run P4.5 inventory reconciliation behaviour regression
+        run: supabase test db supabase/tests/database/p4_5_inventory_reconciliation_behaviour.test.sql
 
       - name: Run inventory reservation concurrency regression
         run: bash supabase/tests/concurrency/inventory-reservation-concurrency.sh
 
       - name: Run end-to-end authenticated COD order RPC concurrency regression
         run: bash supabase/tests/concurrency/create-cod-order-rpc-concurrency.sh
+      - name: Run Primary Admin delivery dispatch concurrency regression
+        run: bash supabase/tests/concurrency/primary-admin-dispatch-concurrency.sh
 
       - name: Run concurrent customer order cancellation regression
         run: bash supabase/tests/concurrency/customer-order-cancellation-concurrency.sh
+      - name: Run P3.4 customer cancellation versus Primary Admin dispatch race
+        run: bash supabase/tests/concurrency/customer-cancel-vs-primary-admin-dispatch.sh
 
       - name: Stop disposable local Supabase stack
-        if: always()
+        if: ${{ always() && !cancelled() }}
         timeout-minutes: 2
         continue-on-error: true
         shell: bash
@@ -256,13 +380,13 @@ jobs:
     timeout-minutes: 35
     steps:
       - name: Checkout reviewed commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -270,16 +394,17 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3
         with:
-          version: 3.0.0
+          version: 3.5.0
 
       # No project ref, hosted token, DB password, or remote flag is supplied.
       - name: Start isolated local Supabase + Mailpit
-        run: supabase start
+        run: bash .github/scripts/start-supabase-with-retry.sh --exclude imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Export and validate loopback-only Supabase environment
         shell: bash
         run: |
           set -a
+          # shellcheck source=/dev/null
           source <(supabase status -o env)
           set +a
 
@@ -321,7 +446,7 @@ jobs:
         run: |
           npm run start -- -H 127.0.0.1 > /tmp/dairybuy-next.log 2>&1 &
           echo $! > /tmp/dairybuy-next.pid
-          for attempt in {1..60}; do
+          for _ in {1..60}; do
             if curl --fail --silent http://127.0.0.1:3000/login > /dev/null; then
               exit 0
             fi
@@ -332,13 +457,142 @@ jobs:
           exit 1
 
       - name: Run customer authentication and checkout browser tests
-        run: npx playwright test --grep-invert "Customer subscription checkout"
+        run: npx playwright test --grep-invert "Customer subscription checkout|Customer subscription lifecycle and isolation|primary Admin can update catalogue metadata|Dairybuy full customer-facing one-time COD journey|Primary Admin P3 mobile operations|Primary Admin subscription delivery queue"
 
       - name: Run mobile touch and navigation smoke tests
         run: npx playwright test e2e/mobile-touch-smoke.spec.ts
 
       - name: Install PostgreSQL client for isolated database assertions
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Provision the canonical Primary Admin in disposable CI Supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          ADMIN_E2E_EMAIL="dairybuy@gmail.com"
+          ADMIN_E2E_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$ADMIN_E2E_PASSWORD"
+          export ADMIN_E2E_EMAIL ADMIN_E2E_PASSWORD
+
+          # This job uses a fresh loopback-only Supabase stack. Create or reuse
+          # the canonical identity here; never create a second Admin identity.
+          node --input-type=module <<'NODE'
+          import { createClient } from '@supabase/supabase-js';
+
+          const email = process.env.ADMIN_E2E_EMAIL;
+          const password = process.env.ADMIN_E2E_PASSWORD;
+          const supabase = createClient(
+            process.env.NEXT_PUBLIC_SUPABASE_URL,
+            process.env.SUPABASE_SERVICE_ROLE_KEY,
+            { auth: { persistSession: false, autoRefreshToken: false } },
+          );
+
+          let matchingUser = null;
+          for (let page = 1; ; page += 1) {
+            const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
+            if (error) throw error;
+            const matches = data.users.filter((user) => user.email?.toLowerCase() === email);
+            if (matches.length > 1) {
+              throw new Error('Multiple Auth identities match the canonical Primary Admin email.');
+            }
+            matchingUser = matches[0] ?? matchingUser;
+            if (data.users.length < 1000) break;
+          }
+
+          if (!matchingUser) {
+            const { data, error } = await supabase.auth.admin.createUser({
+              email,
+              password,
+              email_confirm: true,
+              user_metadata: { full_name: 'Dairybuy Primary Admin E2E' },
+            });
+            if (error || !data.user) {
+              throw error ?? new Error('Supabase did not return the canonical Primary Admin identity.');
+            }
+            matchingUser = data.user;
+          } else {
+            const { data, error } = await supabase.auth.admin.updateUserById(matchingUser.id, {
+              password,
+              email_confirm: true,
+            });
+            if (error || !data.user) {
+              throw error ?? new Error('Could not prepare the canonical Primary Admin for isolated E2E.');
+            }
+            matchingUser = data.user;
+          }
+
+          if (matchingUser.email?.toLowerCase() !== email || !matchingUser.email_confirmed_at) {
+            throw new Error('Canonical Primary Admin identity is not email-verified.');
+          }
+          console.log('Canonical Primary Admin Auth identity prepared in disposable CI.');
+          NODE
+
+          # The auth.users trigger creates a customer role. Promote only the
+          # canonical email inside this disposable local database. The P0
+          # unique-Admin index remains enabled and is never bypassed.
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $assertions$
+          DECLARE
+            v_admin_id uuid;
+            v_admin_count integer;
+          BEGIN
+            SELECT id INTO v_admin_id
+            FROM auth.users
+            WHERE lower(email) = 'dairybuy@gmail.com'
+              AND email_confirmed_at IS NOT NULL;
+
+            IF v_admin_id IS NULL THEN
+              RAISE EXCEPTION 'Verified canonical Primary Admin Auth identity is missing';
+            END IF;
+
+            IF EXISTS (
+              SELECT 1 FROM public.user_roles
+              WHERE role = 'admin'
+                AND user_id <> v_admin_id
+            ) THEN
+              RAISE EXCEPTION 'Unexpected non-canonical Admin role exists in disposable CI';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM public.user_roles
+              WHERE user_id = v_admin_id
+                AND role IN ('customer', 'admin')
+            ) THEN
+              RAISE EXCEPTION 'Canonical Auth trigger did not create an eligible role row';
+            END IF;
+
+            UPDATE public.user_roles
+            SET role = 'admin'
+            WHERE user_id = v_admin_id
+              AND role = 'customer';
+
+            SELECT count(*) INTO v_admin_count
+            FROM public.user_roles
+            WHERE role = 'admin';
+
+            IF v_admin_count <> 1 OR NOT EXISTS (
+              SELECT 1 FROM public.user_roles
+              WHERE user_id = v_admin_id AND role = 'admin'
+            ) THEN
+              RAISE EXCEPTION 'Expected exactly one Admin role assigned to the canonical identity; found %', v_admin_count;
+            END IF;
+          END
+          $assertions$;
+          SQL
+
+          {
+            echo "DAIRYBUY_ADMIN_E2E_EMAIL=$ADMIN_E2E_EMAIL"
+            echo "DAIRYBUY_ADMIN_E2E_PASSWORD=$ADMIN_E2E_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Run full customer COD and Primary Admin cash lifecycle browser journey
+        run: npx playwright test e2e/cod-customer-journey.spec.ts
+
+      - name: Run Primary Admin P3 mobile workspace smoke
+        run: npx playwright test e2e/admin-p3-mobile-smoke.spec.ts
+
+      - name: Run primary Admin catalogue, vendor and pricing browser journey
+        run: npx playwright test e2e/admin-p2-happy-path.spec.ts
 
       - name: Assert the customer COD lifecycle persisted exactly as expected
         shell: bash
@@ -349,10 +603,21 @@ jobs:
             order_count integer;
             item_count integer;
             payment_count integer;
+            pending_payment_count integer;
+            captured_payment_count integer;
+            cod_collection_count integer;
             cancelled_count integer;
             delivered_count integer;
             out_for_delivery_count integer;
             reservation_count integer;
+            reservation_release_count integer;
+            fulfilled_movement_count integer;
+            inventory_row_count integer;
+            inventory_available integer;
+            inventory_reserved integer;
+            receipt_count integer;
+            receipt_item_count integer;
+            receipt_movement_count integer;
             initial_history_count integer;
           BEGIN
             SELECT count(*) INTO order_count
@@ -374,9 +639,27 @@ jobs:
             FROM public.payments p
             JOIN public.orders o ON o.id=p.order_id
             WHERE o.order_type='one_time' AND o.payment_method='cod'
-              AND p.gateway='cod' AND p.method='cod' AND p.status='pending';
+              AND p.gateway='cod' AND p.method='cod';
             IF payment_count <> 2 THEN
-              RAISE EXCEPTION 'Expected two pending COD payment records, found %', payment_count;
+              RAISE EXCEPTION 'Expected two COD payment records, found %', payment_count;
+            END IF;
+
+            SELECT count(*) INTO pending_payment_count
+            FROM public.payments p
+            JOIN public.orders o ON o.id=p.order_id
+            WHERE o.order_type='one_time' AND o.payment_method='cod'
+              AND o.status='cancelled' AND p.gateway='cod' AND p.method='cod' AND p.status='pending';
+            IF pending_payment_count <> 1 THEN
+              RAISE EXCEPTION 'Expected one pending COD payment for the cancelled order, found %', pending_payment_count;
+            END IF;
+
+            SELECT count(*) INTO captured_payment_count
+            FROM public.payments p
+            JOIN public.orders o ON o.id=p.order_id
+            WHERE o.order_type='one_time' AND o.payment_method='cod'
+              AND o.status='delivered' AND p.gateway='cod' AND p.method='cod' AND p.status='captured';
+            IF captured_payment_count <> 1 THEN
+              RAISE EXCEPTION 'Expected one captured COD payment for the delivered order, found %', captured_payment_count;
             END IF;
 
             SELECT count(*) INTO cancelled_count
@@ -415,11 +698,74 @@ jobs:
               RAISE EXCEPTION 'Expected two inventory reservations, found %', reservation_count;
             END IF;
 
+            SELECT count(*) INTO reservation_release_count
+            FROM public.inventory_movements im
+            JOIN public.orders o ON im.reference_id=o.id::text
+            WHERE im.movement_type='order_reservation_release'
+              AND o.order_type='one_time' AND o.payment_method='cod' AND o.status='cancelled';
+            IF reservation_release_count <> 1 THEN
+              RAISE EXCEPTION 'Expected one reservation release for the cancelled COD order, found %',
+                reservation_release_count;
+            END IF;
+
+            SELECT count(*) INTO fulfilled_movement_count
+            FROM public.inventory_movements im
+            JOIN public.orders o ON im.reference_id=o.id::text
+            WHERE im.movement_type='order_fulfilled'
+              AND o.order_type='one_time' AND o.payment_method='cod' AND o.status='delivered';
+            IF fulfilled_movement_count <> 1 THEN
+              RAISE EXCEPTION 'Expected one fulfilment movement for the delivered COD order, found %',
+                fulfilled_movement_count;
+            END IF;
+
+            SELECT count(*) INTO receipt_count
+            FROM public.inventory_receipts
+            WHERE vendor_reference LIKE 'P4.6-%';
+            IF receipt_count <> 1 THEN
+              RAISE EXCEPTION 'Expected exactly one P4.6 inventory receipt, found %', receipt_count;
+            END IF;
+
+            SELECT count(*) INTO receipt_item_count
+            FROM public.inventory_receipt_items ri
+            JOIN public.inventory_receipts r ON r.id=ri.receipt_id
+            WHERE r.vendor_reference LIKE 'P4.6-%'
+              AND ri.product_variant_id='ghee-red-cow-200ml'
+              AND ri.quantity_received=50;
+            IF receipt_item_count <> 1 THEN
+              RAISE EXCEPTION 'Expected exactly one 50-unit P4.6 receipt item, found %', receipt_item_count;
+            END IF;
+
+            SELECT count(*) INTO receipt_movement_count
+            FROM public.inventory_movements im
+            JOIN public.inventory_receipts r ON im.reference_id=r.id::text
+            JOIN public.inventory_receipt_items ri
+              ON ri.receipt_id=r.id AND ri.inventory_id=im.inventory_id
+            WHERE r.vendor_reference LIKE 'P4.6-%'
+              AND ri.product_variant_id='ghee-red-cow-200ml'
+              AND im.movement_type='stock_receipt' AND im.change_amount=ri.quantity_received
+              AND ri.quantity_received=50;
+            IF receipt_movement_count <> 1 THEN
+              RAISE EXCEPTION 'Expected exactly one 50-unit stock receipt movement, found %', receipt_movement_count;
+            END IF;
+
             IF EXISTS (SELECT 1 FROM public.refunds) THEN
               RAISE EXCEPTION 'COD-only Stage A must not create refunds';
             END IF;
-            IF EXISTS (SELECT 1 FROM public.cod_collections) THEN
-              RAISE EXCEPTION 'Customer delivery confirmation must not falsely record COD cash collection';
+            SELECT count(*) INTO cod_collection_count
+            FROM public.cod_collections c
+            JOIN public.orders o ON o.id=c.order_id
+            WHERE o.order_type='one_time' AND o.payment_method='cod';
+            IF cod_collection_count <> 1 THEN
+              RAISE EXCEPTION 'Expected one Admin-recorded COD collection for the delivered order, found %', cod_collection_count;
+            END IF;
+            IF EXISTS (
+              SELECT 1
+              FROM public.cod_collections c
+              JOIN public.orders o ON o.id=c.order_id
+              WHERE o.order_type='one_time' AND o.payment_method='cod'
+                AND o.status <> 'delivered'
+            ) THEN
+              RAISE EXCEPTION 'COD cash collection exists for an order that was not delivered';
             END IF;
             IF EXISTS (SELECT 1 FROM public.subscriptions) OR EXISTS (SELECT 1 FROM public.subscription_deliveries) THEN
               RAISE EXCEPTION 'One-time COD journey unexpectedly created subscription records';
@@ -432,13 +778,22 @@ jobs:
             ) THEN
               RAISE EXCEPTION 'COD order is missing its immutable checkout address snapshot';
             END IF;
-            IF EXISTS (
-              SELECT 1 FROM public.inventory
-              WHERE product_variant_id='ghee-red-cow-200ml'
-                AND service_area_id='00000000-0000-0000-0000-000000000001'
-                AND (available_stock <> 0 OR reserved_stock <> 0)
-            ) THEN
-              RAISE EXCEPTION 'Disposable E2E inventory fixture was not restored';
+            SELECT count(*) INTO inventory_row_count
+            FROM public.inventory
+            WHERE product_variant_id='ghee-red-cow-200ml'
+              AND service_area_id='00000000-0000-0000-0000-000000000001';
+            IF inventory_row_count <> 1 THEN
+              RAISE EXCEPTION 'Expected exactly one P4.6 inventory row, found %', inventory_row_count;
+            END IF;
+
+            SELECT available_stock,reserved_stock
+            INTO inventory_available,inventory_reserved
+            FROM public.inventory
+            WHERE product_variant_id='ghee-red-cow-200ml'
+              AND service_area_id='00000000-0000-0000-0000-000000000001';
+            IF inventory_available <> 49 OR inventory_reserved <> 0 THEN
+              RAISE EXCEPTION 'P4.6 lifecycle should leave 49 on hand and zero reserved; found available %, reserved %',
+                inventory_available,inventory_reserved;
             END IF;
           END
           $assertions$;
@@ -446,6 +801,93 @@ jobs:
 
       - name: Run subscription checkout browser journeys
         run: npx playwright test e2e/subscription-checkout.spec.ts
+
+      - name: Align disposable equal-price vendors for lifecycle E2E
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          UPDATE public.vendor_prices
+          SET price_per_delivery_paise = CASE product_variant_id
+                WHEN 'milk-cow-500ml' THEN 4100
+                WHEN 'milk-cow-1l' THEN 7800
+              END,
+              plan_7_day_paise = CASE product_variant_id
+                WHEN 'milk-cow-500ml' THEN 28700
+                WHEN 'milk-cow-1l' THEN 54600
+              END,
+              plan_30_day_paise = CASE product_variant_id
+                WHEN 'milk-cow-500ml' THEN 123000
+                WHEN 'milk-cow-1l' THEN 234000
+              END,
+              total_customer_delivery_paise = CASE product_variant_id
+                WHEN 'milk-cow-500ml' THEN 4100 + delivery_fee_paise
+                WHEN 'milk-cow-1l' THEN 7800 + delivery_fee_paise
+              END
+          WHERE vendor_id IN ('healthy-haryana','vip-pure','ghosh-dairy')
+            AND product_variant_id IN ('milk-cow-500ml','milk-cow-1l')
+            AND milk_type='cow' AND is_current AND effective_to IS NULL;
+          SQL
+
+      - name: Run customer subscription lifecycle and isolation browser journey
+        run: npx playwright test e2e/subscription-lifecycle.spec.ts
+
+      - name: Seed 51 disposable subscription delivery queue rows
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/p5_admin_subscription_delivery_queue_setup.sql
+
+      - name: Run Primary Admin subscription delivery queue and operations journey
+        run: npx playwright test e2e/admin-subscription-deliveries.spec.ts
+
+      - name: Assert subscription queue paging and COD completion invariants
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $assertions$
+          DECLARE
+            v_deliveries integer;
+            v_delivered integer;
+            v_failed integer;
+            v_scheduled integer;
+            v_pending_cod integer;
+            v_collections integer;
+          BEGIN
+            SELECT count(*) INTO v_deliveries
+            FROM public.subscription_deliveries d
+            JOIN public.subscriptions s ON s.id=d.subscription_id
+            WHERE s.subscription_number LIKE 'P5-ADMIN-QUEUE-%'
+              AND d.delivery_date=(pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date+365;
+            SELECT count(*) INTO v_delivered
+            FROM public.subscription_deliveries d
+            JOIN public.subscriptions s ON s.id=d.subscription_id
+            WHERE s.subscription_number LIKE 'P5-ADMIN-QUEUE-%' AND d.status='delivered';
+            SELECT count(*) INTO v_failed
+            FROM public.subscription_deliveries d
+            JOIN public.subscriptions s ON s.id=d.subscription_id
+            WHERE s.subscription_number LIKE 'P5-ADMIN-QUEUE-%' AND d.status='failed';
+            SELECT count(*) INTO v_scheduled
+            FROM public.subscription_deliveries d
+            JOIN public.subscriptions s ON s.id=d.subscription_id
+            WHERE s.subscription_number LIKE 'P5-ADMIN-QUEUE-%' AND d.status='scheduled';
+            SELECT count(*) INTO v_pending_cod
+            FROM public.payments p
+            JOIN public.orders o ON o.id=p.order_id
+            JOIN public.subscription_deliveries d ON d.id=o.subscription_delivery_id
+            JOIN public.subscriptions s ON s.id=o.subscription_id
+            WHERE s.subscription_number LIKE 'P5-ADMIN-QUEUE-%'
+              AND d.status='delivered' AND p.gateway='cod' AND p.method='cod' AND p.status='pending';
+            SELECT count(*) INTO v_collections
+            FROM public.cod_collections c
+            JOIN public.orders o ON o.id=c.order_id
+            JOIN public.subscriptions s ON s.id=o.subscription_id
+            WHERE s.subscription_number LIKE 'P5-ADMIN-QUEUE-%';
+            IF v_deliveries<>51 OR v_delivered<>1 OR v_failed<>1 OR v_scheduled<>49 THEN
+              RAISE EXCEPTION 'Queue lifecycle row counts mismatch: total %, delivered %, failed %, scheduled %',
+                v_deliveries,v_delivered,v_failed,v_scheduled;
+            END IF;
+            IF v_pending_cod<>1 OR v_collections<>0 THEN
+              RAISE EXCEPTION 'Delivery completion changed COD financial state: pending COD %, collections %',
+                v_pending_cod,v_collections;
+            END IF;
+          END
+          $assertions$;
+          SQL
 
       - name: Assert COD-only subscriptions and no premature delivery
         run: |
@@ -457,20 +899,22 @@ jobs:
             delivery_count integer;
             subscription_order_count integer;
           BEGIN
-            SELECT count(*) INTO cod_count
+            SELECT count(DISTINCT s.id) INTO cod_count
             FROM public.subscriptions s
             JOIN public.payments p ON p.subscription_id=s.id
-            WHERE s.status='active' AND s.cod_activated_at IS NOT NULL
+            WHERE s.address_snapshot->>'recipient_name'='Subscription E2E Customer'
+              AND s.status='active' AND s.cod_activated_at IS NOT NULL
               AND s.payment_verified_at IS NULL
               AND p.gateway='cod' AND p.method='cod' AND p.status='pending';
             IF cod_count <> 2 THEN
               RAISE EXCEPTION 'Expected two active per-delivery COD subscriptions with pending COD agreements (API and UI journeys), found %', cod_count;
             END IF;
 
-            SELECT count(*) INTO prepaid_count
+            SELECT count(DISTINCT s.id) INTO prepaid_count
             FROM public.subscriptions s
             JOIN public.payments p ON p.subscription_id=s.id
-            WHERE s.status='pending_payment' AND s.payment_verified_at IS NULL
+            WHERE s.address_snapshot->>'recipient_name'='Subscription E2E Customer'
+              AND s.status='pending_payment' AND s.payment_verified_at IS NULL
               AND s.cod_activated_at IS NULL
               AND p.gateway='pending_online' AND p.method='online' AND p.status='pending'
               AND p.amount_paise=s.total_paise;
@@ -480,9 +924,13 @@ jobs:
 
             SELECT count(*) INTO delivery_count
             FROM public.subscription_deliveries d
-            JOIN public.subscriptions s ON s.id=d.subscription_id;
+            JOIN public.subscriptions s ON s.id=d.subscription_id
+            WHERE s.address_snapshot->>'recipient_name'='Subscription E2E Customer';
             SELECT count(*) INTO subscription_order_count
-            FROM public.orders WHERE order_type='subscription';
+            FROM public.orders o
+            JOIN public.subscriptions s ON s.id=o.subscription_id
+            WHERE o.order_type='subscription'
+              AND s.address_snapshot->>'recipient_name'='Subscription E2E Customer';
             IF delivery_count <> 0 OR subscription_order_count <> 0 THEN
               RAISE EXCEPTION 'Subscription checkout must not generate deliveries/orders before schedule/payment gates; deliveries %, orders %',
                 delivery_count, subscription_order_count;
@@ -491,9 +939,20 @@ jobs:
           $assertions$;
           SQL
 
+      - name: Print COD E2E server diagnostics on failure
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f /tmp/dairybuy-next.log ]; then
+            echo "----- Last 300 lines of Next.js server log -----"
+            tail -n 300 /tmp/dairybuy-next.log
+          else
+            echo "Next.js server log not found."
+          fi
+
       - name: Upload Playwright diagnostics on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: dairybuy-auth-e2e-diagnostics
           path: |
@@ -511,7 +970,7 @@ jobs:
           fi
 
       - name: Stop disposable local Supabase stack
-        if: always()
+        if: ${{ always() && !cancelled() }}
         timeout-minutes: 2
         continue-on-error: true
         shell: bash

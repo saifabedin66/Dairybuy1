@@ -93,14 +93,29 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { error: stockError, data: stockRows } = await service
-      .from("inventory")
-      .update({ available_stock: 50, reserved_stock: 0, safety_stock: 0 })
-      .eq("product_variant_id", inventoryVariantId)
-      .eq("service_area_id", areaId)
-      .select("id");
-    expect(stockError).toBeNull();
-    expect(stockRows).toHaveLength(1);
+    const adminEmail = process.env["DAIRYBUY_ADMIN_E2E_EMAIL"];
+    const adminPassword = process.env["DAIRYBUY_ADMIN_E2E_PASSWORD"];
+    expect(adminEmail?.toLowerCase()).toBe("dairybuy@gmail.com");
+    expect(adminPassword).toBeTruthy();
+    const receiptPage = await browser.newPage({ baseURL: appOrigin });
+    await receiptPage.goto("/login");
+    await receiptPage.getByLabel("Email").fill(adminEmail!);
+    await receiptPage.getByRole("textbox", { name: "Password", exact: true }).fill(adminPassword!);
+    await receiptPage.getByRole("button", { name: "Login" }).click();
+    await expect(receiptPage).toHaveURL(/\/account$/);
+    await receiptPage.goto("/admin/inventory");
+    const receiptForm = receiptPage.locator("form").filter({ has: receiptPage.getByRole("button", { name: "Record stock receipt" }) });
+    await receiptForm.getByLabel("Approved vendor").selectOption({ index: 1 });
+    await receiptForm.getByLabel("Service area").selectOption("00000000-0000-0000-0000-000000000001");
+    expect(await receiptForm.locator('select[name="vendorId"]').inputValue()).toBeTruthy();
+    expect(await receiptForm.locator('select[name="serviceAreaId"]').inputValue()).toMatch(/^[0-9a-f-]{36}$/i);
+    await receiptForm.getByLabel("Product / SKU").selectOption(inventoryVariantId);
+    await receiptForm.getByLabel("Quantity (units)").fill("50");
+    await receiptForm.getByLabel("Unit cost (₹)").fill("1.00");
+    await receiptForm.getByLabel("Vendor invoice / reference (optional)").fill(`P4.6-${Date.now()}`);
+    await receiptForm.getByRole("button", { name: "Record stock receipt" }).click();
+    await expect(receiptForm.getByRole("status")).toContainText(/Receipt DBY-RCV-.* recorded/);
+    await receiptPage.close();
 
     let customerId: string | null = null;
     let adminUserId: string | null = null;
@@ -226,7 +241,29 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       // Confirm through the in-page cancellation flow.
       await expect(page.getByText(/^Cancellation deadline:/)).toHaveCount(0);
       await page.getByRole("button", { name: "Cancel order" }).click();
-      await expect(page.getByText(/^Cancellation deadline:/)).toBeVisible();
+      const beforeCancellation = await service
+        .from("orders")
+        .select("delivery_slot_id,delivery_address_snapshot,subtotal_paise,delivery_fee_paise,total_paise,delivery_address_snapshot_source")
+        .eq("id", orderId)
+        .single();
+      expect(beforeCancellation.error).toBeNull();
+      const cancellationSlot = await service
+        .from("delivery_slots")
+        .select("cancellation_deadline_time")
+        .eq("id", beforeCancellation.data!.delivery_slot_id)
+        .single();
+      expect(cancellationSlot.error).toBeNull();
+      const deadlineParts = cancellationSlot.data!.cancellation_deadline_time.slice(0, 5).split(":");
+      const deadlineHour = Number(deadlineParts[0] ?? "0");
+      const deadlineMinute = Number(deadlineParts[1] ?? "0");
+      const deadlineLabel = `${deadlineHour % 12 || 12}${deadlineMinute === 0 ? "" : ":" + String(deadlineMinute).padStart(2, "0")} ${deadlineHour >= 12 ? "PM" : "AM"} IST`;
+      await expect(page.getByText(`Cancellation deadline: ${deadlineLabel}`, { exact: true })).toBeVisible();
+      const beforeCancellationItems = await service
+        .from("order_items")
+        .select("product_variant_id,product_name_snapshot,variant_name_snapshot,vendor_name_snapshot,quantity,unit_price_paise,delivery_fee_paise,total_price_paise")
+        .eq("order_id", orderId)
+        .order("id");
+      expect(beforeCancellationItems.error).toBeNull();
       await page.getByRole("button", { name: "Confirm cancellation" }).click();
       await expect(page.getByText("Order cancelled successfully.", { exact: true })).toBeVisible();
       await expect(page.getByText("Order status", { exact: true }).locator("..").getByText("cancelled", { exact: true })).toBeVisible();
@@ -250,16 +287,25 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       });
       expect((order?.delivery_address_snapshot as JsonRecord)["recipient_name"]).toBe("COD E2E Recipient");
       expect(order?.total_paise).toBe(order?.subtotal_paise + order?.delivery_fee_paise);
+      expect(order).toMatchObject({
+        delivery_address_snapshot: beforeCancellation.data!.delivery_address_snapshot,
+        subtotal_paise: beforeCancellation.data!.subtotal_paise,
+        delivery_fee_paise: beforeCancellation.data!.delivery_fee_paise,
+        total_paise: beforeCancellation.data!.total_paise,
+        delivery_address_snapshot_source: beforeCancellation.data!.delivery_address_snapshot_source,
+      });
       const totalPayable = page.getByText("Total to pay on delivery", { exact: true }).locator("..").getByRole("definition");
       await expect(totalPayable).toHaveText(formatInr(order!.total_paise));
 
       const { data: orderItems, error: itemsError } = await service
         .from("order_items")
-        .select("product_variant_id,quantity,unit_price_paise,delivery_fee_paise,total_price_paise")
-        .eq("order_id", orderId);
+        .select("product_variant_id,product_name_snapshot,variant_name_snapshot,vendor_name_snapshot,quantity,unit_price_paise,delivery_fee_paise,total_price_paise")
+        .eq("order_id", orderId)
+        .order("id");
       expect(itemsError).toBeNull();
       expect(orderItems).toHaveLength(1);
       expect(orderItems?.[0]).toMatchObject({ product_variant_id: inventoryVariantId, quantity: 1 });
+      expect(orderItems).toEqual(beforeCancellationItems.data);
 
       const { data: paymentRows, error: paymentError } = await service
         .from("payments")
@@ -376,29 +422,32 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       orderIds.push(deliveryOrderId);
       await expect(page.getByRole("heading", { name: "Thanks, your order is placed!" })).toBeVisible();
 
-      const adminEmail = newTestEmail();
-      const { data: adminResult, error: adminCreateError } = await service.auth.admin.createUser({
-        email: adminEmail,
-        password: "Dairybuy-Admin-E2E-Only-2026!",
-        email_confirm: true,
-        user_metadata: { full_name: "Dairybuy E2E Admin" },
-      });
-      expect(adminCreateError).toBeNull();
-      adminUserId = adminResult.user?.id ?? null;
-      expect(adminUserId).toBeTruthy();
-      const { data: roleRows, error: roleError } = await service
+      // Reuse the one canonical Primary Admin provisioned by the disposable
+      // Auth E2E workflow. Never create a second Admin identity in the journey.
+      if (typeof adminEmail !== "string" || adminEmail.toLowerCase() !== "dairybuy@gmail.com") {
+        throw new Error("The canonical Primary Admin E2E email is missing or invalid.");
+      }
+      if (typeof adminPassword !== "string" || adminPassword.length === 0) {
+        throw new Error("The disposable Primary Admin E2E password is missing.");
+      }
+      const { data: adminUsers, error: adminListError } = await service.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      expect(adminListError).toBeNull();
+      const canonicalAdmin = adminUsers.users.find((user) => user.email?.toLowerCase() === adminEmail!.toLowerCase());
+      expect(canonicalAdmin).toBeTruthy();
+      adminUserId = canonicalAdmin!.id;
+      const { data: adminRole, error: adminRoleError } = await service
         .from("user_roles")
-        .update({ role: "admin" })
-        .eq("user_id", adminUserId!)
-        .select("role");
-      expect(roleError).toBeNull();
-      expect(roleRows?.some((row) => row.role === "admin")).toBe(true);
+        .select("role")
+        .eq("user_id", adminUserId)
+        .single();
+      expect(adminRoleError).toBeNull();
+      expect(adminRole?.role).toBe("admin");
 
       const adminPage = await browser.newPage({ baseURL: appOrigin });
       try {
         await adminPage.goto("/login");
-        await adminPage.getByLabel("Email").fill(adminEmail);
-        await adminPage.getByRole("textbox", { name: "Password", exact: true }).fill("Dairybuy-Admin-E2E-Only-2026!");
+        await adminPage.getByLabel("Email").fill(adminEmail!);
+        await adminPage.getByRole("textbox", { name: "Password", exact: true }).fill(adminPassword!);
         await adminPage.getByRole("button", { name: "Login" }).click();
         await expect(adminPage).toHaveURL(/\/account$/);
         await adminPage.goto(`/admin/orders/${deliveryOrderId}`);
@@ -410,31 +459,156 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         adminPage.once("dialog", (dialog) => dialog.accept());
         await adminPage.getByRole("button", { name: "Move to out for delivery" }).click();
         await expect(adminPage.getByText("out for delivery", { exact: true })).toBeVisible();
+        await adminPage.goto("/admin/inventory");
+        const activeReservations = adminPage.getByRole("region", { name: "Active physical reservations" });
+        await expect(activeReservations.getByRole("columnheader", { name: "Reserved now" })).toBeVisible();
+        await expect(activeReservations.getByRole("cell", { name: "1", exact: true }).last()).toBeVisible();
       } finally {
         await adminPage.close();
       }
 
-      await page.goto(`/orders/${deliveryOrderId}`);
-      await expect(page.getByRole("button", { name: "I have received my order" })).toBeVisible();
+      const dispatchedOrder = await service
+        .from("orders")
+        .select("status,customer_id")
+        .eq("id", deliveryOrderId)
+        .single();
+      expect(dispatchedOrder.error).toBeNull();
+      if (dispatchedOrder.data === null) {
+        throw new Error(
+          `Expected dispatched order ${deliveryOrderId} to be readable; query returned no row.`,
+        );
+      }
+      const persistedDispatchedOrder = dispatchedOrder.data;
+      expect(persistedDispatchedOrder).toMatchObject({
+        status: "out_for_delivery",
+        customer_id: customerId,
+      });
+
+      const customerOrderResponse = await page.goto(`/orders/${deliveryOrderId}`);
+      const customerOrderHttpStatus = customerOrderResponse?.status() ?? "no response";
+      const customerOrderFinalUrl = page.url();
+      const customerOrderBody = await page.locator("body").innerText().catch(() => "Unable to read customer order page body");
+      await expect(
+        page.getByRole("button", { name: "I have received my order" }),
+        `Customer delivery confirmation should render. HTTP status: ${customerOrderHttpStatus}. Final URL: ${customerOrderFinalUrl}. DB order status: ${persistedDispatchedOrder.status}. Body: ${customerOrderBody.slice(0, 2200)}`,
+      ).toBeVisible();
       page.once("dialog", (dialog) => dialog.accept());
       await page.getByRole("button", { name: "I have received my order" }).click();
       await expect(page.getByRole("heading", { name: "Order delivered" })).toBeVisible();
       const { data: deliveredOrder, error: deliveredError } = await service
         .from("orders")
-        .select("status,payment_method,payment_status")
+        .select("status,order_type,payment_method,payment_status,total_paise,delivery_date")
         .eq("id", deliveryOrderId)
         .single();
       expect(deliveredError).toBeNull();
-      expect(deliveredOrder).toEqual({ status: "delivered", payment_method: "cod", payment_status: "pending" });
+      expect(deliveredOrder).toMatchObject({ status: "delivered", order_type: "one_time", payment_method: "cod", payment_status: "pending" });
+      // Direct reads from cod_collections are intentionally revoked even for
+      // service_role. The authenticated Primary Admin detail RPC below is the
+      // supported way to confirm that no collection exists: it must render the
+      // "Record cash received" form rather than a collection record.
+
+      // P3.3: exercise the real Primary Admin cash collection, verification,
+      // handover and report journey after customer-confirmed delivery.
+      const cashAdminPage = await browser.newPage({ baseURL: appOrigin });
+      try {
+        await cashAdminPage.goto("/login");
+        await cashAdminPage.getByLabel("Email").fill(adminEmail);
+        await cashAdminPage.getByRole("textbox", { name: "Password", exact: true }).fill(adminPassword!);
+        await cashAdminPage.getByRole("button", { name: "Login" }).click();
+        await expect(cashAdminPage).toHaveURL(/\/account$/);
+
+        const cashPageResponse = await cashAdminPage.goto(`/admin/cod/${deliveryOrderId}`);
+        const cashPageStatus = cashPageResponse?.status() ?? "no response";
+        const cashPageText = await cashAdminPage.locator("body").innerText().catch(() => "Unable to read rendered page body");
+        await expect(cashAdminPage.getByRole("heading", { name: "Record cash received" }),
+          `COD cash page should render the recording form. HTTP status: ${cashPageStatus}. Body: ${cashPageText.slice(0, 1800)}`,
+        ).toBeVisible();
+        await cashAdminPage.locator('input[name="amountRupees"]').fill((deliveredOrder!.total_paise / 100).toFixed(2));
+        await cashAdminPage.getByRole("button", { name: "Record COD cash" }).click();
+        await expect(cashAdminPage.getByRole("status")).toContainText("Cash collection recorded");
+        await expect(cashAdminPage.getByText("Collection record", { exact: true })).toBeVisible();
+
+        // Recording an exact amount must not itself settle the COD payment.
+        const { data: pendingPayment } = await service
+          .from("payments").select("status").eq("order_id", deliveryOrderId).single();
+        expect(pendingPayment?.status).toBe("pending");
+
+        await cashAdminPage.getByRole("button", { name: "Verify & capture payment" }).click();
+        await expect(cashAdminPage.getByRole("status")).toContainText("Cash verified and COD payment captured");
+        const { data: capturedPayment, error: capturedPaymentError } = await service
+          .from("payments").select("status").eq("order_id", deliveryOrderId).single();
+        expect(capturedPaymentError).toBeNull();
+        expect(capturedPayment?.status).toBe("captured");
+
+        const reportUrl = `/admin/cod?from=${deliveredOrder!.delivery_date}&to=${deliveredOrder!.delivery_date}`;
+        const reportResponse = await cashAdminPage.goto(reportUrl);
+        const reportStatus = reportResponse?.status() ?? "no response";
+        const reportFinalUrl = cashAdminPage.url();
+        const reportBody = await cashAdminPage.locator("body").innerText().catch(() => "Unable to read report page body");
+        await expect(
+          cashAdminPage.getByRole("heading", { name: "COD & cash reconciliation" }),
+          `COD report page did not render. HTTP status: ${reportStatus}. Final URL: ${reportFinalUrl}. Body: ${reportBody.slice(0, 2400)}`,
+        ).toBeVisible();
+        const handoverForm = cashAdminPage.locator("form").filter({
+          has: cashAdminPage.getByRole("button", { name: "Submit handover" }),
+        });
+        await expect(handoverForm).toBeVisible();
+        await expect(handoverForm.locator('input[name="collectionIds"]')).toBeChecked();
+        await handoverForm.locator('input[name="receivedAmountRupees"]').fill((deliveredOrder!.total_paise / 100).toFixed(2));
+        await handoverForm.getByRole("button", { name: "Submit handover" }).click();
+        await expect(cashAdminPage.getByRole("status")).toContainText("Cash handover submitted");
+        // Actions intentionally return to the safe default route; restore the
+        // report's selected business date before reviewing the submitted batch.
+        await cashAdminPage.goto(reportUrl);
+        await cashAdminPage.getByRole("button", { name: "Accept exact handover" }).click();
+        await expect(cashAdminPage.getByRole("status")).toContainText("Cash handover accepted");
+        await cashAdminPage.goto(reportUrl);
+        // Direct reads from delivery_cash_handovers are intentionally revoked,
+        // including for service_role. Verify the accepted batch through the
+        // authenticated Primary Admin report, which uses the protected RPC.
+        await expect(cashAdminPage.getByRole("heading", { name: "Cash handover batches" })).toBeVisible();
+        await expect(cashAdminPage.getByText(/^accepted$/i).first()).toBeVisible();
+        const expectedHandoverAmount = `₹${(deliveredOrder!.total_paise / 100).toFixed(2)}`;
+        await expect(
+          cashAdminPage.getByText(
+            `Expected ${expectedHandoverAmount} · Received ${expectedHandoverAmount}`,
+            { exact: true },
+          ),
+        ).toBeVisible();
+
+        // Handover acceptance is an office cash event, never a payment capture.
+        const { data: finalPayment, error: finalPaymentError } = await service
+          .from("payments").select("status").eq("order_id", deliveryOrderId).single();
+        expect(finalPaymentError).toBeNull();
+        expect(finalPayment?.status).toBe("captured");
+      } finally {
+        await cashAdminPage.close();
+      }
+
       expect(orderIds).toHaveLength(2);
+      const reconciliationPage = await browser.newPage({ baseURL: appOrigin });
+      try {
+        await reconciliationPage.goto("/login");
+        await reconciliationPage.getByLabel("Email").fill(adminEmail!);
+        await reconciliationPage.getByRole("textbox", { name: "Password", exact: true }).fill(adminPassword!);
+        await reconciliationPage.getByRole("button", { name: "Login" }).click();
+        await expect(reconciliationPage).toHaveURL(/\/account$/);
+        await reconciliationPage.goto("/admin/inventory");
+        const stockAudit = reconciliationPage.getByRole("region", { name: "Stock balance audit" });
+        const reservationAudit = reconciliationPage.getByRole("region", { name: "Reservation audit" });
+        await expect(stockAudit.getByRole("alert")).toHaveCount(0);
+        await expect(reservationAudit.getByRole("alert")).toHaveCount(0);
+        console.log("P4.6 final stock audit:", await stockAudit.innerText());
+        console.log("P4.6 final reservation audit:", await reservationAudit.innerText());
+        await expect(stockAudit.getByText("No stock anomalies found.", { exact: true })).toBeVisible();
+        await expect(reservationAudit.getByText("No reservation anomalies found.", { exact: true })).toBeVisible();
+      } finally {
+        await reconciliationPage.close();
+      }
     } finally {
       // The local Supabase stack is disposable and is stopped with --no-backup
       // after the workflow asserts the two persisted COD lifecycle records.
-      if (adminUserId) await service.auth.admin.deleteUser(adminUserId);
-      await service.from("inventory")
-        .update({ available_stock: 0, reserved_stock: 0, safety_stock: 0 })
-        .eq("product_variant_id", inventoryVariantId)
-        .eq("service_area_id", areaId);
+      // The canonical Admin belongs to the isolated workflow fixture; never delete it here.
 
     }
   });

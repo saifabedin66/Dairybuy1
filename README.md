@@ -47,17 +47,18 @@ The CI workflows also start disposable local Supabase, apply the repository migr
 - Owner/admin one-time order queue: `/admin/orders`
 - Owner/admin subscription delivery queue: `/admin/subscription-deliveries`
 
-The admin routes are currently partial operations surfaces. A unified `/admin` dashboard and remaining procurement, inventory, vendor/pricing, COD reconciliation, customer/staff and reporting modules are tracked in `docs/PRODUCTION_READINESS_AND_ADMIN_INTEGRATION_ROADMAP_2026-11-25.md`.
+The Admin routes are an evolving operations surface. The current P0–P3 implementation and remediation scope are tracked in `docs/ADMIN_P0_P8_EXECUTION_PLAN.md` and `docs/ADMIN_P3_ORDERS_DELIVERY_OPERATIONS_PLAN.md`. The approved identity model is one Primary/Super Admin login; the Recovery Admin is a recovery contact only, not a second login. P4–P8 remain roadmap items requiring separate approval.
 
 ## Release and migration safety
 
-- The full app currently lives on `import/dairybuy-source-audit`; the default `main` branch must be verified to contain the full app before deployment.
-- The source tree currently contains 63 SQL migration files. The older production manifest is being reconciled with the latest source and hosted environment audit. Do not run migration repair or apply hosted migrations based only on the old manifest.
+- Canonical repository: `editorsasaQs/Dairybuy1`.
+- Active development branch: `feat/admin-p0-p8`; `main` is the production base and must not be modified during phase implementation.
+- The migration chain and hosted environment parity must be audited from the current branch before any production migration. Do not rely on historical migration counts or manifests.
 - Hosted Dev and Production schema/function/migration parity, customer prices, delivery slots and security findings must be reconciled before any hosted migration.
 - No production deployment or hosted production migration is authorized by a green local CI run alone.
 
 ## Hostinger deployment target
 
-The intended production target is a Hostinger Node.js Web App using Node 22.x and the repository's Next.js standalone configuration. First deploy to a staging/temporary domain, configure all server environment variables and cron invocation, validate auth, checkout, scheduler and performance, then perform a backed-up domain cutover only after approval.
+The intended production target is Hostinger Business using Node 22.x and the repository's supported Next.js deployment configuration. Deployment, environment changes and cron configuration are separate gated production actions and require explicit owner approval. Do not infer deployment readiness from local tests or CI alone.
 
 Do not place archives, backups, private files or credentials under `public/`; everything there is served to the internet.

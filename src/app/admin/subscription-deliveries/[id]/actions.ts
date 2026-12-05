@@ -1,16 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isAdminOrOwner } from "@/lib/services/auth-service";
+import { getAdminContext } from "@/lib/services/admin-authorization";
 import {
   getAvailableAdminSubscriptionDeliveryActions,
   isValidSubscriptionDeliveryId,
   type AdminSubscriptionDeliveryAction,
 } from "@/lib/services/admin-subscription-deliveries";
-import {
-  createSupabaseServerClient,
-  isServerSupabaseConfigured,
-} from "@/lib/supabase/server";
 
 export type AdminSubscriptionDeliveryActionState = {
   success: boolean;
@@ -21,6 +17,11 @@ type DeliveryRpcResponse = {
   data: unknown;
   error: { code?: string } | null;
 };
+
+type DeliveryRpc = (
+  name: string,
+  args: Record<string, unknown>,
+) => Promise<DeliveryRpcResponse>;
 
 const INITIAL_ERROR = "The delivery could not be updated. Refresh and try again.";
 
@@ -48,28 +49,16 @@ export async function adminSubscriptionDeliveryAction(
     };
   }
 
-  if (!isServerSupabaseConfigured()) {
-    return { success: false, message: "Database service is not configured." };
+  const context = await getAdminContext();
+  if (!context.ok) {
+    const message = context.reason === "unconfigured"
+      ? "Database service is not configured."
+      : context.reason === "unauthenticated"
+        ? "Your session has expired. Sign in again."
+        : "Only the primary Dairybuy Admin can manage subscription deliveries.";
+    return { success: false, message };
   }
-
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    return { success: false, message: "Your session has expired. Sign in again." };
-  }
-
-  const { data: roles, error: roleError } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id);
-
-  if (roleError || !(roles ?? []).some((entry) => isAdminOrOwner(entry.role))) {
-    return { success: false, message: "Only an owner or admin can manage subscription deliveries." };
-  }
+  const { supabase } = context;
 
   const { data: delivery, error: deliveryError } = await supabase
     .from("subscription_deliveries")
@@ -93,7 +82,9 @@ export async function adminSubscriptionDeliveryAction(
   let rpcArgs: Record<string, unknown>;
 
   if (action === "dispatch") {
-    rpcName = "start_subscription_delivery";
+    // Assignment and start are one database transaction. A stale/invalid
+    // delivery cannot leave a detached Primary Admin assignment behind.
+    rpcName = "dispatch_subscription_delivery_as_primary_admin";
     rpcArgs = { p_delivery_id: deliveryId };
   } else if (action === "complete") {
     rpcName = "complete_subscription_delivery";
@@ -103,14 +94,13 @@ export async function adminSubscriptionDeliveryAction(
     rpcArgs = { p_delivery_id: deliveryId, p_reason: reason };
   }
 
-  // The generated Database type predates these Phase 5.7 public RPC wrappers.
+  // The generated Database type predates these Phase 5.7 and P3.2 public RPC wrappers.
   // Keep the narrow cast local; do not replace generated types or bypass RLS.
-  const rpc = supabase.rpc as unknown as (
-    name: string,
-    args: Record<string, unknown>,
-  ) => Promise<DeliveryRpcResponse>;
-
-  const { error } = await rpc(rpcName, rpcArgs);
+  const { error } = await (supabase.rpc as unknown as DeliveryRpc).call(
+    supabase,
+    rpcName,
+    rpcArgs,
+  );
 
   if (error) {
     if (error.code === "42501") {
@@ -133,7 +123,7 @@ export async function adminSubscriptionDeliveryAction(
 
   const successMessage =
     action === "dispatch"
-      ? "Delivery dispatched. The database recorded the owner/admin dispatch action."
+      ? "Delivery dispatched. The database recorded the primary Admin dispatch action."
       : action === "complete"
         ? "Delivery marked as delivered."
         : "Delivery marked as failed. The database handled the reservation release.";

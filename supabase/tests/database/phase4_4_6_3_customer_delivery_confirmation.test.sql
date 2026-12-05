@@ -37,7 +37,7 @@ VALUES
  ('d2222222-2222-4222-8222-222222222222','authenticated','authenticated','phase4463-other@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
  ('d3333333-3333-4333-8333-333333333333','authenticated','authenticated','phase4463-manager@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
  ('d4444444-4444-4444-8444-444444444444','authenticated','authenticated','phase4463-ops@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
- ('d5555555-5555-4555-8555-555555555555','authenticated','authenticated','phase4463-admin@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
+ ('d5555555-5555-4555-8555-555555555555','authenticated','authenticated','Dairybuy@gmail.com','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
 
 UPDATE public.user_roles SET role='manager' WHERE user_id='d3333333-3333-4333-8333-333333333333';
 UPDATE public.user_roles SET role='operations_staff' WHERE user_id='d4444444-4444-4444-8444-444444444444';
@@ -96,6 +96,16 @@ SELECT id,2,'order_reservation','d1111111-0000-4000-8000-000000000002',
 FROM public.inventory
 WHERE product_variant_id='milk-cow-500ml'
   AND service_area_id='00000000-0000-0000-0000-000000000001';
+
+-- Establish the Primary Admin dispatch links required by the P3.2 guard.
+-- Order 4 deliberately has no reservation ledger; assignment must succeed so
+-- the later delivery attempt exercises the inventory-settlement failure path.
+SELECT set_config('request.jwt.claim.sub','d5555555-5555-4555-8555-555555555555',true);
+SELECT set_config('request.jwt.claims','{"sub":"d5555555-5555-4555-8555-555555555555","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+SELECT * FROM public.assign_cod_order_to_primary_admin('d1111111-0000-4000-8000-000000000002');
+SELECT * FROM public.assign_cod_order_to_primary_admin('d1111111-0000-4000-8000-000000000004');
+RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','d2222222-2222-4222-8222-222222222222',true);
 SELECT set_config('request.jwt.claims','{"sub":"d2222222-2222-4222-8222-222222222222","role":"authenticated"}',true);

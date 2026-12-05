@@ -32,6 +32,15 @@ export function DeliveryActions({
         <p className="mt-2 text-sm text-[#4D596B]">
           This delivery is in a terminal state. No further fulfillment action is available.
         </p>
+        {state.message ? (
+          <p
+            aria-live="polite"
+            role="status"
+            className={"mt-4 text-sm " + (state.success ? "text-[#166534]" : "text-[#9D174D]")}
+          >
+            {state.message}
+          </p>
+        ) : null}
       </section>
     );
   }
@@ -63,7 +72,7 @@ export function DeliveryActions({
             {pending ? "Updating…" : "Dispatch delivery"}
           </button>
           <p className="mt-2 text-xs text-[#64748B]">
-            For a scheduled delivery, the database records the acting owner/admin as the assigned staff member when dispatch begins. There is no separate delivery-agent assignment screen in the current launch model.
+            The Primary Admin is assigned to this delivery before dispatch. No separate delivery-agent account or login is used.
           </p>
         </form>
       ) : null}

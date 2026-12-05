@@ -1,6 +1,6 @@
 -- Stage C: security and FK-index regression coverage.
 BEGIN;
-SELECT extensions.plan(14);
+SELECT extensions.plan(17);
 
 SELECT extensions.is(
   (SELECT count(*)::integer
@@ -123,9 +123,10 @@ SELECT extensions.is(
    WHERE n.nspname='public'
      AND p.prosecdef
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  3,
-  'only three intentionally privileged public SECURITY DEFINER entry points remain callable by authenticated users'
+  16,
+  'all sixteen authenticated-callable public SECURITY DEFINER entry points remain present, including restored COD cash wrappers, Primary Admin assignment and atomic one-time/subscription dispatch'
 );
+
 
 SELECT extensions.is(
   (SELECT count(*)::integer
@@ -136,14 +137,48 @@ SELECT extensions.is(
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')
      AND p.prosrc ILIKE '%auth.uid()%'
      AND (p.prosrc ILIKE '%raise exception%' OR p.prosrc ILIKE '%42501%')),
-  25,
-  '25 private business implementations are callable through authenticated guarded wrappers; COD creation, cancellation and fulfillment transactions remain private-only'
+  17,
+  '17 authenticated-callable private guarded implementations remain; COD cash, COD order lifecycle and physical inventory receipt implementations remain guarded behind public wrappers'
 );
 
 SELECT extensions.ok(
   NOT has_schema_privilege('anon','private','USAGE')
   AND has_schema_privilege('authenticated','private','USAGE'),
   'private schema is not accessible to anon but remains available to authenticated guarded wrappers'
+);
+
+SELECT extensions.ok(
+  (SELECT prosecdef FROM pg_proc WHERE oid='public.dispatch_one_time_cod_order_as_primary_admin(uuid,text)'::regprocedure)
+  AND (SELECT proconfig @> ARRAY['search_path=""'] FROM pg_proc
+       WHERE oid='public.dispatch_one_time_cod_order_as_primary_admin(uuid,text)'::regprocedure)
+  AND has_function_privilege('authenticated','public.dispatch_one_time_cod_order_as_primary_admin(uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.dispatch_one_time_cod_order_as_primary_admin(uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.dispatch_one_time_cod_order_as_primary_admin(uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.dispatch_one_time_cod_order_as_primary_admin(uuid,text)','EXECUTE'),
+  'atomic one-time COD dispatch wrapper is authenticated-only with a pinned search path and private implementation'
+);
+
+SELECT extensions.ok(
+  (SELECT prosecdef FROM pg_proc WHERE oid='public.dispatch_subscription_delivery_as_primary_admin(uuid)'::regprocedure)
+  AND (SELECT proconfig @> ARRAY['search_path=""'] FROM pg_proc
+       WHERE oid='public.dispatch_subscription_delivery_as_primary_admin(uuid)'::regprocedure)
+  AND has_function_privilege('authenticated','public.dispatch_subscription_delivery_as_primary_admin(uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.dispatch_subscription_delivery_as_primary_admin(uuid)','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.dispatch_subscription_delivery_as_primary_admin(uuid)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.dispatch_subscription_delivery_as_primary_admin(uuid)','EXECUTE'),
+  'atomic subscription dispatch wrapper is authenticated-only with a pinned search path and private implementation'
+);
+
+SELECT extensions.ok(
+  (SELECT prosecdef FROM pg_proc WHERE oid='public.assign_cod_order_to_primary_admin(uuid)'::regprocedure)
+  AND has_function_privilege('authenticated','public.assign_cod_order_to_primary_admin(uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.assign_cod_order_to_primary_admin(uuid)','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.assign_cod_order_to_primary_admin(uuid)','EXECUTE')
+  AND NOT COALESCE((
+    SELECT bool_or(privilege_type='EXECUTE' AND grantee=0)
+    FROM aclexplode((SELECT proacl FROM pg_proc WHERE oid='public.assign_cod_order_to_primary_admin(uuid)'::regprocedure))
+  ),false),
+  'Primary Admin COD assignment wrapper is SECURITY DEFINER and executable only by authenticated callers'
 );
 
 SELECT extensions.ok(

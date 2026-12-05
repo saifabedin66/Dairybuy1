@@ -29,7 +29,7 @@ jobs:
 
     steps:
       - name: Checkout exact main migration chain
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: main
           persist-credentials: false
@@ -37,7 +37,7 @@ jobs:
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v3
         with:
-          version: 3.0.0
+          version: 3.5.0
 
       - name: Install PostgreSQL client
         run: |
@@ -93,8 +93,8 @@ jobs:
             canonical_version="${pair##*:}"
             old_present=0
             canonical_present=0
-            grep -Fxq "$old_version" /tmp/remote-before.txt && old_present=1 || true
-            grep -Fxq "$canonical_version" /tmp/remote-before.txt && canonical_present=1 || true
+            if grep -Fxq "$old_version" /tmp/remote-before.txt; then old_present=1; fi
+            if grep -Fxq "$canonical_version" /tmp/remote-before.txt; then canonical_present=1; fi
             if [ "$old_present" -eq "$canonical_present" ]; then
               echo "::error::Unexpected ledger state for $old_version -> $canonical_version"
               exit 1

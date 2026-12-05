@@ -1861,6 +1861,36 @@ export type Database = {
       }
     }
     Functions: {
+      audit_inventory_reservations: {
+        Args: never
+        Returns: {
+          audit_type: string
+          detail: string
+          inventory_id: string
+          ledger_reserved_stock: number
+          order_id: string | null
+          order_status: string | null
+          product_variant_id: string
+          recorded_reserved_stock: number
+          service_area_id: string | null
+        }[]
+      }
+      audit_inventory_stock: {
+        Args: never
+        Returns: {
+          audit_type: string
+          detail: string
+          free_stock: number
+          inventory_id: string
+          ledger_available_stock: number
+          ledger_reserved_stock: number
+          product_variant_id: string
+          recorded_available_stock: number
+          recorded_reserved_stock: number
+          safety_stock: number
+          service_area_id: string | null
+        }[]
+      }
       adjust_inventory_stock: {
         Args: {
           p_adjustment_type: string
@@ -1879,6 +1909,31 @@ export type Database = {
           quantity_delta: number
           reserved_stock: number
           was_replayed: boolean
+        }[]
+      }
+      get_admin_inventory_reservations: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_service_area_id?: string | null
+          p_status?: string | null
+        }
+        Returns: {
+          active_reserved_units: number
+          delivery_date: string | null
+          delivery_slot_label: string
+          fulfilled_units: number
+          has_duplicate_movements: boolean
+          has_more: boolean
+          initial_reserved_units: number
+          inventory_id: string
+          order_id: string
+          order_number: string
+          order_status: string
+          product_label: string
+          product_variant_id: string
+          released_units: number
+          service_area_name: string
         }[]
       }
             receive_inventory_stock: {
@@ -1938,6 +1993,20 @@ export type Database = {
           check_permission: Database["public"]["Enums"]["staff_permission_enum"]
         }
         Returns: boolean
+      }
+      set_vendor_price_now: {
+        Args: {
+          p_vendor_id: string
+          p_product_variant_id: string
+          p_milk_type: Database["public"]["Enums"]["milk_type_enum"]
+          p_price_per_delivery_paise: number
+          p_delivery_fee_paise: number
+        }
+        Returns: string
+      }
+      set_primary_product_image: {
+        Args: { p_image_id: string }
+        Returns: string
       }
       is_admin_or_owner: { Args: never; Returns: boolean }
       is_owner: { Args: never; Returns: boolean }
@@ -2025,6 +2094,16 @@ export type Database = {
           skipped_count: number
           replayed_count: number
         }[]
+      }
+      write_admin_audit_log: {
+        Args: {
+          p_action: string
+          p_table_name: string
+          p_record_id?: string | null
+          p_old_values?: Json | null
+          p_new_values?: Json | null
+        }
+        Returns: string
       }
     }
     Enums: {

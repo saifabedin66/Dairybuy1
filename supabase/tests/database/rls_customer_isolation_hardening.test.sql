@@ -45,24 +45,34 @@ SELECT extensions.ok(
   'order ownership policy is authenticated-only'
 );
 SELECT extensions.ok(
-  (SELECT count(*) = 1 FROM pg_policies
-   WHERE schemaname='public' AND tablename='user_roles' AND cmd='ALL'),
-  'user_roles has one combined admin/owner write policy'
+  (SELECT count(*) = 0 FROM pg_policies
+   WHERE schemaname='public' AND tablename='user_roles' AND cmd IN ('INSERT','UPDATE','DELETE','ALL')),
+  'user_roles has no authenticated write policies'
 );
 SELECT extensions.ok(NOT has_table_privilege('authenticated','public.audit_logs','INSERT'), 'authenticated clients cannot write audit logs');
 SELECT extensions.ok(has_table_privilege('service_role','public.audit_logs','INSERT'), 'trusted service role can write audit logs');
+
+-- Isolated fixtures: one primary Admin and two ordinary customers.
+INSERT INTO auth.users
+  (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+VALUES
+ ('e1111111-1111-4111-8111-111111111111','authenticated','authenticated','Dairybuy@gmail.com','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
+ ('e2222222-2222-4222-8222-222222222222','authenticated','authenticated','rls-customer-a@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
+ ('e3333333-3333-4333-8333-333333333333','authenticated','authenticated','rls-customer-b@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
+UPDATE public.user_roles SET role='admin'::public.user_role_enum
+WHERE user_id='e1111111-1111-4111-8111-111111111111';
 
 SELECT set_config('dairybuy.test_user_a',
   (SELECT user_id::text FROM public.user_roles
    WHERE role='customer'
      AND user_id IN (SELECT id FROM public.profiles)
-     AND user_id <> (SELECT user_id FROM public.user_roles WHERE role='owner' LIMIT 1)
+     AND user_id <> (SELECT user_id FROM public.user_roles WHERE role='admin' LIMIT 1)
    ORDER BY user_id LIMIT 1), true);
 SELECT set_config('dairybuy.test_user_b',
   (SELECT user_id::text FROM public.user_roles
    WHERE role='customer'
      AND user_id IN (SELECT id FROM public.profiles)
-     AND user_id <> (SELECT user_id FROM public.user_roles WHERE role='owner' LIMIT 1)
+     AND user_id <> (SELECT user_id FROM public.user_roles WHERE role='admin' LIMIT 1)
      AND user_id::text <> current_setting('dairybuy.test_user_a')
    ORDER BY user_id LIMIT 1), true);
 

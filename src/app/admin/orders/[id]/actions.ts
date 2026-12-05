@@ -1,16 +1,28 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isAdminOrOwner } from "@/lib/services/auth-service";
+import { getAdminContext } from "@/lib/services/admin-authorization";
 import { isValidOrderId } from "@/lib/services/admin-order-filters";
 import { getNextOrderStatus } from "@/lib/services/order-fulfillment";
-import { createSupabaseServerClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
 
 export type TransitionOrderState = {
   success: boolean;
   message: string;
   resultingStatus?: string;
 };
+
+type OrderRpcResponse = {
+  data?: Array<{
+    resulting_status: string;
+    was_already_applied: boolean;
+  }> | null;
+  error: { code?: string } | null;
+};
+
+type OrderRpc = (
+  name: string,
+  args: Record<string, unknown>,
+) => Promise<OrderRpcResponse>;
 
 export async function transitionOrderAction(
   _previousState: TransitionOrderState,
@@ -37,28 +49,31 @@ export async function transitionOrderAction(
     return { success: false, message: "The note must be 500 characters or fewer." };
   }
 
-  if (!isServerSupabaseConfigured()) {
-    return { success: false, message: "Database service is not configured." };
+  const context = await getAdminContext();
+  if (!context.ok) {
+    const message = context.reason === "unconfigured"
+      ? "Database service is not configured."
+      : context.reason === "unauthenticated"
+        ? "Your session has expired. Please sign in again."
+        : "You are not authorized to update orders.";
+    return { success: false, message };
   }
-  const supabase = await createSupabaseServerClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) {
-    return { success: false, message: "Your session has expired. Please sign in again." };
-  }
+  const { supabase } = context;
 
-  const { data: roles, error: roleError } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id);
-  if (roleError || !(roles ?? []).some((entry) => isAdminOrOwner(entry.role))) {
-    return { success: false, message: "You are not authorized to update orders." };
-  }
-
-  const { data, error } = await supabase.rpc("transition_one_time_cod_order", {
-    p_order_id: orderId,
-    p_next_status: nextStatus,
-    p_note: note || null,
-  });
+  const isDispatch = nextStatus === "out_for_delivery";
+  const { data, error } = await (supabase.rpc as unknown as OrderRpc).call(
+    supabase,
+    isDispatch
+      ? "dispatch_one_time_cod_order_as_primary_admin"
+      : "transition_one_time_cod_order",
+    isDispatch
+      ? { p_order_id: orderId, p_note: note || null }
+      : {
+          p_order_id: orderId,
+          p_next_status: nextStatus,
+          p_note: note || null,
+        },
+  );
 
   if (error) {
     if (error.code === "42501") {

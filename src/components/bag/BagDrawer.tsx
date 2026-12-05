@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
@@ -22,11 +22,12 @@ export function BagDrawer() {
     clearBag,
     flushCart,
   } = useBag();
+  const pathname = usePathname();
   const router = useRouter();
   const [giftSelection, setGiftSelection] = useState<{ milkType: "cow" | "buffalo" | "canteen"; vendorId: string } | null>(null);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || pathname.startsWith("/admin")) return;
     let active = true;
     void fetch("/api/offers/first-order-milk", { cache: "no-store" })
       .then((response) => response.json())
@@ -39,7 +40,7 @@ export function BagDrawer() {
       })
       .catch(() => { if (active) setGiftSelection(null); });
     return () => { active = false; };
-  }, [isOpen]);
+  }, [isOpen, pathname]);
   const hasCompletePrices = items.every((item) => item.unitPriceInr !== null);
   const subtotalInr = items.reduce(
     (sum, item) => sum + (item.unitPriceInr ?? 0) * item.quantity,
@@ -53,7 +54,7 @@ export function BagDrawer() {
     }).format(amount);
 
   useEffect(() => {
-    if (!isOpen) {
+    if (pathname.startsWith("/admin") || !isOpen) {
       return;
     }
     const onKeyDown = (event: KeyboardEvent) => {

@@ -75,18 +75,31 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await expect(page.getByText('Role', { exact: true })).toHaveCount(0);
   });
 
-  test('admin order queue requires authentication and rejects customer accounts', async ({ page, request }) => {
-    await page.goto('/admin/orders');
-    await expect(page).toHaveURL((url) =>
-      url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/admin/orders',
-    );
+  test('the complete admin route tree requires authentication and rejects customer accounts', async ({ page, request }) => {
+    for (const path of ['/admin', '/admin/orders', '/admin/inventory', '/admin/customers', '/admin/customers/a5555555-0000-4000-8000-000000000002', '/admin/subscription-deliveries', '/admin/subscription-deliveries/a5555555-0000-4000-8000-000000000002', '/admin/catalogue', '/admin/vendors', '/admin/pricing']) {
+      await page.goto(path);
+      await expect(page).toHaveURL((url) =>
+        url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/admin',
+      );
+    }
 
     await signupAndConfirm(page, request);
-    await page.goto('/admin/orders');
-    await expectAccountRoute(page);
-
-    await page.goto('/admin/orders/a5555555-0000-4000-8000-000000000002');
-    await expectAccountRoute(page);
+    for (const path of [
+      '/admin',
+      '/admin/orders',
+      '/admin/orders/a5555555-0000-4000-8000-000000000002',
+      '/admin/inventory',
+      '/admin/customers',
+      '/admin/customers/a5555555-0000-4000-8000-000000000002',
+      '/admin/subscription-deliveries',
+      '/admin/subscription-deliveries/a5555555-0000-4000-8000-000000000002',
+      '/admin/catalogue',
+      '/admin/vendors',
+      '/admin/pricing',
+    ]) {
+      await page.goto(path);
+      await expectAccountRoute(page);
+    }
   });
 
   test('invalid credentials do not create an authenticated session', async ({ page }) => {

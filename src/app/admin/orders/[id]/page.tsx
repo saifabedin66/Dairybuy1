@@ -1,12 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
-import { isAdminOrOwner } from "@/lib/services/auth-service";
+import { requireAdmin } from "@/lib/services/admin-authorization";
 import { isValidOrderId } from "@/lib/services/admin-order-filters";
-import {
-  createSupabaseServerClient,
-  isServerSupabaseConfigured,
-} from "@/lib/supabase/server";
 import { OrderStatusActions } from "./OrderStatusActions";
 import { parseOrderDeliveryAddressSnapshot } from "@/lib/services/order-address-snapshot";
 
@@ -40,27 +36,7 @@ export default async function AdminOrderDetailPage({
   const { id } = await params;
   if (!isValidOrderId(id)) notFound();
 
-  if (!isServerSupabaseConfigured()) {
-    redirect(`/login?next=${encodeURIComponent(`/admin/orders/${id}`)}`);
-  }
-  const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-  if (authError || !user) {
-    redirect(`/login?next=${encodeURIComponent(`/admin/orders/${id}`)}`);
-  }
-  const { data: roles, error: roleError } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", user.id);
-  if (
-    roleError ||
-    !(roles ?? []).some((entry) => isAdminOrOwner(entry.role))
-  ) {
-    redirect("/account");
-  }
+  const { supabase } = await requireAdmin();
 
   const { data: order, error } = await supabase
     .from("orders")

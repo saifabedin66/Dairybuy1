@@ -2,7 +2,7 @@
 -- Structural assertions for the production RPC; the shell harness separately
 -- exercises concurrent PostgreSQL sessions against the same row-lock strategy.
 BEGIN;
-SELECT extensions.plan(7);
+SELECT extensions.plan(8);
 
 SELECT extensions.ok(
   to_regprocedure('private.create_cod_order(uuid,uuid,date,uuid,text)') IS NOT NULL,
@@ -54,6 +54,19 @@ SELECT extensions.ok(
     'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
   )) > 0,
   'COD RPC preserves FREE delivery and deterministic zero-fee order-item snapshots'
+);
+
+SELECT extensions.ok(
+  position('SELECT l.variant_id, sum(l.quantity)::integer' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) > 0
+  AND position('SELECT l.one_variant_id' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) = 0
+  AND position('SELECT l.half_variant_id' IN pg_get_functiondef(
+    'private.create_cod_order(uuid,uuid,date,uuid,text)'::regprocedure
+  )) = 0,
+  'COD checkout reserves physical stock only for non-milk lines; centrally supplied milk is excluded'
 );
 
 SELECT * FROM extensions.finish();
