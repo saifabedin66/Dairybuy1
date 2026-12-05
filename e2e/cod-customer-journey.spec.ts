@@ -507,8 +507,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       // supported way to confirm that no collection exists: it must render the
       // "Record cash received" form rather than a collection record.
 
-      // P3.3: exercise the real Primary Admin cash collection, verification,
-      // handover and report journey after customer-confirmed delivery.
+      // P6: exercise the Primary Admin cash collection, verification and closeout report journey after customer-confirmed delivery.
       const cashAdminPage = await browser.newPage({ baseURL: appOrigin });
       try {
         await cashAdminPage.goto("/login");
@@ -543,7 +542,9 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         await expect(cashAdminPage.getByRole("heading", { name: "Primary Admin closeout summary" })).toBeVisible();
         await expect(cashAdminPage.getByText(deliveredOrder!.order_number, { exact: true })).toBeVisible();
         await expect(cashAdminPage.getByText("Cash recorded", { exact: true })).toBeVisible();
+        await expect(cashAdminPage.getByRole("button", { name: "Submit handover" })).toHaveCount(0);
         expect(await cashAdminPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        await cashAdminPage.goto(`/admin/cod/${deliveryOrderId}`);
 
         // Recording an exact amount must not itself settle the COD payment.
         const { data: pendingPayment } = await service
@@ -566,34 +567,11 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
           cashAdminPage.getByRole("heading", { name: "COD & cash reconciliation" }),
           `COD report page did not render. HTTP status: ${reportStatus}. Final URL: ${reportFinalUrl}. Body: ${reportBody.slice(0, 2400)}`,
         ).toBeVisible();
-        const handoverForm = cashAdminPage.locator("form").filter({
-          has: cashAdminPage.getByRole("button", { name: "Submit handover" }),
-        });
-        await expect(handoverForm).toBeVisible();
-        await expect(handoverForm.locator('input[name="collectionIds"]')).toBeChecked();
-        await handoverForm.locator('input[name="receivedAmountRupees"]').fill((deliveredOrder!.total_paise / 100).toFixed(2));
-        await handoverForm.getByRole("button", { name: "Submit handover" }).click();
-        await expect(cashAdminPage.getByRole("status")).toContainText("Cash handover submitted");
-        // Actions intentionally return to the safe default route; restore the
-        // report's selected business date before reviewing the submitted batch.
-        await cashAdminPage.goto(reportUrl);
-        await cashAdminPage.getByRole("button", { name: "Accept exact handover" }).click();
-        await expect(cashAdminPage.getByRole("status")).toContainText("Cash handover accepted");
-        await cashAdminPage.goto(reportUrl);
-        // Direct reads from delivery_cash_handovers are intentionally revoked,
-        // including for service_role. Verify the accepted batch through the
-        // authenticated Primary Admin report, which uses the protected RPC.
-        await expect(cashAdminPage.getByRole("heading", { name: "Cash handover batches" })).toBeVisible();
-        await expect(cashAdminPage.getByText(/^accepted$/i).first()).toBeVisible();
-        const expectedHandoverAmount = `₹${(deliveredOrder!.total_paise / 100).toFixed(2)}`;
-        await expect(
-          cashAdminPage.getByText(
-            `Expected ${expectedHandoverAmount} · Received ${expectedHandoverAmount}`,
-            { exact: true },
-          ),
-        ).toBeVisible();
+        await expect(cashAdminPage.getByRole("heading", { name: "Primary Admin closeout summary" })).toBeVisible();
+        await expect(cashAdminPage.getByText(deliveredOrder!.order_number, { exact: true })).toBeVisible();
+        await expect(cashAdminPage.getByRole("button", { name: "Submit handover" })).toHaveCount(0);
 
-        // Handover acceptance is an office cash event, never a payment capture.
+        // Cash reconciliation is read-only; COD payment capture remains the separate verified action.
         const { data: finalPayment, error: finalPaymentError } = await service
           .from("payments").select("status").eq("order_id", deliveryOrderId).single();
         expect(finalPaymentError).toBeNull();
