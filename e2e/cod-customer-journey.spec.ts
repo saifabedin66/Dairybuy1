@@ -523,7 +523,9 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         await expect(cashAdminPage.getByRole("heading", { name: "Record cash received" }),
           `COD cash page should render the recording form. HTTP status: ${cashPageStatus}. Body: ${cashPageText.slice(0, 1800)}`,
         ).toBeVisible();
-        await cashAdminPage.locator('input[name="amountRupees"]').fill((deliveredOrder!.total_paise / 100).toFixed(2));
+        // P6.1: collection amount is derived from the locked order total, never entered by the Admin.
+        await expect(cashAdminPage.locator('input[name="amountRupees"]')).toHaveCount(0);
+        await expect(cashAdminPage.getByText(formatInr(deliveredOrder!.total_paise), { exact: true })).toBeVisible();
         await cashAdminPage.getByRole("button", { name: "Record COD cash" }).click();
         await expect(cashAdminPage.getByRole("status")).toContainText("Cash collection recorded");
         await expect(cashAdminPage.getByText("Collection record", { exact: true })).toBeVisible();
