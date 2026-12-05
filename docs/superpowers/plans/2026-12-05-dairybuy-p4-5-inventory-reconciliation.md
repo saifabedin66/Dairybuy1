@@ -38,12 +38,12 @@
 - Modify: `e2e/admin-p3-mobile-smoke.spec.ts`
 - Modify: `.github/workflows/auth-pr-checks.yml`
 
-- [ ] Add contract assertions for both audit RPC grants, authorization checks, stable read-only definitions, and the stock RPC's private Admin guard.
-- [ ] Add disposable fixtures that create stock-counter/ledger drift and reservation-ledger drift; verify each audit reports the expected type and values, and an authenticated non-Admin is denied.
-- [ ] Extend the inventory mobile journey to require both audit sections, a fresh checked-at time, no query-error alerts, and no repair controls. Keep the assertion valid whether prior E2E journeys created findings or the page is clean.
-- [ ] Unit-test that milk/unknown variants are filtered and results over 100 are visibly capped.
-- [ ] Run the focused workflow gates and confirm the new UI assertions fail before implementation while existing audit RPC behavior passes its fixture checks.
-- [ ] Commit the regression gates.
+- [x] Add contract assertions for both audit RPC grants, authorization checks, stable read-only definitions, and the stock RPC's private Admin guard.
+- [x] Add disposable fixtures that create stock-counter/ledger drift and reservation-ledger drift; verify each audit reports the expected type and values, and an authenticated non-Admin is denied.
+- [x] Extend the inventory mobile journey to require both audit sections, a fresh checked-at time, no query-error alerts, and no repair controls. Keep the assertion valid whether prior E2E journeys created findings or the page is clean.
+- [x] Unit-test that milk/unknown variants are filtered and results over 100 are visibly capped.
+- [x] Verify the DB contracts and fixtures pass on `af4097b`; the initial pre-implementation browser assertion was red as expected. A contract expectation was then aligned to Stage C's SECURITY INVOKER wrapper and guarded SECURITY DEFINER implementation.
+- [x] Commit the regression gates in `98c3b23`.
 
 ### Task 2: Render the report-only reconciliation workspace
 
@@ -54,17 +54,19 @@
 - Modify: `src/lib/supabase/types.ts`
 - Modify: `e2e/admin-p3-mobile-smoke.spec.ts`
 
-- [ ] Call `audit_inventory_stock` and `audit_inventory_reservations` in parallel using the existing Admin-scoped Supabase client.
-- [ ] Resolve variant/product and service-area labels; omit rows whose product type is centrally supplied milk.
-- [ ] Render separate stock and reservation sections with anomaly type/severity, SKU, area, relevant order link, counter/ledger values, and detail text.
-- [ ] Cap each displayed section at 100 rows and state when additional findings are omitted; show a fresh `Last checked` time.
-- [ ] Show section-level query errors as errors, never as empty/clean states; preserve other inventory page content when one audit query fails.
-- [ ] Provide clear empty states and no repair or mutation controls.
-- [ ] Run targeted DB tests, unit/lint/typecheck/build, and the Admin mobile/browser gate; commit the implementation.
+- [x] Call `audit_inventory_stock` and `audit_inventory_reservations` in parallel using the existing Admin-scoped Supabase client.
+- [x] Resolve variant/product and service-area labels; omit rows whose product type is centrally supplied milk.
+- [x] Render separate stock and reservation sections with anomaly type/severity, SKU, area, relevant order link, counter/ledger values, and detail text.
+- [x] Cap each displayed section at 100 rows and state when additional findings are omitted; show a fresh `Last checked` time.
+- [x] Show section-level query errors as errors, never as empty/clean states; preserve other inventory page content when one audit query fails.
+- [x] Provide clear empty states and no repair or mutation controls.
+- [x] Run targeted DB tests, unit/lint/typecheck/build, and the Admin mobile/browser gate; commit the implementation on `af4097b`.
 
 ### Task 3: Verify and hand off
 
-- [ ] Run full Auth PR checks (Verify, DB/RBAC, Auth E2E) and storefront performance regression on the exact implementation head; debug and rerun any failure.
-- [ ] Update the P4.5 plan with exact passing run URLs, commit SHA, and any review findings.
+- [x] Run full Auth PR checks (Verify, DB/RBAC, Auth E2E) and storefront performance regression on exact implementation head `af4097b`; debug and rerun any failure.
+- [x] Update the P4.5 plan with exact passing run URLs, commit SHA, and review findings.
 - [ ] Commit and push the verification record; confirm CI on that final head.
-- [ ] Run a final read-only review against the P4.5 review focus.
+- [x] Run a final read-only review against the P4.5 review focus: no Critical or Important findings and no additional deferred minors.
+
+Implementation head `af4097b` CI: [Auth PR checks](https://github.com/saifabedin66/Dairybuy1/actions/runs/47472794366), [Storefront performance regression](https://github.com/saifabedin66/Dairybuy1/actions/runs/47472794436). Both passed. Local Vitest (3 tests), ESLint and TypeScript checks also passed.
