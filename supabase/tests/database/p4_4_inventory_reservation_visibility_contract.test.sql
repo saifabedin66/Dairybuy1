@@ -71,7 +71,7 @@ SELECT extensions.ok(COALESCE(
     'public.get_admin_inventory_reservations(integer,integer,text,uuid)'))) > 0
   AND position('pending_confirmation' IN pg_get_functiondef(to_regprocedure(
     'public.get_admin_inventory_reservations(integer,integer,text,uuid)'))) > 0
-  AND position('cancelled' IN pg_get_functiondef(to_regprocedure(
+  AND position('out_for_delivery' IN pg_get_functiondef(to_regprocedure(
     'public.get_admin_inventory_reservations(integer,integer,text,uuid)'))) > 0,
   false),
   'RPC limits output to active one-time COD orders and excludes terminal states'
