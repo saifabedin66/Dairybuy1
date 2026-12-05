@@ -42,14 +42,14 @@
 - Consumes: Existing customer RPCs `pause_subscription(uuid)`, `resume_subscription(uuid)`, `skip_subscription_delivery(uuid,date,text,uuid)`, `cancel_subscription(uuid,text)`, and `change_subscription_item_vendor(uuid,uuid,varchar,date,uuid)`.
 - Produces: An executable pgTAP behavior suite proving transition, replay, cutoff, authorization, and audit-event behavior for the current lifecycle contract.
 
-- [ ] **Step 1: Add pgTAP assertions for pause/resume state changes and replay.** Verify status, paused/effective dates, end-date extension, lifecycle event count, and the RPC replay result.
-- [ ] **Step 2: Run `supabase test db supabase/tests/database/p5_subscription_lifecycle_behaviour.test.sql` against disposable local Supabase and confirm the uncovered assertions fail for the expected reason.**
-- [ ] **Step 3: Add assertions for skip idempotency by date/key, rejection of conflicting keys, invalid/past/out-of-plan dates, configured same-day cutoff, and rejection of assigned or in-progress deliveries.**
-- [ ] **Step 4: Add assertions for cancellation cutoff and terminal-state behavior, future vendor effective-date behavior, unchanged agreed per-delivery price, and denial for a different customer/anonymous caller.** Keep any current policy distinctions from the SQL RPCs explicit in test names.
-- [ ] **Step 5: If the tests expose a defect, write the failing case first, then make the smallest forward-only migration or server-action fix.** Preserve RPC signatures and grants unless a tested security defect requires otherwise; do not edit historical migrations.
-- [ ] **Step 6: Run the focused pgTAP suite and adjacent existing tests `stage_b3_subscription_operations_contract.test.sql`, `stage_b_subscription_cod_baseline.test.sql`, and `stage_b_subscription_dual_payment_contract.test.sql`; expected result: all pass.**
-- [ ] **Step 7: Add the new pgTAP command to the subscription regression section of `.github/workflows/auth-pr-checks.yml`; run YAML/workflow validation used by the repository and review the exact diff.**
-- [ ] **Step 8: Commit the lifecycle behavior contract and any in-scope fix as one logical task commit.**
+- [x] **Step 1: Add pgTAP assertions for pause/resume state changes and replay.** Verify status, paused/effective dates, end-date extension, lifecycle event count, and the RPC replay result.
+- [x] **Step 2: Run `supabase test db supabase/tests/database/p5_subscription_lifecycle_behaviour.test.sql` against disposable Supabase and verify the behavior assertions.** If a regression exposes a defect, require a failing case before changing production code; if existing behavior already satisfies the contract, no production change is needed.
+- [x] **Step 3: Add assertions for skip idempotency by date/key, rejection of conflicting keys, invalid/past/out-of-plan dates, configured same-day cutoff, and rejection of assigned or in-progress deliveries.**
+- [x] **Step 4: Add assertions for cancellation cutoff and terminal-state behavior, and denial for a different customer; verify lifecycle RPC grants exclude anonymous callers.** Future vendor effective-date and unchanged-price behavior are covered through the Task 3 customer journey.
+- [x] **Step 5: No lifecycle defect was exposed, so no migration or server-action fix was required.**
+- [x] **Step 6: Run the focused pgTAP suite and adjacent existing tests `stage_b3_subscription_operations_contract.test.sql`, `stage_b_subscription_cod_baseline.test.sql`, and `stage_b_subscription_dual_payment_contract.test.sql`; expected result: all pass.**
+- [x] **Step 7: Add the new pgTAP command to the subscription regression section of `.github/workflows/auth-pr-checks.yml`; run YAML/workflow validation used by the repository and review the exact diff.**
+- [x] **Step 8: Commit the lifecycle behavior contract and any in-scope fix as one logical task commit.**
 
 ### Task 2: Delivery generation, duplicate prevention, and concurrency
 

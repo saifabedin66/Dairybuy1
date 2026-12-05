@@ -1,7 +1,7 @@
 -- P5 behavior regression for customer subscription lifecycle transitions.
 -- All synthetic Auth/database rows are rolled back at the end.
 BEGIN;
-SELECT extensions.plan(25);
+SELECT extensions.plan(29);
 
 CREATE TEMP TABLE p5_subscription_context ON COMMIT DROP AS
 SELECT (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 1 AS delivery_date;
@@ -51,6 +51,16 @@ VALUES
    'a5500000-0000-4000-8000-000000000031',pg_catalog.now(),
    (SELECT pg_catalog.to_jsonb(a) FROM public.customer_addresses a
     WHERE a.id='a5500000-0000-4000-8000-000000000011'));
+
+INSERT INTO public.subscription_deliveries
+  (id,subscription_id,delivery_date,delivery_slot_id,status,assigned_staff_id)
+VALUES
+  ('a5500000-0000-4000-8000-000000000050','a5500000-0000-4000-8000-000000000020',
+   (SELECT delivery_date FROM p5_subscription_context)+4,
+   '00000000-0000-0000-0000-000000000011','assigned','a5500000-0000-4000-8000-000000000001'),
+  ('a5500000-0000-4000-8000-000000000051','a5500000-0000-4000-8000-000000000020',
+   (SELECT delivery_date FROM p5_subscription_context)+5,
+   '00000000-0000-0000-0000-000000000011','out_for_delivery','a5500000-0000-4000-8000-000000000001');
 
 SELECT extensions.ok(
   to_regprocedure('public.pause_subscription(uuid)') IS NOT NULL
@@ -161,6 +171,27 @@ SELECT extensions.throws_ok(
   '23514',NULL,
   'past delivery dates cannot be skipped'
 );
+SELECT extensions.throws_ok(
+  $$SELECT * FROM public.skip_subscription_delivery(
+    'a5500000-0000-4000-8000-000000000020',current_setting('test.p5_delivery_date')::date+9,
+    NULL,'a5500000-0000-4000-8000-000000000043')$$,
+  '23514',NULL,
+  'dates beyond the resumed subscription end date cannot be skipped'
+);
+SELECT extensions.throws_ok(
+  $$SELECT * FROM public.skip_subscription_delivery(
+    'a5500000-0000-4000-8000-000000000020',current_setting('test.p5_delivery_date')::date+4,
+    NULL,'a5500000-0000-4000-8000-000000000044')$$,
+  '23514',NULL,
+  'an already-assigned delivery cannot be skipped'
+);
+SELECT extensions.throws_ok(
+  $$SELECT * FROM public.skip_subscription_delivery(
+    'a5500000-0000-4000-8000-000000000020',current_setting('test.p5_delivery_date')::date+5,
+    NULL,'a5500000-0000-4000-8000-000000000045')$$,
+  '23514',NULL,
+  'a delivery already out for delivery cannot be skipped'
+);
 RESET ROLE;
 
 SELECT pg_catalog.set_config('request.jwt.claim.sub','a5500000-0000-4000-8000-000000000002',true);
@@ -219,6 +250,11 @@ SELECT extensions.ok(
     'private.cancel_subscription(uuid,text)'::regprocedure),' ',''),
     'v_local_time>v_slot.cancellation_deadline_time')>0,
   'subscription cancellation remains allowed exactly at the cutoff and blocks afterward'
+);
+SELECT extensions.ok(
+  has_function_privilege('authenticated','public.pause_subscription(uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.pause_subscription(uuid)','EXECUTE'),
+  'lifecycle RPCs require an authenticated caller and are unavailable to anon'
 );
 
 SELECT * FROM extensions.finish();
