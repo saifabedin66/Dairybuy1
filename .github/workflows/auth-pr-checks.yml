@@ -592,6 +592,14 @@ jobs:
             delivered_count integer;
             out_for_delivery_count integer;
             reservation_count integer;
+            reservation_release_count integer;
+            fulfilled_movement_count integer;
+            inventory_row_count integer;
+            inventory_available integer;
+            inventory_reserved integer;
+            receipt_count integer;
+            receipt_item_count integer;
+            receipt_movement_count integer;
             initial_history_count integer;
           BEGIN
             SELECT count(*) INTO order_count
@@ -672,6 +680,56 @@ jobs:
               RAISE EXCEPTION 'Expected two inventory reservations, found %', reservation_count;
             END IF;
 
+            SELECT count(*) INTO reservation_release_count
+            FROM public.inventory_movements im
+            JOIN public.orders o ON im.reference_id=o.id::text
+            WHERE im.movement_type='order_reservation_release'
+              AND o.order_type='one_time' AND o.payment_method='cod' AND o.status='cancelled';
+            IF reservation_release_count <> 1 THEN
+              RAISE EXCEPTION 'Expected one reservation release for the cancelled COD order, found %',
+                reservation_release_count;
+            END IF;
+
+            SELECT count(*) INTO fulfilled_movement_count
+            FROM public.inventory_movements im
+            JOIN public.orders o ON im.reference_id=o.id::text
+            WHERE im.movement_type='order_fulfilled'
+              AND o.order_type='one_time' AND o.payment_method='cod' AND o.status='delivered';
+            IF fulfilled_movement_count <> 1 THEN
+              RAISE EXCEPTION 'Expected one fulfilment movement for the delivered COD order, found %',
+                fulfilled_movement_count;
+            END IF;
+
+            SELECT count(*) INTO receipt_count
+            FROM public.inventory_receipts
+            WHERE vendor_reference LIKE 'P4.6-%';
+            IF receipt_count <> 1 THEN
+              RAISE EXCEPTION 'Expected exactly one P4.6 inventory receipt, found %', receipt_count;
+            END IF;
+
+            SELECT count(*) INTO receipt_item_count
+            FROM public.inventory_receipt_items ri
+            JOIN public.inventory_receipts r ON r.id=ri.receipt_id
+            WHERE r.vendor_reference LIKE 'P4.6-%'
+              AND ri.product_variant_id='ghee-red-cow-200ml'
+              AND ri.quantity_received=50;
+            IF receipt_item_count <> 1 THEN
+              RAISE EXCEPTION 'Expected exactly one 50-unit P4.6 receipt item, found %', receipt_item_count;
+            END IF;
+
+            SELECT count(*) INTO receipt_movement_count
+            FROM public.inventory_movements im
+            JOIN public.inventory_receipts r ON im.reference_id=r.id::text
+            JOIN public.inventory_receipt_items ri
+              ON ri.receipt_id=r.id AND ri.inventory_id=im.inventory_id
+            WHERE r.vendor_reference LIKE 'P4.6-%'
+              AND ri.product_variant_id='ghee-red-cow-200ml'
+              AND im.movement_type='stock_receipt' AND im.change_amount=ri.quantity_received
+              AND ri.quantity_received=50;
+            IF receipt_movement_count <> 1 THEN
+              RAISE EXCEPTION 'Expected exactly one 50-unit stock receipt movement, found %', receipt_movement_count;
+            END IF;
+
             IF EXISTS (SELECT 1 FROM public.refunds) THEN
               RAISE EXCEPTION 'COD-only Stage A must not create refunds';
             END IF;
@@ -702,13 +760,22 @@ jobs:
             ) THEN
               RAISE EXCEPTION 'COD order is missing its immutable checkout address snapshot';
             END IF;
-            IF EXISTS (
-              SELECT 1 FROM public.inventory
-              WHERE product_variant_id='ghee-red-cow-200ml'
-                AND service_area_id='00000000-0000-0000-0000-000000000001'
-                AND (available_stock <> 49 OR reserved_stock <> 0)
-            ) THEN
-              RAISE EXCEPTION 'P4.6 Admin receipt/COD lifecycle should leave 49 on hand and zero reserved';
+            SELECT count(*) INTO inventory_row_count
+            FROM public.inventory
+            WHERE product_variant_id='ghee-red-cow-200ml'
+              AND service_area_id='00000000-0000-0000-0000-000000000001';
+            IF inventory_row_count <> 1 THEN
+              RAISE EXCEPTION 'Expected exactly one P4.6 inventory row, found %', inventory_row_count;
+            END IF;
+
+            SELECT available_stock,reserved_stock
+            INTO inventory_available,inventory_reserved
+            FROM public.inventory
+            WHERE product_variant_id='ghee-red-cow-200ml'
+              AND service_area_id='00000000-0000-0000-0000-000000000001';
+            IF inventory_available <> 49 OR inventory_reserved <> 0 THEN
+              RAISE EXCEPTION 'P4.6 lifecycle should leave 49 on hand and zero reserved; found available %, reserved %',
+                inventory_available,inventory_reserved;
             END IF;
           END
           $assertions$;
