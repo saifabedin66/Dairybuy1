@@ -75,7 +75,7 @@ test.describe("Primary Admin subscription delivery queue", () => {
     await page.getByLabel("Failure reason (required, max 500 characters)")
       .fill("Customer unavailable at the delivery address");
     await page.getByRole("button", { name: "Mark delivery failed" }).click();
-    await expect(page.getByText("Delivery marked as failed. The database handled the reservation release.")).toBeVisible();
+    await expect(page.getByText("Delivery marked as failed. The database applied the inventory policy.")).toBeVisible();
     await page.reload();
     await expect(page.getByText("Failed", { exact: true })).toBeVisible();
     await expect(page.getByText("This delivery is in a terminal state. No further fulfillment action is available.")).toBeVisible();
