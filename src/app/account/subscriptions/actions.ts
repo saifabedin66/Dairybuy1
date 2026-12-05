@@ -75,7 +75,7 @@ export async function customerSubscriptionAction(formData: FormData) {
           !datePattern.test(effectiveFrom) || !uuidPattern.test(idempotencyKey)) {
         throw new Error("Invalid vendor change request");
       }
-      const rpc = supabase.rpc as unknown as (
+      const rpc = supabase.rpc.bind(supabase) as unknown as (
         name: string,
         args: Record<string, string>,
       ) => Promise<{ error: { message?: string } | null }>;
