@@ -15,7 +15,7 @@ export type AdminSubscriptionDeliveryActionState = {
 
 type DeliveryRpcResponse = {
   data: unknown;
-  error: { code?: string } | null;
+  error: { code?: string; message?: string } | null;
 };
 
 type DeliveryRpc = (
