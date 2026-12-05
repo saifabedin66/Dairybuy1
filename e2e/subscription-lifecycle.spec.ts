@@ -53,6 +53,19 @@ async function post(page: Page, path: string, body: unknown) {
   }, { path, body });
 }
 
+async function customerClient(request: APIRequestContext, email: string) {
+  const tokenResponse = await request.post(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+    headers: { apikey: anonKey },
+    data: { email, password },
+  });
+  expect(tokenResponse.ok()).toBeTruthy();
+  const token = await tokenResponse.json() as { access_token: string };
+  return createClient(supabaseUrl, anonKey, {
+    auth: { persistSession: false },
+    global: { headers: { Authorization: `Bearer ${token.access_token}` } },
+  });
+}
+
 async function createSubscription(page: Page) {
   const addressResponse = await post(page, "/api/addresses", {
     addressType: "Home",
@@ -191,7 +204,8 @@ test.describe("Customer subscription lifecycle and isolation", () => {
     await page.getByLabel("Effective from").fill(effectiveFrom);
     await page.getByRole("button", { name: "Request change" }).click();
     await expect(page).toHaveURL(/action=success/);
-    const vendorChanges = await admin.from("subscription_item_vendor_changes")
+    const ownerClient = await customerClient(request, ownerEmail);
+    const vendorChanges = await ownerClient.from("subscription_item_vendor_changes")
       .select("old_vendor_id,new_vendor_id,effective_from").eq("subscription_id", subscription.subscriptionId);
     expect(vendorChanges.error).toBeNull();
     expect(vendorChanges.data).toHaveLength(1);
