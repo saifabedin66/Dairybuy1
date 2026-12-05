@@ -241,7 +241,7 @@ test.describe("Customer subscription lifecycle and isolation", () => {
     await page.getByRole("button", { name: "Logout" }).click();
     await expect(page).toHaveURL(/\/login/);
     await page.getByLabel("Email").fill(ownerEmail);
-    await page.getByLabel("Password").fill(password);
+    await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);
     await page.getByRole("button", { name: "Login" }).click();
     await expect(page).toHaveURL(/\/account/);
     await page.goto(`/account/subscriptions/${subscription.subscriptionId}`);
