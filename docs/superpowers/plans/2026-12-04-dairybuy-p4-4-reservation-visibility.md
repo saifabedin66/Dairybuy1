@@ -61,5 +61,7 @@
 
 ### Task 4: Verify and commit
 
-- [ ] Run RPC pgTAP, inventory unit tests, lint, typecheck, build and the focused Admin browser test.
-- [ ] Commit as `feat: show active inventory reservations in admin` and verify all CI on its exact head.
+- [x] Run RPC pgTAP, inventory unit tests, lint, typecheck, build and the focused Admin browser test. The full DB/RBAC suite passed both P4.4 RPC pgTAP gates; Verify passed lint, TypeScript, unit tests and build; authenticated Admin E2E passed the inventory/mobile workspace checks.
+- [x] Verify all CI on implementation head `6b48e85`: [Auth PR checks](https://github.com/saifabedin66/Dairybuy1/actions/runs/47467465179) and [Storefront performance regression](https://github.com/saifabedin66/Dairybuy1/actions/runs/47467465190) both passed. The implementation and mobile-width corrections are committed on `feat/admin-p0-p8` (`10da284` through `6b48e85`).
+
+The initial mobile E2E run found horizontal overflow from long native inventory select options. The first min-width correction reduced but did not remove it; constraining the selects to their available width fixed the browser check on `6b48e85`.
