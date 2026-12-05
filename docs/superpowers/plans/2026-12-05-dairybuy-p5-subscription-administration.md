@@ -63,14 +63,14 @@
 - Consumes: `generate_subscription_deliveries(date)` service-role-only RPC, `GET /api/cron/subscription-deliveries`, and the current `(subscription_id, delivery_date, delivery_slot_id)` uniqueness contract.
 - Produces: Behavior-level regression proving eligibility, resulting rows, replay, worker concurrency, and scheduler route fail-closed behavior.
 
-- [ ] **Step 1: Add pgTAP fixtures and assertions for eligible/ineligible subscriptions.** Cover active status, verified online eligibility and the current COD eligibility contract, start/end date bounds, paused/cancelled subscriptions, already-skipped dates, and centrally supplied milk inventory invariants.
-- [ ] **Step 2: Assert generated delivery and linked order/payment row counts and status snapshots, then invoke the generator again for the same date and assert no duplicate delivery/order rows and correct generated/skipped/replayed counts.**
-- [ ] **Step 3: Run the focused pgTAP file and verify it catches any missing behavior before changing production SQL.**
-- [ ] **Step 4: Add an isolated shell concurrency regression using the repository's disposable Supabase patterns.** Invoke generation simultaneously for the same eligible fixture and assert at most one delivery/order per subscription/date/slot, one next-delivery advancement, no duplicate lifecycle/audit effects, and safe retry after a worker lock skip. Clean up all fixture rows with a trap.
-- [ ] **Step 5: Run `bash supabase/tests/concurrency/subscription-delivery-generation-concurrency.sh` repeatedly against local Supabase; expected result: deterministic pass with fixture cleanup after success or failure.**
-- [ ] **Step 6: Extend cron route unit tests for timezone boundary determinism (extract an injectable date helper if needed), malformed/missing RPC result, and unexpected RPC exception; retain bearer-token fail-closed behavior.**
-- [ ] **Step 7: Run `npx vitest run src/app/api/cron/subscription-deliveries/route.test.ts`, the new pgTAP suite, and the concurrency script.** If a defect is proven, make only the minimal forward-only database or route fix and rerun the failing checks.
-- [ ] **Step 8: Add both database regressions to `.github/workflows/auth-pr-checks.yml`; commit this task after review.**
+- [x] **Step 1: Add pgTAP fixtures and assertions for eligible/ineligible subscriptions.** Covered active COD and verified prepaid eligibility, start/end date bounds, paused subscriptions, skipped dates, and centrally supplied milk inventory invariants. Cancelled status remains covered by the existing lifecycle contract.
+- [x] **Step 2: Assert generated delivery and linked order/payment row counts and status snapshots, then invoke the generator again for the same date and assert no duplicate delivery/order rows and correct generated/skipped/replayed counts.**
+- [x] **Step 3: Run the focused pgTAP file and verify it catches any missing behavior before changing production SQL.** GitHub CI passed all 27 assertions without exposing a production defect; no SQL change was warranted.
+- [x] **Step 4: Add an isolated shell concurrency regression using the repository's disposable Supabase patterns.** The script invokes two workers against one fixture and asserts a single delivery/order, one cursor advance, and clean fixture removal through an exit trap.
+- [x] **Step 5: Run the concurrency regression against disposable Supabase.** Local Supabase is unavailable in Termux; the isolated CI database run passed the new regression.
+- [x] **Step 6: Extend cron route unit tests for timezone boundary determinism, missing RPC result, and unexpected RPC exception; retain bearer-token fail-closed behavior.**
+- [x] **Step 7: Run the focused unit/route tests, full unit suite, new pgTAP suite, and concurrency script.** Local Vitest passed 344 tests and ESLint/shell checks passed; CI passed both database regressions.
+- [x] **Step 8: Add both database regressions to `.github/workflows/auth-pr-checks.yml`; commit this task after review.** Commit `47d0553` on `feat/admin-p0-p8`; Auth PR checks run `47506411855` passed on SHA `47d05531040dddd4383d79e2054bf643f4c0c8d4`.
 
 ### Task 3: Customer subscription lifecycle journey and isolation
 

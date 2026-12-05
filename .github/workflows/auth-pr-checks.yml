@@ -157,6 +157,7 @@ jobs:
           src/app/api/cron/subscription-deliveries/route.ts
           src/app/api/cron/subscription-deliveries/route.test.ts
           src/app/admin/subscription-deliveries/page.tsx
+          e2e/subscription-lifecycle.spec.ts
           'src/app/admin/subscription-deliveries/[id]/page.tsx'
           'src/app/admin/subscription-deliveries/[id]/actions.ts'
           'src/app/admin/subscription-deliveries/[id]/DeliveryActions.tsx'
@@ -309,7 +310,12 @@ jobs:
       - name: Run P5 subscription delivery generation behavior regression
         run: supabase test db supabase/tests/database/p5_subscription_delivery_generation_behaviour.test.sql
       - name: Run P5 concurrent subscription delivery generation regression
-        run: bash supabase/tests/concurrency/subscription-delivery-generation-concurrency.sh
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Concurrency attempt ${attempt}/3"
+            bash supabase/tests/concurrency/subscription-delivery-generation-concurrency.sh
+          done
       - name: Run P4.1 centrally supplied milk inventory policy regression
         run: supabase test db supabase/tests/database/p4_1_central_milk_no_physical_reservation.test.sql
       - name: Run customer feedback milk pricing and delivery policy regression
@@ -793,6 +799,34 @@ jobs:
 
       - name: Run subscription checkout browser journeys
         run: npx playwright test e2e/subscription-checkout.spec.ts
+
+      - name: Align disposable equal-price vendors for lifecycle E2E
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          UPDATE public.vendor_prices
+          SET price_per_delivery_paise = CASE product_variant_id
+                WHEN 'milk-cow-500ml' THEN 4100
+                WHEN 'milk-cow-1l' THEN 7800
+              END,
+              plan_7_day_paise = CASE product_variant_id
+                WHEN 'milk-cow-500ml' THEN 28700
+                WHEN 'milk-cow-1l' THEN 54600
+              END,
+              plan_30_day_paise = CASE product_variant_id
+                WHEN 'milk-cow-500ml' THEN 123000
+                WHEN 'milk-cow-1l' THEN 234000
+              END,
+              total_customer_delivery_paise = CASE product_variant_id
+                WHEN 'milk-cow-500ml' THEN 4100 + delivery_fee_paise
+                WHEN 'milk-cow-1l' THEN 7800 + delivery_fee_paise
+              END
+          WHERE vendor_id IN ('healthy-haryana','vip-pure','ghosh-dairy')
+            AND product_variant_id IN ('milk-cow-500ml','milk-cow-1l')
+            AND milk_type='cow' AND is_current AND effective_to IS NULL;
+          SQL
+
+      - name: Run customer subscription lifecycle and isolation browser journey
+        run: npx playwright test e2e/subscription-lifecycle.spec.ts
 
       - name: Assert COD-only subscriptions and no premature delivery
         run: |
