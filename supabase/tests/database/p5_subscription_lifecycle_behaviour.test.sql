@@ -121,6 +121,7 @@ SELECT extensions.is(
   'repeated resume is an idempotent replay'
 );
 
+RESET ROLE;
 INSERT INTO public.subscription_deliveries
   (id,subscription_id,delivery_date,delivery_slot_id,status,assigned_staff_id)
 VALUES
@@ -130,6 +131,7 @@ VALUES
   ('a5500000-0000-4000-8000-000000000051','a5500000-0000-4000-8000-000000000020',
    (SELECT delivery_date FROM p5_subscription_context)+5,
    '00000000-0000-0000-0000-000000000011','out_for_delivery','a5500000-0000-4000-8000-000000000001');
+SET LOCAL ROLE authenticated;
 
 SELECT extensions.is(
   (SELECT was_replayed FROM public.skip_subscription_delivery(
