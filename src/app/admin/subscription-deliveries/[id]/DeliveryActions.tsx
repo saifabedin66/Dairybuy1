@@ -32,6 +32,15 @@ export function DeliveryActions({
         <p className="mt-2 text-sm text-[#4D596B]">
           This delivery is in a terminal state. No further fulfillment action is available.
         </p>
+        {state.message ? (
+          <p
+            aria-live="polite"
+            role="status"
+            className={"mt-4 text-sm " + (state.success ? "text-[#166534]" : "text-[#9D174D]")}
+          >
+            {state.message}
+          </p>
+        ) : null}
       </section>
     );
   }
