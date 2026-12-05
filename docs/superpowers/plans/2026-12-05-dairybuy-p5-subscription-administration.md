@@ -111,8 +111,9 @@
 - [x] **Step 3: Add Vitest cases for non-overlapping page boundaries, invalid page fallback, and filter-preserving navigation.**
 - [x] **Step 4: Add Primary Admin E2E coverage for filtered pagination over 51 fixture rows, dispatch, completion/failure terminal guards, and COD remaining pending without a collection record.**
 - [x] **Step 5: Confirm existing customer-auth E2E covers both queue and detail route denial.** Request actions continue to use the Admin guard and no service-role client was added.
-- [x] **Step 6: Run focused Vitest suites (17 tests passed); focused Playwright journey is wired into disposable CI and awaits its run.**
-- [x] **Step 7: Add the Admin E2E journey to the CI browser job and assert responsive queue rendering at 390px; CI awaits its run.**
+- [x] **Step 6: Run focused Vitest suites (17 tests passed); wire the focused Playwright journey into disposable CI.**
+- [x] **Step 7: Add the Admin E2E journey to the CI browser job and assert responsive queue rendering at 390px.**
+- [ ] **Step 8: Finish the focused Admin Playwright journey and confirm all result states on the exact branch head.** Run `47520033966` reached the failed-delivery action, then failed because the terminal failure message was not visible. Queue paging, dispatch, and completion progressed before that assertion; verify them again after the failure path is fixed.
 
 ### Task 5: P5 final gate and roadmap reconciliation
 
@@ -124,6 +125,10 @@
 **Interfaces:**
 - Consumes: Passing outputs from Tasks 1–4 and the reviewed P5 design.
 - Produces: A P5 roadmap status that accurately records authorization, implementation, test evidence, known gaps, and the exact reviewed branch head.
+
+**Continuation checkpoint (2026-12-05, branch head `9d3efe802be1e89f8152a41c9f64520d380281f5`):** Tasks 1–3 have green CI evidence. Task 4 pagination, fixture, authorization coverage, and terminal feedback are implemented. On the exact head, `verify` and `database-rbac` passed in run `47520033966`; `auth-e2e` failed in `e2e/admin-subscription-deliveries.spec.ts` while waiting for the failed-delivery success message. Queue paging, dispatch, and delivery completion passed before that assertion; the failure transition/feedback remains unresolved. P5 delivery generation and lifecycle pgTAP suites passed on this head. The repo-wide `npm run lint` is noisy because it traverses an ignored generated Playwright trace bundle under `.superpowers/.../artifact`; `npx eslint src e2e` completed with zero errors and nine existing warnings. No merge, deploy, or hosted database action occurred.
+
+**Next implementation review item:** A read-only review found that the central-milk completion migration still allows a stale legacy physical reservation movement to enter the existing inventory-consumption loop. Add a regression asserting fail-closed behavior and unchanged inventory, then guard that path in the forward migration. Also inspect the failed-delivery RPC under the P4.1 no-reservation policy; its existing implementation expects a reservation to release, which may be why the Admin failure journey does not reach the expected success state.
 
 - [ ] **Step 1: Update the roadmap authorization statement to reflect P5 authorization while keeping P6–P8 roadmap-only and retaining the locked same-branch workflow.**
 - [ ] **Step 2: Run `npm run lint`, `npm run typecheck`, `npm test`, focused P5 pgTAP and concurrency checks, all relevant subscription/Admin Playwright journeys, and `npm run build`; record actual output and any existing unrelated failure explicitly.**
