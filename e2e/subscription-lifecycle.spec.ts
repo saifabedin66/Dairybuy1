@@ -170,13 +170,22 @@ test.describe("Customer subscription lifecycle and isolation", () => {
     expect(replayedSkips.count).toBe(1);
 
     await page.goto(`/account/subscriptions/${subscription.subscriptionId}`);
-    const itemResult = await admin.from("subscription_items").select("id,vendor_id").eq("subscription_id", subscription.subscriptionId).single();
+    const itemResult = await admin.from("subscription_items").select("id,vendor_id,product_variant_id,milk_type,price_per_delivery_paise,quantity_litres").eq("subscription_id", subscription.subscriptionId).single();
     expect(itemResult.error).toBeNull();
     expect(itemResult.data?.vendor_id).toBeTruthy();
     const vendorSelect = page.locator('select[name="new_vendor_id"]');
     await expect(vendorSelect).toBeVisible();
     const replacementId = await vendorSelect.locator("option").nth(1).getAttribute("value");
     expect(replacementId).toBeTruthy();
+    const replacementPrice = await admin.from("vendor_prices")
+      .select("price_per_delivery_paise,delivery_fee_paise,total_customer_delivery_paise")
+      .eq("vendor_id", replacementId!).eq("product_variant_id", itemResult.data!.product_variant_id)
+      .eq("milk_type", itemResult.data!.milk_type!).eq("is_current", true).is("effective_to", null).single();
+    expect(replacementPrice.error).toBeNull();
+    expect(replacementPrice.data).toBeTruthy();
+    expect(itemResult.data).toBeTruthy();
+    expect(replacementPrice.data!.price_per_delivery_paise + replacementPrice.data!.delivery_fee_paise)
+      .toBe(itemResult.data!.price_per_delivery_paise);
     const effectiveFrom = dateAfter(3);
     await vendorSelect.selectOption(replacementId!);
     await page.getByLabel("Effective from").fill(effectiveFrom);
