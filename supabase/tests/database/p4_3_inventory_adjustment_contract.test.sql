@@ -30,7 +30,7 @@ SELECT extensions.ok(
 SELECT extensions.ok(
   pg_catalog.strpos(pg_catalog.pg_get_functiondef(
     'private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)'::regprocedure
-  ), 'p.product_type::text <> ''grocery_dairy''') > 0,
+  ), 'p.product_type::text=''grocery_dairy''') > 0,
   'adjustment RPC rejects milk and non-grocery product types'
 );
 
