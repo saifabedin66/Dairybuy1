@@ -3,6 +3,7 @@ import {
   formatInventoryRupees,
   isValidIdempotencyKey,
   isValidInventoryId,
+  isValidServiceAreaId,
   parseAdjustmentQuantity,
   parseReceiptQuantity,
   parseRupeesToPaise,
@@ -43,6 +44,11 @@ describe("admin inventory input validation", () => {
     expect(isValidInventoryId(valid)).toBe(true);
     expect(isValidIdempotencyKey(valid)).toBe(true);
     expect(isValidInventoryId("not-a-uuid")).toBe(false);
+  });
+
+  it("accepts the database seed service-area UUID even with nil version bits", () => {
+    expect(isValidServiceAreaId("00000000-0000-0000-0000-000000000001")).toBe(true);
+    expect(isValidServiceAreaId("not-a-uuid")).toBe(false);
   });
 
   it("formats paise as INR", () => {

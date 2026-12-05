@@ -8,6 +8,7 @@ import {
   parseAdjustmentQuantity,
   parseReceiptQuantity,
   parseRupeesToPaise,
+  isValidServiceAreaId,
   type InventoryAdjustmentType,
 } from "@/lib/services/admin-inventory";
 
@@ -19,7 +20,6 @@ export type InventoryActionState = {
 };
 
 const FAILED = "Inventory could not be updated. Refresh the page and try again.";
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function getAuthorizedInventoryClient() {
   const context = await getAdminContext();
@@ -48,7 +48,7 @@ export async function receiveInventoryStockAction(
   const quantities = formData.getAll("quantity").map((value) => String(value).trim());
   const costs = formData.getAll("unitCostRupees").map((value) => String(value).trim());
 
-  if (!vendorId || !UUID_PATTERN.test(serviceAreaId) || !isValidIdempotencyKey(idempotencyKey)) {
+  if (!vendorId || !isValidServiceAreaId(serviceAreaId) || !isValidIdempotencyKey(idempotencyKey)) {
     return { success: false, message: "Choose a vendor and service area, then retry." };
   }
   if (vendorReference.length > 120 || notes.length > 500) {
