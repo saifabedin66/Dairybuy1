@@ -89,16 +89,16 @@ export function InventoryOperations({
               receiptKeyRef.current.value = globalThis.crypto.randomUUID();
             }
           }}
-          className="mt-4 grid gap-3"
+          className="mt-4 grid min-w-0 gap-3"
         >
           <input ref={receiptKeyRef} type="hidden" name="idempotencyKey" defaultValue="" />
-          <label className="grid gap-1 text-xs font-semibold text-[#334155]">
+          <label className="grid min-w-0 gap-1 text-xs font-semibold text-[#334155]">
             Approved vendor
             <select
               name="vendorId"
               required
               defaultValue=""
-              className="min-h-11 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
+              className="min-h-11 w-full min-w-0 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
             >
               <option value="" disabled>Select vendor</option>
               {vendors.map((vendor) => (
@@ -107,13 +107,13 @@ export function InventoryOperations({
             </select>
           </label>
 
-          <label className="grid gap-1 text-xs font-semibold text-[#334155]">
+          <label className="grid min-w-0 gap-1 text-xs font-semibold text-[#334155]">
             Service area
             <select
               name="serviceAreaId"
               required
               defaultValue=""
-              className="min-h-11 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
+              className="min-h-11 w-full min-w-0 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
             >
               <option value="" disabled>Select service area</option>
               {areas.map((area) => (
@@ -159,14 +159,14 @@ export function InventoryOperations({
                     </button>
                   ) : null}
                 </div>
-                <label className="grid gap-1 text-xs font-medium text-[#334155]">
+                <label className="grid min-w-0 gap-1 text-xs font-medium text-[#334155]">
                   Product / SKU
                   <select
                     name="variantId"
                     required
                     value={line.variantId}
                     onChange={(event) => updateLine(line.id, { variantId: event.target.value })}
-                    className="min-h-10 rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
+                    className="min-h-10 w-full min-w-0 rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
                   >
                     <option value="" disabled>Select non-milk product</option>
                     {variants.map((variant) => (
@@ -269,16 +269,16 @@ export function InventoryOperations({
               adjustmentKeyRef.current.value = globalThis.crypto.randomUUID();
             }
           }}
-          className="mt-4 grid gap-3"
+          className="mt-4 grid min-w-0 gap-3"
         >
           <input ref={adjustmentKeyRef} type="hidden" name="idempotencyKey" defaultValue="" />
-          <label className="grid gap-1 text-xs font-semibold text-[#334155]">
+          <label className="grid min-w-0 gap-1 text-xs font-semibold text-[#334155]">
             Inventory item / service area
             <select
               name="inventoryId"
               required
               defaultValue=""
-              className="min-h-11 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
+              className="min-h-11 w-full min-w-0 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
             >
               <option value="" disabled>Select inventory row</option>
               {inventoryRows.map((row) => (
@@ -286,13 +286,13 @@ export function InventoryOperations({
               ))}
             </select>
           </label>
-          <label className="grid gap-1 text-xs font-semibold text-[#334155]">
+          <label className="grid min-w-0 gap-1 text-xs font-semibold text-[#334155]">
             Adjustment type
             <select
               name="adjustmentType"
               required
               defaultValue="spoilage"
-              className="min-h-11 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
+              className="min-h-11 w-full min-w-0 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
             >
               <option value="spoilage">Spoilage (deduct)</option>
               <option value="damage">Damage (deduct)</option>
