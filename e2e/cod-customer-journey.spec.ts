@@ -592,6 +592,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         await reconciliationPage.getByLabel("Email").fill(adminEmail!);
         await reconciliationPage.getByRole("textbox", { name: "Password", exact: true }).fill(adminPassword!);
         await reconciliationPage.getByRole("button", { name: "Login" }).click();
+        await expect(reconciliationPage).toHaveURL(/\/account$/);
         await reconciliationPage.goto("/admin/inventory");
         const stockAudit = reconciliationPage.getByRole("region", { name: "Stock balance audit" });
         const reservationAudit = reconciliationPage.getByRole("region", { name: "Reservation audit" });
