@@ -60,7 +60,7 @@ jobs:
         run: npm ci
 
       - name: Validate CI helper shell syntax
-        run: bash -n .github/scripts/start-supabase-with-retry.sh .github/scripts/test-start-supabase-with-retry.sh
+        run: bash -n .github/scripts/start-supabase-with-retry.sh .github/scripts/test-start-supabase-with-retry.sh supabase/tests/concurrency/subscription-delivery-generation-concurrency.sh
 
       - name: Test bounded Supabase startup retry contract
         run: bash .github/scripts/test-start-supabase-with-retry.sh
@@ -110,6 +110,10 @@ jobs:
           src/lib/services/auth-service.ts
           src/lib/services/order-address-snapshot.ts
           src/lib/services/order-address-snapshot.test.ts
+          src/app/api/cron/subscription-deliveries/route.ts
+          src/app/api/cron/subscription-deliveries/route.test.ts
+          src/lib/services/kolkata-date.ts
+          src/lib/services/kolkata-date.test.ts
           src/lib/services/__tests__/auth-and-security.test.ts
           src/lib/services/database-cart-service.ts
           src/lib/services/persisted-cart-service.ts
@@ -302,6 +306,10 @@ jobs:
         run: supabase test db supabase/tests/database/stage_b3_subscription_operations_contract.test.sql
       - name: Run P5 subscription lifecycle behavior regression
         run: supabase test db supabase/tests/database/p5_subscription_lifecycle_behaviour.test.sql
+      - name: Run P5 subscription delivery generation behavior regression
+        run: supabase test db supabase/tests/database/p5_subscription_delivery_generation_behaviour.test.sql
+      - name: Run P5 concurrent subscription delivery generation regression
+        run: bash supabase/tests/concurrency/subscription-delivery-generation-concurrency.sh
       - name: Run P4.1 centrally supplied milk inventory policy regression
         run: supabase test db supabase/tests/database/p4_1_central_milk_no_physical_reservation.test.sql
       - name: Run customer feedback milk pricing and delivery policy regression

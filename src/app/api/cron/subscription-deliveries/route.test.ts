@@ -53,6 +53,24 @@ describe("GET /api/cron/subscription-deliveries", () => {
     expect((await response.json()).success).toBe(false);
   });
 
+  it("fails closed when the generator returns no result row", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: [], error: null });
+    const response = await GET(new Request("http://localhost/api/cron/subscription-deliveries", {
+      headers: { authorization: "Bearer test-cron-secret" },
+    }));
+    expect(response.status).toBe(500);
+    expect((await response.json()).success).toBe(false);
+  });
+
+  it("returns a retryable server error when the generator promise throws", async () => {
+    mocks.rpc.mockRejectedValueOnce(new Error("network unavailable"));
+    const response = await GET(new Request("http://localhost/api/cron/subscription-deliveries", {
+      headers: { authorization: "Bearer test-cron-secret" },
+    }));
+    expect(response.status).toBe(500);
+    expect((await response.json()).success).toBe(false);
+  });
+
   it("fails closed when CRON_SECRET is missing", async () => {
     delete process.env["CRON_SECRET"];
     const response = await GET(new Request("http://localhost/api/cron/subscription-deliveries", {
