@@ -55,7 +55,11 @@ test.describe("Primary Admin subscription delivery queue", () => {
     await expect(page.getByText("Delivery dispatched. The database recorded the primary Admin dispatch action.")).toBeVisible();
     await expect(page.getByText("Out For Delivery", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Mark delivered" }).click();
-    await expect(page.getByText("Delivery marked as delivered.")).toBeVisible();
+    const completionStatus = page.getByRole("status");
+    await expect(completionStatus).toBeVisible();
+    const completionMessage = await completionStatus.innerText();
+    console.log("[admin-subscription-deliveries-e2e] Completion response:", completionMessage);
+    expect(completionMessage).toBe("Delivery marked as delivered.");
     await page.reload();
     await expect(page.getByText("Delivered", { exact: true })).toBeVisible();
     await expect(page.getByText("This delivery is in a terminal state. No further fulfillment action is available.")).toBeVisible();

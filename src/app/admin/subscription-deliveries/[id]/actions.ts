@@ -103,6 +103,11 @@ export async function adminSubscriptionDeliveryAction(
   );
 
   if (error) {
+    console.error("[admin/subscription-deliveries] Action RPC failed:", {
+      action,
+      code: error.code,
+      message: error.message,
+    });
     if (error.code === "42501") {
       return { success: false, message: "The database rejected this delivery action." };
     }
