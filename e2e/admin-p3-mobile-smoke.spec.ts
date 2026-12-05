@@ -34,6 +34,7 @@ test.describe("Primary Admin P3 mobile operations", () => {
         await expect(page.getByRole("heading", { name: "Inventory reconciliation", exact: true })).toBeVisible();
         await expect(page.getByText("No stock anomalies found.", { exact: true })).toBeVisible();
         await expect(page.getByText("No reservation anomalies found.", { exact: true })).toBeVisible();
+        await expect(page.getByText(/Last checked/)).toBeVisible();
         await expect(page.getByRole("button", { name: /repair|fix stock/i })).toHaveCount(0);
       }
       const dimensions = await page.evaluate(() => ({

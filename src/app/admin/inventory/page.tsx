@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Container } from "@/components/brand/Container";
 import { formatInventoryRupees } from "@/lib/services/admin-inventory";
 import { requireAdmin } from "@/lib/services/admin-authorization";
+import { InventoryReconciliation } from "./InventoryReconciliation";
 import { InventoryOperations } from "./InventoryOperations";
 
 export const dynamic = "force-dynamic";
@@ -78,6 +79,8 @@ export default async function AdminInventoryPage({
     receiptResult,
     adjustmentResult,
     reservationResult,
+    stockAuditResult,
+    reservationAuditResult,
   ] = await Promise.all([
     supabase
       .from("vendors")
@@ -117,6 +120,8 @@ export default async function AdminInventoryPage({
       p_status: reservationStatus,
       p_service_area_id: reservationArea,
     }),
+    supabase.rpc("audit_inventory_stock"),
+    supabase.rpc("audit_inventory_reservations"),
   ]);
 
   if (
@@ -140,6 +145,13 @@ export default async function AdminInventoryPage({
       reservations: reservationResult.error?.message,
     });
     throw new Error("Unable to load physical inventory operations.");
+  }
+
+  if (stockAuditResult.error || reservationAuditResult.error) {
+    console.error("[admin/inventory] Reconciliation query failed:", {
+      stock: stockAuditResult.error?.message,
+      reservations: reservationAuditResult.error?.message,
+    });
   }
 
   const products = productResult.data ?? [];
@@ -172,6 +184,28 @@ export default async function AdminInventoryPage({
       variant?.pack_size,
     ].filter(Boolean).join(" ") || "Unknown product";
   }
+
+  const variantLabels = Object.fromEntries(
+    allVariants.map((variant) => [variant.id, variantLabel(variant.id)]),
+  );
+  const areaLabels = Object.fromEntries(
+    (areaResult.data ?? []).map((area) => [area.id, area.name]),
+  );
+  const isPhysicalInventoryVariant = (variantId: string) =>
+    productById.get(variantById.get(variantId)?.product_id ?? "")?.product_type === "grocery_dairy";
+  const stockAuditFindings = (stockAuditResult.data ?? [])
+    .filter((finding) => isPhysicalInventoryVariant(finding.product_variant_id))
+    .sort((left, right) =>
+      left.audit_type.localeCompare(right.audit_type) || left.inventory_id.localeCompare(right.inventory_id),
+    );
+  const reservationAuditFindings = (reservationAuditResult.data ?? [])
+    .filter((finding) => isPhysicalInventoryVariant(finding.product_variant_id))
+    .sort((left, right) =>
+      left.audit_type.localeCompare(right.audit_type) ||
+      (left.order_id ?? "").localeCompare(right.order_id ?? "") ||
+      left.inventory_id.localeCompare(right.inventory_id),
+    );
+  const inventoryAuditCheckedAt = new Date().toISOString();
 
   const physicalInventory = (inventoryResult.data ?? []).filter((row) => {
     const variant = variantById.get(row.product_variant_id);
@@ -221,6 +255,9 @@ export default async function AdminInventoryPage({
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
+            <Link href="#inventory-reconciliation" className="text-sm font-semibold text-[#0284C7] underline">
+              Reconciliation checks
+            </Link>
             <Link href="/admin" className="text-sm font-semibold text-[#0284C7] underline">
               Admin dashboard
             </Link>
@@ -455,6 +492,16 @@ export default async function AdminInventoryPage({
             ) : <span />}
           </nav>
         </section>
+
+        <InventoryReconciliation
+          checkedAt={inventoryAuditCheckedAt}
+          stockFindings={stockAuditFindings}
+          reservationFindings={reservationAuditFindings}
+          stockError={Boolean(stockAuditResult.error)}
+          reservationError={Boolean(reservationAuditResult.error)}
+          variantLabels={variantLabels}
+          areaLabels={areaLabels}
+        />
 
         <section className="mt-8 grid gap-5 lg:grid-cols-2">
           <div>

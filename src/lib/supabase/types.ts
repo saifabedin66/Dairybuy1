@@ -1861,6 +1861,36 @@ export type Database = {
       }
     }
     Functions: {
+      audit_inventory_reservations: {
+        Args: never
+        Returns: {
+          audit_type: string
+          detail: string
+          inventory_id: string
+          ledger_reserved_stock: number
+          order_id: string | null
+          order_status: string | null
+          product_variant_id: string
+          recorded_reserved_stock: number
+          service_area_id: string | null
+        }[]
+      }
+      audit_inventory_stock: {
+        Args: never
+        Returns: {
+          audit_type: string
+          detail: string
+          free_stock: number
+          inventory_id: string
+          ledger_available_stock: number
+          ledger_reserved_stock: number
+          product_variant_id: string
+          recorded_available_stock: number
+          recorded_reserved_stock: number
+          safety_stock: number
+          service_area_id: string | null
+        }[]
+      }
       adjust_inventory_stock: {
         Args: {
           p_adjustment_type: string
