@@ -14,6 +14,8 @@ DELIVERY_DATE="$(psql "$DB_URL" -X -q -t -A -v ON_ERROR_STOP=1 -c \
 
 cleanup() {
   psql "$DB_URL" -v ON_ERROR_STOP=1 <<SQL >/dev/null
+BEGIN;
+SET LOCAL session_replication_role='replica';
 UPDATE public.inventory i
 SET reserved_stock=GREATEST(0,i.reserved_stock-COALESCE((
   SELECT SUM(im.change_amount)::integer
@@ -43,7 +45,12 @@ DELETE FROM public.subscription_items WHERE subscription_id='$SUBSCRIPTION';
 DELETE FROM public.payments WHERE subscription_id='$SUBSCRIPTION';
 DELETE FROM public.subscriptions WHERE id='$SUBSCRIPTION';
 DELETE FROM public.customer_addresses WHERE id='$ADDRESS';
+DELETE FROM public.customer_activity_events WHERE user_id='$CUSTOMER';
+DELETE FROM public.staff_permissions WHERE user_id='$CUSTOMER';
+DELETE FROM public.user_roles WHERE user_id='$CUSTOMER';
+DELETE FROM public.profiles WHERE id='$CUSTOMER';
 DELETE FROM auth.users WHERE id='$CUSTOMER';
+COMMIT;
 SQL
   rm -f "$READY_FILE" "$LOCK_LOG" "$WORKER_A_LOG" "$WORKER_B_LOG"
 }
