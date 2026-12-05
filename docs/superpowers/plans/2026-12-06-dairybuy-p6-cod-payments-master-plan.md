@@ -99,3 +99,34 @@ Complete the Admin-side COD financial operations without conflating delivery ful
 
 P6.0 → P6.1 → P6.2 → P6.3 → P6.4 → P6.5.  
 Each task is a separate review/CI gate. If an audit reveals a missing business-policy decision or unsafe legacy data condition, stop that task and report the exact decision required rather than guessing.
+
+
+## Execution progress — 2026-12-06
+
+### P6.0 audit findings
+
+- Confirmed the existing one-time COD ledger and RPCs are already present: collection recording, Primary Admin verification, discrepancy adjustment, cash handover, and paginated financial reporting.
+- Confirmed the existing collection writer locks the order, requires delivered one-time COD, checks a pending COD payment against the order total, records audit data, and does not capture payment during collection.
+- Confirmed P3.3 restores SECURITY DEFINER public wrappers and revokes direct authenticated access to private cash-ledger implementations; RLS and direct table grants remain restrictive.
+- Confirmed the single-Admin migration makes `private.is_admin_or_owner()` true only for the verified Primary Admin identity.
+- Gap found: the legacy collection writer also accepts a delivery-assignment staff actor. The approved single-Primary-Admin model requires the database collection entry point to reject that path.
+- Gap found: the current Admin collection form submitted a client-entered amount. P6 now derives the amount from the locked `orders.total_paise` value.
+- Existing subscription COD flows remain separate and are not changed by this slice.
+
+### P6.1 / P6.2 implementation in progress
+
+- Added migration `20261206100000_p6_1_primary_admin_authoritative_cod_collection.sql`.
+- Added a new Primary Admin-only RPC with no amount parameter; it derives the authoritative order total and reuses the existing transactional ledger writer.
+- Hardened the legacy RPC signature: it now checks Primary Admin authorization, rejects any amount that differs from the persisted order total, and delegates to the new guarded boundary.
+- Updated the Admin collection action and detail form so no amount is accepted from the browser.
+- Added pgTAP contract coverage and updated the existing P3.3 denial assertion to the Primary Admin-only policy.
+- Updated the Admin server-action tests to verify the new RPC is called without an amount and ignores a forged form amount.
+
+### Validation status and next gate
+
+- Source and migration changes are committed on `feat/p5-closeout`; no hosted database has been modified.
+- Draft PR #3 was opened for verification only: https://github.com/saifabedin66/Dairybuy1/pull/3
+- The branch is 1 commit behind `main` and GitHub currently reports the draft PR merge state as `dirty`; no CI check runs were created for the latest head. Do not merge or rewrite branch history to bypass this.
+- P6.1 is **implemented but not validated** until the branch-base conflict is resolved through an approved forward-only process and CI executes successfully.
+- P6.2 is **partial**: the collection form/action changed, but mobile/browser journey and server-action tests still need CI verification.
+- P6.3–P6.5 remain not started. No cash refund execution, production deployment, hosted Supabase migration, or merge has been performed.
