@@ -52,16 +52,6 @@ VALUES
    (SELECT pg_catalog.to_jsonb(a) FROM public.customer_addresses a
     WHERE a.id='a5500000-0000-4000-8000-000000000011'));
 
-INSERT INTO public.subscription_deliveries
-  (id,subscription_id,delivery_date,delivery_slot_id,status,assigned_staff_id)
-VALUES
-  ('a5500000-0000-4000-8000-000000000050','a5500000-0000-4000-8000-000000000020',
-   (SELECT delivery_date FROM p5_subscription_context)+4,
-   '00000000-0000-0000-0000-000000000011','assigned','a5500000-0000-4000-8000-000000000001'),
-  ('a5500000-0000-4000-8000-000000000051','a5500000-0000-4000-8000-000000000020',
-   (SELECT delivery_date FROM p5_subscription_context)+5,
-   '00000000-0000-0000-0000-000000000011','out_for_delivery','a5500000-0000-4000-8000-000000000001');
-
 SELECT extensions.ok(
   to_regprocedure('public.pause_subscription(uuid)') IS NOT NULL
   AND to_regprocedure('public.resume_subscription(uuid)') IS NOT NULL
@@ -130,6 +120,16 @@ SELECT extensions.is(
   true,
   'repeated resume is an idempotent replay'
 );
+
+INSERT INTO public.subscription_deliveries
+  (id,subscription_id,delivery_date,delivery_slot_id,status,assigned_staff_id)
+VALUES
+  ('a5500000-0000-4000-8000-000000000050','a5500000-0000-4000-8000-000000000020',
+   (SELECT delivery_date FROM p5_subscription_context)+4,
+   '00000000-0000-0000-0000-000000000011','assigned','a5500000-0000-4000-8000-000000000001'),
+  ('a5500000-0000-4000-8000-000000000051','a5500000-0000-4000-8000-000000000020',
+   (SELECT delivery_date FROM p5_subscription_context)+5,
+   '00000000-0000-0000-0000-000000000011','out_for_delivery','a5500000-0000-4000-8000-000000000001');
 
 SELECT extensions.is(
   (SELECT was_replayed FROM public.skip_subscription_delivery(
