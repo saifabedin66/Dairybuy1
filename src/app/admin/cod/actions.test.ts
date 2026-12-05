@@ -64,18 +64,16 @@ describe("Admin COD cash operations actions", () => {
     });
   });
 
-  it("records a collection in integer paise without capturing payment", async () => {
+  it("records the database-authoritative order total without accepting a client amount", async () => {
     await expectRedirect(recordCodCashCollectionAction(form({
       orderId,
-      amountRupees: "123.45",
       receiptReference: "RCPT-32",
       collectionNotes: "Cash received at doorstep",
     })), "/admin/cod/" + orderId + "?notice=");
 
     expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith("record_cod_cash_collection", {
+    expect(rpc).toHaveBeenCalledWith("record_primary_admin_cod_collection", {
       p_order_id: orderId,
-      p_amount_collected_paise: 12345,
       p_receipt_reference: "RCPT-32",
       p_collection_notes: "Cash received at doorstep",
     });
@@ -170,27 +168,24 @@ describe("Admin COD cash operations actions", () => {
     rpc.mockResolvedValueOnce({ data: null, error: { code: "23514", message: "private SQL detail" } });
     await expectRedirect(recordCodCashCollectionAction(form({
       orderId,
-      amountRupees: "25.00",
       receiptReference: "",
       collectionNotes: "",
     })), "cash%20values%20or%20current%20status%20are%20invalid");
     expect(mocks.redirect).toHaveBeenCalled();
   });
 
-  it("rejects rupee amounts with more than two decimals before the RPC", async () => {
+  it("does not accept a client-supplied collection amount", async () => {
     await expectRedirect(recordCodCashCollectionAction(form({
       orderId,
-      amountRupees: "25.001",
       receiptReference: "",
       collectionNotes: "",
     })), "/admin/cod?error=");
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("rejects paise values beyond the database integer range", async () => {
+  it("blocks collection when the shared Admin guard denies access", async () => {
     await expectRedirect(recordCodCashCollectionAction(form({
       orderId,
-      amountRupees: "21474836.48",
       receiptReference: "",
       collectionNotes: "",
     })), "/admin/cod?error=");
@@ -201,7 +196,6 @@ describe("Admin COD cash operations actions", () => {
     mocks.getAdminContext.mockResolvedValueOnce({ ok: false, reason: "forbidden" });
     await expectRedirect(recordCodCashCollectionAction(form({
       orderId,
-      amountRupees: "25.00",
       receiptReference: "",
       collectionNotes: "",
     })), "not%20authorized");
