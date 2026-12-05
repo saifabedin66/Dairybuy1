@@ -289,19 +289,19 @@ SELECT extensions.is(
   'the second centrally supplied milk delivery can be dispatched for stale-ledger regression'
 );
 SELECT extensions.throws_ok(
-  $SELECT * FROM public.complete_subscription_delivery(
+  $stmt$SELECT * FROM public.complete_subscription_delivery(
     (SELECT id FROM public.subscription_deliveries
      WHERE subscription_id='a6600000-0000-4000-8000-000000000022'
-       AND delivery_date=current_setting('test.p5_generation_date')::date))$,
+       AND delivery_date=current_setting('test.p5_generation_date')::date))$stmt$,
   '23514',NULL,
   'completion rejects a centrally supplied milk order with a stale physical reservation'
 );
 SELECT extensions.throws_ok(
-  $SELECT * FROM public.fail_subscription_delivery(
+  $stmt$SELECT * FROM public.fail_subscription_delivery(
     (SELECT id FROM public.subscription_deliveries
      WHERE subscription_id='a6600000-0000-4000-8000-000000000022'
        AND delivery_date=current_setting('test.p5_generation_date')::date),
-    'P5 stale reservation regression')$,
+    'P5 stale reservation regression')$stmt$,
   '23514',NULL,
   'failed delivery rejects a centrally supplied milk order with a stale physical reservation'
 );
