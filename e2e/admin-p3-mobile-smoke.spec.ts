@@ -30,6 +30,12 @@ test.describe("Primary Admin P3 mobile operations", () => {
     for (const route of routes) {
       await page.goto(route.path);
       await expect(page.getByRole("heading", { name: route.heading, exact: true, level: 1 })).toBeVisible();
+      if (route.path === "/admin/inventory") {
+        await expect(page.getByRole("heading", { name: "Inventory reconciliation", exact: true })).toBeVisible();
+        await expect(page.getByText("No stock anomalies found.", { exact: true })).toBeVisible();
+        await expect(page.getByText("No reservation anomalies found.", { exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: /repair|fix stock/i })).toHaveCount(0);
+      }
       const dimensions = await page.evaluate(() => ({
         viewport: document.documentElement.clientWidth,
         document: document.documentElement.scrollWidth,
