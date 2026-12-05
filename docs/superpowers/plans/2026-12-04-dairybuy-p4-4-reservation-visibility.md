@@ -29,34 +29,37 @@
 - Create: `supabase/tests/database/p4_4_inventory_reservation_visibility_behaviour.test.sql`
 - Modify: `.github/workflows/auth-pr-checks.yml`
 
-- [ ] Assert the exact RPC signature, SECURITY INVOKER status, empty search_path, authenticated-only execute grant and Primary Admin check.
-- [ ] Add fixtures for active, released and fulfilled order reservations; assert only positive active non-milk balances are returned.
-- [ ] Assert no customer PII fields are returned and stable order/date ordering is preserved.
-- [ ] Run the test and confirm RED before implementation.
+- [x] Assert the exact RPC signature, SECURITY INVOKER status, empty search_path, authenticated-only execute grant and Primary Admin check.
+- [x] Add fixtures for active, released and fulfilled order reservations; assert only positive active non-milk balances are returned.
+- [x] Assert no customer PII fields are returned and stable order/date ordering is preserved.
+- [x] Run the test and confirm RED before implementation (contract suite failed as expected on test-only commit `a521e2a`).
 
 ### Task 2: Implement the RPC
 
 **Files:**
 - Create: `supabase/migrations/20261205120000_p4_4_admin_inventory_reservation_visibility.sql`
 
-- [ ] Create `public.get_admin_inventory_reservations()` returning inventory/order identifiers, order number, delivery date/slot, SKU/product labels, service area, active reserved units and order status.
-- [ ] Aggregate `order_reservation`, `order_reservation_release` and `order_fulfilled` movements by inventory and order reference.
-- [ ] Restrict to active one-time COD orders and active, orderable `grocery_dairy` variants.
-- [ ] Use `SECURITY INVOKER SET search_path=''`; check `auth.uid()` and `private.is_admin_or_owner()`; rely on existing RLS for underlying reads.
-- [ ] Grant execute to authenticated only; revoke from PUBLIC/anon/service_role.
+- [x] Create `public.get_admin_inventory_reservations()` returning inventory/order identifiers, order number, delivery date/slot, snapshot SKU/product labels, service area, active reserved units and order status.
+- [x] Aggregate `order_reservation`, `order_reservation_release` and `order_fulfilled` movements by inventory and order reference.
+- [x] Restrict to active one-time COD orders and active, orderable `grocery_dairy` variants.
+- [x] Use `SECURITY INVOKER SET search_path=''`; check `auth.uid()` and `private.is_admin_or_owner()`; rely on existing RLS for underlying reads.
+- [x] Grant execute to authenticated only; revoke from PUBLIC/anon/service_role.
+- [x] Contract and fixture behavior gates, database/RBAC, Verify, Auth E2E and performance passed on exact RPC head `92f25df`.
 
 ### Task 3: Render the Admin reservation table
 
 **Files:**
 - Modify: `src/app/admin/inventory/page.tsx`
-- Modify: `src/app/admin/inventory/InventoryOperations.tsx` only if a client-side display component is required.
+- Modify: `src/lib/supabase/types.ts`
+- Modify: `e2e/admin-p2-happy-path.spec.ts`
+- Modify: `e2e/admin-p3-mobile-smoke.spec.ts`
 
-- [ ] Call the RPC with the cookie-scoped Admin Supabase client and fail closed on query error.
-- [ ] Show order number, date/slot, SKU, area and reserved units; link to existing Admin order detail only if the route is confirmed.
-- [ ] Add an explicit empty state and keep mobile layout horizontally safe.
-- [ ] Do not display customer PII or add a mutation control.
+- [x] Call the RPC with the cookie-scoped Admin Supabase client and fail closed on query error.
+- [x] Show order number, date/slot, SKU, area, initial/released/fulfilled/current reserved units and status; link to existing Admin order details.
+- [x] Add an explicit empty state and keep the wide table inside a horizontal-scroll container on mobile.
+- [x] Do not display customer PII or add a mutation control.
 
 ### Task 4: Verify and commit
 
 - [ ] Run RPC pgTAP, inventory unit tests, lint, typecheck, build and the focused Admin browser test.
-- [ ] Commit as `feat: show active inventory reservations in admin`.
+- [ ] Commit as `feat: show active inventory reservations in admin` and verify all CI on its exact head.

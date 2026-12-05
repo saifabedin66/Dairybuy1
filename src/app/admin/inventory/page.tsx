@@ -7,6 +7,31 @@ import { InventoryOperations } from "./InventoryOperations";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+const RESERVATION_PAGE_SIZE = 50;
+const RESERVATION_ACTIVE_STATUSES = [
+  "pending_confirmation",
+  "confirmed",
+  "processing",
+  "out_for_delivery",
+] as const;
+type InventorySearchParams = Record<string, string | string[] | undefined>;
+
+function firstSearchParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function reservationPageHref(
+  page: number,
+  status: string | null,
+  area: string | null,
+) {
+  const params = new URLSearchParams();
+  if (status) params.set("reservationStatus", status);
+  if (area) params.set("reservationArea", area);
+  params.set("reservationPage", String(page));
+  return "/admin/inventory?" + params.toString();
+}
+
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
@@ -15,7 +40,33 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-export default async function AdminInventoryPage() {
+function formatDeliveryDate(value: string | null) {
+  if (!value) return "Date unavailable";
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(`${value}T00:00:00.000Z`));
+}
+
+export default async function AdminInventoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<InventorySearchParams>;
+}) {
+  const params = await searchParams;
+  const rawPage = Number(firstSearchParam(params.reservationPage) ?? "1");
+  const reservationPage = Number.isSafeInteger(rawPage) && rawPage > 0
+    ? Math.min(rawPage, 201)
+    : 1;
+  const rawStatus = firstSearchParam(params.reservationStatus);
+  const reservationStatus = RESERVATION_ACTIVE_STATUSES.includes(
+    rawStatus as (typeof RESERVATION_ACTIVE_STATUSES)[number],
+  ) ? rawStatus! : null;
+  const rawArea = firstSearchParam(params.reservationArea);
+  const reservationArea = rawArea &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawArea)
+    ? rawArea
+    : null;
   const { supabase } = await requireAdmin();
 
   const [
@@ -26,6 +77,7 @@ export default async function AdminInventoryPage() {
     inventoryResult,
     receiptResult,
     adjustmentResult,
+    reservationResult,
   ] = await Promise.all([
     supabase
       .from("vendors")
@@ -59,6 +111,12 @@ export default async function AdminInventoryPage() {
       .select("id,adjustment_number,inventory_id,adjustment_type,quantity_delta,reason,created_at")
       .order("created_at", { ascending: false })
       .limit(10),
+    supabase.rpc("get_admin_inventory_reservations", {
+      p_limit: RESERVATION_PAGE_SIZE,
+      p_offset: (reservationPage - 1) * RESERVATION_PAGE_SIZE,
+      p_status: reservationStatus,
+      p_service_area_id: reservationArea,
+    }),
   ]);
 
   if (
@@ -68,7 +126,8 @@ export default async function AdminInventoryPage() {
     productResult.error ||
     inventoryResult.error ||
     receiptResult.error ||
-    adjustmentResult.error
+    adjustmentResult.error ||
+    reservationResult.error
   ) {
     console.error("[admin/inventory] Query failed:", {
       vendors: vendorResult.error?.message,
@@ -78,6 +137,7 @@ export default async function AdminInventoryPage() {
       inventory: inventoryResult.error?.message,
       receipts: receiptResult.error?.message,
       adjustments: adjustmentResult.error?.message,
+      reservations: reservationResult.error?.message,
     });
     throw new Error("Unable to load physical inventory operations.");
   }
@@ -93,6 +153,14 @@ export default async function AdminInventoryPage() {
   const areaById = new Map((areaResult.data ?? []).map((area) => [area.id, area]));
   const vendorById = new Map((vendorResult.data ?? []).map((vendor) => [vendor.id, vendor]));
   const inventoryById = new Map((inventoryResult.data ?? []).map((row) => [row.id, row]));
+  const reservations = reservationResult.data ?? [];
+  const reservationsHaveMore = reservations[0]?.has_more ?? false;
+  const previousReservationPage = reservationPage > 1
+    ? reservationPageHref(reservationPage - 1, reservationStatus, reservationArea)
+    : null;
+  const nextReservationPage = reservationsHaveMore
+    ? reservationPageHref(reservationPage + 1, reservationStatus, reservationArea)
+    : null;
 
   function variantLabel(variantId: string) {
     const variant = variantById.get(variantId);
@@ -240,6 +308,152 @@ export default async function AdminInventoryPage() {
               No physical inventory rows exist for non-milk products yet. Record a vendor receipt to create stock rows.
             </div>
           )}
+        </section>
+
+        <section
+          aria-label="Active physical reservations"
+          className="mt-8 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5"
+        >
+          <div className="mb-4">
+            <p className="text-xs font-semibold tracking-wider text-[#0284C7] uppercase">
+              Order allocation
+            </p>
+            <h2 className="mt-1 text-xl font-bold text-[#141923]">Active order reservations</h2>
+            <p className="mt-1 text-sm leading-6 text-[#64748B]">
+              Outstanding physical units come from the immutable order movement ledger. Customer contact and address details are not shown.
+            </p>
+          </div>
+
+          <form
+            method="get"
+            action="/admin/inventory"
+            className="mb-4 flex flex-wrap items-end gap-3 rounded-xl bg-[#F8FAFC] p-3"
+          >
+            <label className="grid min-w-44 flex-1 gap-1 text-xs font-semibold text-[#334155]">
+              Reservation status
+              <select
+                name="reservationStatus"
+                aria-label="Reservation status"
+                defaultValue={reservationStatus ?? ""}
+                className="min-h-10 rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
+              >
+                <option value="">All active statuses</option>
+                {RESERVATION_ACTIVE_STATUSES.map((status) => (
+                  <option key={status} value={status}>{status.replaceAll("_", " ")}</option>
+                ))}
+              </select>
+            </label>
+            <label className="grid min-w-44 flex-1 gap-1 text-xs font-semibold text-[#334155]">
+              Service area
+              <select
+                name="reservationArea"
+                aria-label="Reservation service area"
+                defaultValue={reservationArea ?? ""}
+                className="min-h-10 rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
+              >
+                <option value="">All active areas</option>
+                {areaOptions.map((area) => (
+                  <option key={area.id} value={area.id}>{area.label}</option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="submit"
+              className="min-h-10 rounded-lg bg-[#0369A1] px-4 text-sm font-semibold text-white hover:bg-[#075985]"
+            >
+              Apply filters
+            </button>
+            {reservationStatus || reservationArea ? (
+              <Link
+                href="/admin/inventory"
+                className="min-h-10 content-center px-2 text-sm font-semibold text-[#0369A1] underline"
+              >
+                Clear filters
+              </Link>
+            ) : null}
+          </form>
+
+          {reservations.length ? (
+            <div className="overflow-x-auto rounded-xl border border-[#E2E8F0]">
+              <table className="w-full min-w-[980px] text-left text-sm">
+                <thead className="bg-[#F8FAFC] text-xs text-[#64748B]">
+                  <tr>
+                    <th className="px-3 py-3 font-semibold">Order / delivery</th>
+                    <th className="px-3 py-3 font-semibold">Product / SKU</th>
+                    <th className="px-3 py-3 font-semibold">Service area</th>
+                    <th className="px-3 py-3 text-right font-semibold">Initial</th>
+                    <th className="px-3 py-3 text-right font-semibold">Released</th>
+                    <th className="px-3 py-3 text-right font-semibold">Fulfilled</th>
+                    <th className="px-3 py-3 text-right font-semibold">Reserved now</th>
+                    <th className="px-3 py-3 font-semibold">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0]">
+                  {reservations.map((reservation) => (
+                    <tr key={`${reservation.order_id}:${reservation.inventory_id}`}>
+                      <td className="px-3 py-3">
+                        <Link
+                          href={`/admin/orders/${reservation.order_id}`}
+                          className="font-bold text-[#0284C7] underline"
+                        >
+                          {reservation.order_number}
+                        </Link>
+                        <p className="mt-1 text-xs text-[#64748B]">
+                          {formatDeliveryDate(reservation.delivery_date)} · {reservation.delivery_slot_label}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3 font-medium text-[#141923]">
+                        {reservation.product_label}
+                        <p className="mt-1 text-xs text-[#64748B]">SKU {reservation.product_variant_id}</p>
+                        {reservation.has_duplicate_movements ? (
+                          <p className="mt-1 text-xs font-semibold text-amber-800">
+                            Duplicate ledger movements need review
+                          </p>
+                        ) : null}
+                      </td>
+                      <td className="px-3 py-3 text-[#475569]">{reservation.service_area_name}</td>
+                      <td className="px-3 py-3 text-right tabular-nums text-[#475569]">{reservation.initial_reserved_units}</td>
+                      <td className="px-3 py-3 text-right tabular-nums text-[#475569]">{reservation.released_units}</td>
+                      <td className="px-3 py-3 text-right tabular-nums text-[#475569]">{reservation.fulfilled_units}</td>
+                      <td className="px-3 py-3 text-right font-bold tabular-nums text-[#141923]">{reservation.active_reserved_units}</td>
+                      <td className="px-3 py-3">
+                        <span className="inline-flex rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold capitalize text-sky-800">
+                          {reservation.order_status.replaceAll("_", " ")}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center text-sm text-[#64748B]">
+              No active physical reservations match these filters.
+            </div>
+          )}
+
+          <nav
+            aria-label="Reservation pagination"
+            className="mt-4 flex items-center justify-between gap-3"
+          >
+            {previousReservationPage ? (
+              <Link
+                href={previousReservationPage}
+                className="rounded-xl border border-[#E2E8F0] px-4 py-2 text-sm font-semibold text-[#141923] no-underline"
+              >
+                Previous
+              </Link>
+            ) : <span />}
+            <span className="text-xs text-[#64748B]">Page {reservationPage}</span>
+            {nextReservationPage ? (
+              <Link
+                href={nextReservationPage}
+                className="rounded-xl border border-[#E2E8F0] px-4 py-2 text-sm font-semibold text-[#141923] no-underline"
+              >
+                Next
+              </Link>
+            ) : <span />}
+          </nav>
         </section>
 
         <section className="mt-8 grid gap-5 lg:grid-cols-2">

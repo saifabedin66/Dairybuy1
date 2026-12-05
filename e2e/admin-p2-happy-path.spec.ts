@@ -54,4 +54,12 @@ test('primary Admin can update catalogue metadata and open vendor and pricing wo
   // but has no visible controls until a previous/next page is available.
   await expect(page.getByRole('navigation', { name: 'Order queue pagination' })).toBeAttached();
 
+  await page.goto('/admin/inventory');
+  const reservationSection = page.getByRole('region', { name: 'Active physical reservations' });
+  await expect(reservationSection.getByRole('heading', { name: 'Active order reservations' })).toBeVisible();
+  await expect(page.getByLabel('Reservation status')).toBeVisible();
+  await expect(page.getByLabel('Reservation service area')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Reservation pagination' })).toBeAttached();
+  await expect(reservationSection.getByRole('columnheader', { name: /Customer|Phone|Address/i })).toHaveCount(0);
+
 });

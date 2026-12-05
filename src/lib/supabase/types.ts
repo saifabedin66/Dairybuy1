@@ -1881,6 +1881,31 @@ export type Database = {
           was_replayed: boolean
         }[]
       }
+      get_admin_inventory_reservations: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_service_area_id?: string | null
+          p_status?: string | null
+        }
+        Returns: {
+          active_reserved_units: number
+          delivery_date: string | null
+          delivery_slot_label: string
+          fulfilled_units: number
+          has_duplicate_movements: boolean
+          has_more: boolean
+          initial_reserved_units: number
+          inventory_id: string
+          order_id: string
+          order_number: string
+          order_status: string
+          product_label: string
+          product_variant_id: string
+          released_units: number
+          service_area_name: string
+        }[]
+      }
             receive_inventory_stock: {
         Args: {
           p_idempotency_key: string

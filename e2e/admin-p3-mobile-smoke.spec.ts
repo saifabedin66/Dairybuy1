@@ -22,6 +22,7 @@ test.describe("Primary Admin P3 mobile operations", () => {
 
     const routes = [
       { path: "/admin/orders", heading: "Order management" },
+      { path: "/admin/inventory", heading: "Physical inventory" },
       { path: "/admin/cod", heading: "COD & cash reconciliation" },
       { path: "/admin/subscription-deliveries", heading: "Subscription deliveries" },
     ];
