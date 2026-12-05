@@ -1,11 +1,9 @@
-import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { Container } from "@/components/brand/Container";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 import {
   correctCashHandoverAction,
   reviewCashHandoverAction,
-  submitCashHandoverAction,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -34,18 +32,22 @@ type CodReportRow = {
   handover_received_paise: number | null;
   total_count: number;
 };
-type UnhandedCollection = {
-  collection_id: string;
-  order_id: string;
-  order_number: string;
+type CodCloseoutRow = {
   business_date: string;
   service_area_id: string;
   service_area_name: string;
-  delivery_slot_id: string;
   delivery_slot: string;
-  amount_collected_paise: number;
-  collection_status: string;
-  collected_at: string;
+  delivered_order_count: number;
+  collection_recorded_count: number;
+  collection_unrecorded_count: number;
+  collection_verified_count: number;
+  collection_disputed_count: number;
+  expected_total_paise: number;
+  recorded_total_paise: number;
+  verified_total_paise: number;
+  unverified_recorded_total_paise: number;
+  unrecorded_expected_total_paise: number;
+  absolute_collection_variance_paise: number;
 };
 type AreaRow = { id: string; name: string };
 type CodRpc = (
@@ -146,7 +148,7 @@ export default async function AdminCodPage({
   const { supabase } = await requireAdmin();
   const rpc = supabase.rpc as unknown as CodRpc;
 
-  const [reportResult, unhandedResult, areasResult] = await Promise.all([
+  const [reportResult, closeoutResult, areasResult] = await Promise.all([
     rpc.call(supabase, "get_admin_cod_financial_report_page", {
       p_from_date: reportFrom,
       p_to_date: reportTo,
@@ -155,61 +157,52 @@ export default async function AdminCodPage({
       p_limit: pageSize,
       p_offset: reportOffset,
     }),
-    rpc.call(supabase, "get_my_unhanded_cod_collections", {}),
+    rpc.call(supabase, "get_admin_cod_closeout_summary", {
+      p_from_date: reportFrom,
+      p_to_date: reportTo,
+      p_service_area_id: areaFilter || null,
+      p_staff_id: staffFilter || null,
+    }),
     supabase.from("service_areas").select("id,name").eq("is_active", true).order("name"),
   ]);
 
-  if (reportResult.error || unhandedResult.error || areasResult.error) {
+  if (reportResult.error || closeoutResult.error || areasResult.error) {
     console.error("[admin/cod] RPC/query failed:", {
       report: reportResult.error?.message,
-      unhanded: unhandedResult.error?.message,
+      closeout: closeoutResult.error?.message,
       areas: areasResult.error?.message,
     });
     throw new Error("Unable to load COD cash operations.");
   }
 
   const rows = (Array.isArray(reportResult.data) ? reportResult.data : []) as CodReportRow[];
+  const closeoutRows = (Array.isArray(closeoutResult.data) ? closeoutResult.data : []) as CodCloseoutRow[];
   const totalCount = rows[0]?.total_count ?? 0;
   const hasNextPage = requestedPage * pageSize < totalCount;
-  const unhanded = (Array.isArray(unhandedResult.data) ? unhandedResult.data : []) as UnhandedCollection[];
   const areas = (areasResult.data ?? []) as AreaRow[];
   const staffOptions = [...new Map(
     rows.filter((row) => row.staff_id).map((row) => [row.staff_id!, { id: row.staff_id!, name: row.staff_name }]),
   ).values()];
 
-  const collectionStats = {
-    delivered: totalCount,
-    unrecorded: rows.filter((row) => row.collection_status === "not_recorded").length,
-    disputed: rows.filter((row) => ["disputed", "rejected"].includes(row.collection_status)).length,
-    verified: rows.filter((row) => row.collection_status === "verified").length,
-    unhanded: unhanded.length,
-  };
+  const closeoutTotals = closeoutRows.reduce((totals, row) => ({
+    delivered: totals.delivered + row.delivered_order_count,
+    unrecorded: totals.unrecorded + row.collection_unrecorded_count,
+    disputed: totals.disputed + row.collection_disputed_count,
+    verified: totals.verified + row.collection_verified_count,
+    expectedPaise: totals.expectedPaise + row.expected_total_paise,
+    recordedPaise: totals.recordedPaise + row.recorded_total_paise,
+    verifiedPaise: totals.verifiedPaise + row.verified_total_paise,
+    unrecordedExpectedPaise: totals.unrecordedExpectedPaise + row.unrecorded_expected_total_paise,
+    variancePaise: totals.variancePaise + row.absolute_collection_variance_paise,
+  }), {
+    delivered: 0, unrecorded: 0, disputed: 0, verified: 0,
+    expectedPaise: 0, recordedPaise: 0, verifiedPaise: 0,
+    unrecordedExpectedPaise: 0, variancePaise: 0,
+  });
 
   const handoverBatches = [...new Map(
     rows.filter((row) => row.handover_id).map((row) => [row.handover_id!, row]),
   ).values()];
-
-  const groups = new Map<string, {
-    date: string;
-    areaId: string;
-    areaName: string;
-    slotId: string;
-    slotName: string;
-    items: UnhandedCollection[];
-  }>();
-  for (const item of unhanded) {
-    const key = [item.business_date, item.service_area_id, item.delivery_slot_id].join("|");
-    const group = groups.get(key) ?? {
-      date: item.business_date,
-      areaId: item.service_area_id,
-      areaName: item.service_area_name,
-      slotId: item.delivery_slot_id,
-      slotName: item.delivery_slot,
-      items: [],
-    };
-    group.items.push(item);
-    groups.set(key, group);
-  }
 
   const notice = param(params, "notice");
   const error = param(params, "error");
@@ -224,8 +217,7 @@ export default async function AdminCodPage({
             </p>
             <h1 className="mt-2 text-3xl font-bold text-[#141923]">COD & cash reconciliation</h1>
             <p className="mt-2 max-w-3xl text-sm text-[#4D596B]">
-              Review delivered one-time COD collections, reconcile discrepancies and record cash handovers.
-              Cash handover acceptance is separate from COD payment verification.
+              Reconcile delivered one-time COD orders against recorded and verified cash. Totals are calculated from persisted order and collection records.
             </p>
           </div>
           <Link href="/admin/orders" className="text-sm font-semibold text-[#0284C7] underline">
@@ -255,19 +247,72 @@ export default async function AdminCodPage({
           </p>
         ) : null}
 
-        <section aria-label="COD cash summary" className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+        <section aria-label="COD closeout totals" className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
           {[
-            ["Delivered COD orders", collectionStats.delivered],
-            ["Collection not recorded", collectionStats.unrecorded],
-            ["Disputed / rejected", collectionStats.disputed],
-            ["Verified collections", collectionStats.verified],
-            ["Unhanded collections", collectionStats.unhanded],
+            ["Delivered COD orders", String(closeoutTotals.delivered)],
+            ["Collection not recorded", String(closeoutTotals.unrecorded)],
+            ["Disputed / rejected", String(closeoutTotals.disputed)],
+            ["Verified collections", String(closeoutTotals.verified)],
+            ["Verified cash", formatInr(closeoutTotals.verifiedPaise)],
           ].map(([label, value]) => (
             <div key={label} className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
               <p className="text-xs font-medium text-[#64748B]">{label}</p>
-              <p className="mt-2 text-2xl font-bold tabular-nums text-[#141923]">{value}</p>
+              <p className="mt-2 text-xl font-bold tabular-nums text-[#141923]">{value}</p>
             </div>
           ))}
+        </section>
+
+        <section aria-label="COD closeout by delivery date, area and slot" className="mb-6 rounded-2xl border border-[#E2E8F0] bg-white p-4">
+          <div className="mb-3">
+            <h2 className="text-lg font-bold text-[#141923]">Primary Admin closeout summary</h2>
+            <p className="mt-1 text-xs text-[#64748B]">Grouped by Kolkata delivery date, service area and slot. Unrecorded orders remain outstanding; only verified collections count as captured payments.</p>
+          </div>
+          {closeoutRows.length === 0 ? (
+            <p className="py-4 text-sm text-[#64748B]">No delivered one-time COD orders in this date range.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#E2E8F0] text-xs text-[#64748B]">
+                    <th className="px-2 py-3 font-semibold">Delivery date</th>
+                    <th className="px-2 py-3 font-semibold">Area · slot</th>
+                    <th className="px-2 py-3 text-right font-semibold">Orders</th>
+                    <th className="px-2 py-3 text-right font-semibold">Expected</th>
+                    <th className="px-2 py-3 text-right font-semibold">Cash recorded</th>
+                    <th className="px-2 py-3 text-right font-semibold">Verified</th>
+                    <th className="px-2 py-3 text-right font-semibold">Not recorded</th>
+                    <th className="px-2 py-3 text-right font-semibold">Variance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {closeoutRows.map((row) => (
+                    <tr key={`${row.business_date}-${row.service_area_id}-${row.delivery_slot}`} className="border-b border-[#F1F5F9] last:border-0">
+                      <td className="px-2 py-3 tabular-nums">{row.business_date}</td>
+                      <td className="px-2 py-3">{row.service_area_name} · {row.delivery_slot}</td>
+                      <td className="px-2 py-3 text-right tabular-nums">{row.delivered_order_count}</td>
+                      <td className="px-2 py-3 text-right font-semibold tabular-nums">{formatInr(row.expected_total_paise)}</td>
+                      <td className="px-2 py-3 text-right tabular-nums">{formatInr(row.recorded_total_paise)}</td>
+                      <td className="px-2 py-3 text-right tabular-nums">{formatInr(row.verified_total_paise)}</td>
+                      <td className="px-2 py-3 text-right tabular-nums">{row.collection_unrecorded_count}</td>
+                      <td className="px-2 py-3 text-right tabular-nums">{formatInr(row.absolute_collection_variance_paise)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t-2 border-[#CBD5E1] font-bold">
+                    <td className="px-2 py-3" colSpan={2}>Filtered total</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{closeoutTotals.delivered}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{formatInr(closeoutTotals.expectedPaise)}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{formatInr(closeoutTotals.recordedPaise)}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{formatInr(closeoutTotals.verifiedPaise)}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{closeoutTotals.unrecorded}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{formatInr(closeoutTotals.variancePaise)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          )}
+          <p className="mt-3 text-xs text-[#64748B]">Unverified recorded cash: {formatInr(closeoutTotals.recordedPaise - closeoutTotals.verifiedPaise)} · Expected value of unrecorded orders: {formatInr(closeoutTotals.unrecordedExpectedPaise)}</p>
         </section>
 
         <form method="get" className="mb-6 grid gap-3 rounded-2xl border border-[#E2E8F0] bg-[#F0F9FF]/50 p-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -298,60 +343,6 @@ export default async function AdminCodPage({
             <Link href="/admin/cod" className="inline-flex min-h-11 items-center rounded-xl border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-[#141923] no-underline">Reset</Link>
           </div>
         </form>
-
-        <section className="mb-8">
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 className="text-xl font-bold text-[#141923]">Unhanded cash collections</h2>
-              <p className="mt-1 text-sm text-[#64748B]">Only collections recorded by the signed-in Primary Admin appear here. Submit one batch per date, slot and service area.</p>
-            </div>
-          </div>
-          {groups.size === 0 ? (
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 text-sm text-[#64748B]">
-              No unhanded COD collections are assigned to the current Primary Admin.
-            </div>
-          ) : (
-            <div className="grid gap-4">
-              {[...groups.entries()].map(([key, group]) => {
-                const expected = group.items.reduce((sum, item) => sum + item.amount_collected_paise, 0);
-                return (
-                  <form key={key} action={submitCashHandoverAction} className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
-                    <input type="hidden" name="idempotencyKey" value={randomUUID()} />
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h3 className="font-bold text-[#141923]">{group.date} · {group.slotName}</h3>
-                        <p className="text-xs text-[#64748B]">{group.areaName} · {group.items.length} collection(s)</p>
-                      </div>
-                      <p className="text-sm font-bold tabular-nums text-[#141923]">Expected {formatInr(expected)}</p>
-                    </div>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {group.items.map((item) => (
-                        <label key={item.collection_id} className="flex min-h-11 items-center gap-3 rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm">
-                          <input type="checkbox" name="collectionIds" value={item.collection_id} defaultChecked className="size-4 accent-[#0284C7]" />
-                          <span className="min-w-0 flex-1">
-                            <span className="block font-semibold text-[#141923]">{item.order_number}</span>
-                            <span className="block text-xs text-[#64748B]">{statusLabel(item.collection_status)}</span>
-                          </span>
-                          <span className="font-semibold tabular-nums">{formatInr(item.amount_collected_paise)}</span>
-                        </label>
-                      ))}
-                    </div>
-                    <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-                      <label className="grid gap-1 text-xs font-semibold text-[#141923]">
-                        Cash physically received (₹)
-                        <input name="receivedAmountRupees" inputMode="decimal" type="number" min="0" step="0.01" defaultValue={(expected / 100).toFixed(2)} required className="min-h-11 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-normal" />
-                      </label>
-                      <button type="submit" className="min-h-11 rounded-xl bg-[#0284C7] px-5 text-sm font-semibold text-white hover:bg-[#0369A1]">
-                        Submit handover
-                      </button>
-                    </div>
-                    <p className="mt-2 text-xs text-[#64748B]">A mismatch is sent for review. Submission does not capture or settle any COD payment.</p>
-                  </form>
-                );
-              })}
-            </div>
-          )}
-        </section>
 
         <section className="mb-8">
           <h2 className="mb-3 text-xl font-bold text-[#141923]">Cash handover batches</h2>
