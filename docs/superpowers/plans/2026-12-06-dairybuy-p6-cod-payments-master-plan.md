@@ -1,0 +1,101 @@
+# Dairybuy P6 — COD Payments, Cash Handover & Reconciliation Master Plan
+
+**Status:** Owner-authorized implementation plan (2026-12-06)  
+**Repository:** `saifabedin66/Dairybuy1`  
+**Working branch:** `feat/p5-closeout`  
+**Scope:** COD only. Razorpay and every online payment gateway are explicitly excluded.
+
+## Goal
+
+Complete the Admin-side COD financial operations without conflating delivery fulfillment with cash collection. Preserve the existing customer COD checkout, order/payment records, Primary Admin authorization boundary, and existing database RPC pattern. Add only behavior proven necessary by inspection and regression tests.
+
+## Non-negotiable constraints
+
+- No Razorpay, online gateway, payment-intent provider, SDK, provider webhook/signature, gateway credentials, or gateway-specific state additions.
+- COD cash collection must be an explicit, separately authorized operation. Marking an order delivered must never itself record cash collection.
+- Server/database remains authoritative for order total, payment amount, actor, timestamps, and state transitions. Never trust a client-supplied amount or actor identity.
+- Every financial mutation must be transactional, idempotent, auditable, and scoped to the exact order/payment. Reject stale, duplicate, over-collection, wrong-order, wrong-customer, invalid-state, and unauthorized requests.
+- Preserve one Primary/Super Admin login. Do not introduce staff roles or a second privileged login.
+- Do not weaken RLS, expose service-role credentials to browser code, or bypass existing server-side Admin guards.
+- Cash refund execution is **not authorized by this plan**. First inspect existing refund policy and schema; record a refund only if an existing approved workflow already defines it. Otherwise leave execution disabled and return the policy question to the owner.
+- No production deployment, hosted Supabase migration, production scheduler/configuration change, or merge to `main` without separate explicit approval.
+- Work only on `feat/p5-closeout`; do not rewrite branch history or touch the former diverged branch.
+
+## Existing contracts confirmed before planning
+
+- Admin order queue and detail are under `src/app/admin/orders/`; both use the Primary Admin guard.
+- One-time orders expose `payment_status`, `payment_method`, and `total_paise`; the Admin detail page currently labels payment as Cash on delivery and explicitly says delivery completion does not mark cash collected.
+- Existing order status action calls `dispatch_one_time_cod_order_as_primary_admin` for dispatch and `transition_one_time_cod_order` for other fulfillment transitions.
+- Generated Supabase types expose `create_cod_order`, `cancel_customer_cod_order`, and `transition_one_time_cod_order`.
+- Existing subscription COD contract tests protect a separate COD checkout/generation path. P6 must not regress that path or conflate subscription plan payment with one-time order collection.
+- The precise payment table schema, one-time COD collection functions, audit-event conventions, and current admin payment screens/actions must be inspected from the working branch before implementation. No schema or RPC shape is assumed by this plan.
+
+## Task sequence and gates
+
+### P6.0 — Baseline audit and executable contract
+1. Inspect the current branch head and diff against `main`; preserve the two P5 documentation commits.
+2. Inspect the complete one-time order/payment schema and migration history, including constraints, indexes, RLS, grants, triggers, and payment/order status relationships.
+3. Inspect existing COD checkout, cancellation, dispatch, fulfillment, Admin authorization, audit logging, and any cash collection/handover/reconciliation implementation.
+4. Map current payment states and allowed transitions from executable SQL and tests; identify legacy/ambiguous records.
+5. Add a focused baseline database test that proves delivery completion does not collect COD and captures the current payment contract.
+6. Produce a reviewed state-transition matrix and identify the smallest safe forward-only migration, if one is actually required.
+
+**Gate:** No production code change until schema and current behavior are understood; baseline test passes and the state matrix matches existing database behavior.
+
+### P6.1 — Database-authoritative COD collection
+1. Define the permitted collector/actor as the existing Primary Admin only, unless current repository policy already provides a narrower authorized operation.
+2. Implement or harden a single transactional database boundary for COD collection, reusing the existing payment record rather than creating a parallel ledger unless schema audit proves that necessary.
+3. Derive amount from the persisted order/payment record; never accept an arbitrary amount from the browser.
+4. Lock the relevant order/payment rows and enforce valid order/payment state, exact amount, currency, COD method, and no prior collection.
+5. Add an idempotency key with deterministic replay response; conflicting replay must fail safely.
+6. Record server actor and timestamp, and append the existing trusted audit event in the same transaction.
+7. Preserve function security, empty search_path, explicit grants, RLS, and customer isolation.
+8. Add pgTAP behavior tests: success, replay, conflicting replay, duplicate collection, over/under amount attempts, wrong method, cancelled/failed order, stale status, cross-order/customer access, anon/authenticated denial, and audit atomicity.
+
+**Gate:** Focused pgTAP and disposable-database tests pass; no collection is possible by merely changing delivery status.
+
+### P6.2 — Primary Admin collection interface
+1. Inspect current order detail and queue UX before changing layout.
+2. Show expected COD, collection state, collector, and collection time only from authoritative persisted records.
+3. Add an explicit collection action only for eligible orders and only through the P6.1 server/database boundary.
+4. Do not expose amount editing; display server-calculated amount and require an intentional confirmation.
+5. Handle replay, stale page, invalid transition, unauthorized actor, and server errors without optimistic success.
+6. Revalidate queue and detail views after confirmed server success.
+7. Add Vitest/server-action tests and Primary Admin Playwright journey; verify customer and anonymous denial and mobile layout.
+
+**Gate:** Browser journey proves only authorized Primary Admin can collect once; order delivery state and COD payment state remain independent.
+
+### P6.3 — Cash handover and reconciliation
+1. Inspect whether the business currently has a persisted cash-handover concept. Do not invent a cashbox, staff role, or handover schema without evidence.
+2. If a supported existing handover workflow exists, harden it with transactionality, actor/time, amount totals, immutable references, idempotency, and audit.
+3. If no supported handover workflow exists, implement a minimal Primary Admin-only closeout/reconciliation view using persisted COD collection records; do not fabricate a staff custody model.
+4. Reconcile expected vs collected amounts and counts by delivery date/slot, with explicit treatment for pending, cancelled, failed, and refunded records.
+5. Prevent duplicate inclusion, cross-period leakage, and silent edits to historical collection records.
+6. Add database and service tests for totals, filters, pagination, concurrency/replay, and mismatched totals.
+
+**Gate:** Reconciliation totals are derived from authoritative payment records and match independent SQL assertions.
+
+### P6.4 — Refund/return policy boundary
+1. Inspect existing refund policy, cancellation/refund migrations, and customer-facing policy text.
+2. Separate refund *recording* from actual cash payout. A gateway refund must never be claimed or represented.
+3. If existing policy and schema do not explicitly define cash refund approval, amount limits, actor, proof/reference, and state transitions, do not implement cash payout.
+4. Add only safe read-only visibility or explicitly supported refund records; otherwise document the unresolved owner decision and leave the execution path unavailable.
+5. Add tests proving a COD refund cannot exceed collected cash, cannot be duplicated, cannot mutate another order, and cannot claim online provider confirmation.
+
+**Gate:** No cash refund execution without a separately approved, explicit owner policy. P6 may close with refund execution deferred and clearly documented.
+
+### P6.5 — Security, regression and release evidence
+1. Run focused pgTAP, adjacent P3 order/dispatch tests, P5 subscription COD tests, inventory regressions, and audit/RLS/grant checks.
+2. Run focused Vitest, full unit suite, lint, typecheck, Playwright Admin/customer authorization journeys, and production build as applicable.
+3. Inspect full diff and every forward-only migration for function security/search_path/grants, RLS, locking, idempotency, money invariants, audit atomicity, and data compatibility.
+4. Search the P6 diff for prohibited gateway/provider additions; confirm none are present.
+5. Run GitHub Actions on the exact final branch head and record all job IDs/statuses.
+6. Commit each completed logical task to `feat/p5-closeout`; do not merge or deploy.
+7. Present final changed-file list, migrations, test evidence, residual risks, and explicit deferred refund-policy decision.
+
+**P6 exit criteria:** COD collection is secure, explicit, amount-correct, idempotent, auditable, and isolated; delivery completion remains separate; cash handover/reconciliation reflects only persisted collections; subscription COD regressions pass; no online gateway code exists; all applicable CI checks are green on the exact reviewed head.
+
+## Implementation order
+
+P6.0 → P6.1 → P6.2 → P6.3 → P6.4 → P6.5.  
+Each task is a separate review/CI gate. If an audit reveals a missing business-policy decision or unsafe legacy data condition, stop that task and report the exact decision required rather than guessing.
