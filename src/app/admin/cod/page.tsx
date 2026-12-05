@@ -192,12 +192,13 @@ export default async function AdminCodPage({
     expectedPaise: totals.expectedPaise + row.expected_total_paise,
     recordedPaise: totals.recordedPaise + row.recorded_total_paise,
     verifiedPaise: totals.verifiedPaise + row.verified_total_paise,
+    unverifiedRecordedPaise: totals.unverifiedRecordedPaise + row.unverified_recorded_total_paise,
     unrecordedExpectedPaise: totals.unrecordedExpectedPaise + row.unrecorded_expected_total_paise,
     variancePaise: totals.variancePaise + row.absolute_collection_variance_paise,
   }), {
     delivered: 0, unrecorded: 0, disputed: 0, verified: 0,
     expectedPaise: 0, recordedPaise: 0, verifiedPaise: 0,
-    unrecordedExpectedPaise: 0, variancePaise: 0,
+    unverifiedRecordedPaise: 0, unrecordedExpectedPaise: 0, variancePaise: 0,
   });
 
   const handoverBatches = [...new Map(
@@ -312,7 +313,7 @@ export default async function AdminCodPage({
               </table>
             </div>
           )}
-          <p className="mt-3 text-xs text-[#64748B]">Unverified recorded cash: {formatInr(closeoutTotals.recordedPaise - closeoutTotals.verifiedPaise)} · Expected value of unrecorded orders: {formatInr(closeoutTotals.unrecordedExpectedPaise)}</p>
+          <p className="mt-3 text-xs text-[#64748B]">Unverified recorded cash: {formatInr(closeoutTotals.unverifiedRecordedPaise)} · Expected value of unrecorded orders: {formatInr(closeoutTotals.unrecordedExpectedPaise)}</p>
         </section>
 
         <form method="get" className="mb-6 grid gap-3 rounded-2xl border border-[#E2E8F0] bg-[#F0F9FF]/50 p-4 sm:grid-cols-2 xl:grid-cols-5">
