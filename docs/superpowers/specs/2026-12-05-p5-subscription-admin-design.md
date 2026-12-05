@@ -11,8 +11,8 @@ Close P5 of the Admin P0–P8 roadmap by auditing and strengthening the already-
 - `GET /api/cron/subscription-deliveries` checks `CRON_SECRET`, computes the Asia/Kolkata date, and invokes `generate_subscription_deliveries` using the service-role client.
 - The generator has a private service-role-only definition, `FOR UPDATE ... SKIP LOCKED`, and conflict handling keyed by subscription/date/slot.
 - CI includes route unit tests, checkout browser tests, subscription RLS regression, and a pgTAP contract test. Current checkout E2E covers new 7-day and 30-day subscriptions, quote validation, and idempotent checkout replay. Contract checks cover RPC existence/grants and selected source invariants.
-- The Admin queue currently caps results at 100 and labels that limit in the UI.
-- The phase roadmap still says P5 is roadmap-only; it must be reconciled with the owner's new P5 planning authorization before implementation work is proposed as authorized.
+- The Admin queue now uses bounded 50-row pages with exact counts and preserves date/status filters across navigation.
+- The phase roadmap now records P5 as authorized; P6–P8 remain roadmap-only pending separate owner approval.
 
 This is a source and test inventory, not a claim that every branch of lifecycle or scheduler behavior has been fully validated. Exact remaining gaps must be confirmed during the first planned audit task.
 
@@ -33,12 +33,12 @@ This is a source and test inventory, not a claim that every branch of lifecycle 
 
 ## Constraints and invariants
 
-- Work stays on `feat/admin-p0-p8`; no per-phase branch, merge to `main`, or deployment.
+- P5 closeout stays on `feat/p5-closeout`, created from the squash-merged `main`; leave the diverged pre-squash `feat/admin-p0-p8` branch untouched. No merge to `main` or deployment under P5.
 - Do not use service-role access as a shortcut in customer or Admin request paths; retain existing authorization and RLS boundaries.
 - Preserve subscription idempotency, duplicate prevention, delivery cutoff rules, and Asia/Kolkata date semantics.
 - Preserve centralized milk fulfillment policy: subscription milk does not reserve physical inventory.
 - Do not alter payments/refunds or hosted Supabase state under this P5 scope.
-- No implementation, migrations, commits, or CI changes until the owner approves the detailed implementation plan.
+- P5 implementation is authorized only within the reviewed plan and demonstrated gaps. PR #2 remains open pending owner review; no merge, hosted database migration, production scheduler change, or deployment without separate approval.
 
 ## Approaches considered
 
@@ -64,3 +64,11 @@ The plan must identify a per-task review gate and a P5 final gate. A confirmed f
 ## OSS workflow assessment
 
 No new dependency is proposed. pgTAP is already used for database contract/regression coverage; Supabase CLI runs the local database suite; Vitest and Playwright cover application and browser behavior. Supabase documents Cron as using `pg_cron`, with job run history available for observation, but this project currently invokes generation through a secret-protected application route. Scheduler replacement is not part of the recommended plan absent evidence and separate approval. References: [Supabase Cron](https://supabase.com/docs/guides/cron), [pgTAP documentation](https://pgtap.org/documentation.html).
+
+
+## P5 closeout audit addendum (2026-12-05)
+
+- The P5 Admin queue and dispatch-to-terminal E2E journey now pass on PR #2's previously verified head; the original failure was an invalid test transition from `scheduled` directly to `failed`, corrected by dispatching first.
+- The central-milk policy allows zero physical reservation for all-milk subscription deliveries. It must also reject stale legacy reservation movements before either completion consumes stock or failure releases stock. The completion guard is present; a matching failed-delivery guard and pgTAP structural assertion are being added as forward-only changes.
+- The existing P4.1 pgTAP suite currently proves generation leaves milk stock unchanged and writes no milk reservation movements. Its new guard assertions are structural; behavior-level stale-movement rejection and unchanged-stock proof remain a closeout verification item unless covered by dedicated disposable-database behavior tests.
+- No production database or scheduler was accessed or modified during this audit.
