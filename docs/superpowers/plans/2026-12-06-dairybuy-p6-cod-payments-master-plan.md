@@ -130,3 +130,14 @@ Each task is a separate review/CI gate. If an audit reveals a missing business-p
 - P6.1 is **implemented but not validated** until the branch-base conflict is resolved through an approved forward-only process and CI executes successfully.
 - P6.2 is **partial**: the collection form/action changed, but mobile/browser journey and server-action tests still need CI verification.
 - P6.3–P6.5 remain not started. No cash refund execution, production deployment, hosted Supabase migration, or merge has been performed.
+
+### P6.3 implementation — Primary Admin closeout summary
+
+- Confirmed the pre-existing handover tables/RPCs implement a delivery-operator-to-Admin custody flow: collections must belong to the authenticated delivery operator and be linked to that operator's delivery assignment.
+- P6.1 now records collections under the single Primary Admin identity. That actor does not represent a delivery-assignment cash custodian, so the old unhanded-collection submission form is not a valid closeout path for the approved single-Admin model.
+- Kept the existing handover review/recount history visible for legacy batches, but removed the unusable staff handover submission panel from the Primary Admin COD page. No staff role, second login, cashbox, or custody fiction was introduced.
+- Added migration `20261206130000_p6_3_primary_admin_cod_closeout_summary.sql` with an authenticated Primary Admin-only, SECURITY DEFINER RPC. It groups delivered one-time COD orders by Kolkata delivery date, service area and slot and returns expected order totals, recorded cash, verified cash, unrecorded orders/value, disputed/rejected counts, unverified recorded cash, and absolute collection variance.
+- The summary reads the persisted orders and `cod_collections` ledger only. It does not mutate payment state, invent a cash handover, or treat unverified cash as captured.
+- Updated `/admin/cod` to use the new aggregate RPC rather than calculating global counts from only the current 50-row report page. Added a responsive horizontally scrollable date/area/slot closeout table and filtered totals.
+- Added pgTAP contract test `p6_3_primary_admin_cod_closeout_contract.test.sql` and wired it into the disposable Supabase database CI workflow.
+- Current P6.3 status: implementation committed on `feat/p5-closeout`; pending fresh CI and SQL behavior verification. No hosted database, production deployment, or merge has been performed.
