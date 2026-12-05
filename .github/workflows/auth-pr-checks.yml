@@ -332,6 +332,8 @@ jobs:
         run: supabase test db supabase/tests/database/p6_1_primary_admin_cod_collection_contract.test.sql
       - name: Run P6.3 Primary Admin COD closeout summary contract regression
         run: supabase test db supabase/tests/database/p6_3_primary_admin_cod_closeout_contract.test.sql
+      - name: Run P6.3 Primary Admin COD closeout totals behaviour regression
+        run: supabase test db supabase/tests/database/p6_3_primary_admin_cod_closeout_behaviour.test.sql
       - name: Run Admin vendor pricing and primary product image security regression
         run: supabase test db supabase/tests/database/admin_vendor_price_write.test.sql
       - name: Run P4.2 physical receipt eligibility contract regression
