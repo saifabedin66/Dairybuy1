@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Work on `feat/admin-p0-p8`; no phase branches, merge to `main`, or deployment.
+- Work on the clean continuation branch `feat/p5-closeout`, created from the squash-merged `main`; leave the diverged pre-squash `feat/admin-p0-p8` branch untouched. No merge to `main` or deployment during P5 closeout.
 - Keep customer and Admin request paths cookie-scoped and authorization checked; preserve database RPCs as the authority for mutations.
 - Preserve idempotency, duplicate prevention, delivery cutoff rules, and Asia/Kolkata date semantics.
 - Subscription milk must not reserve physical inventory.
@@ -126,11 +126,9 @@
 - Consumes: Passing outputs from Tasks 1–4 and the reviewed P5 design.
 - Produces: A P5 roadmap status that accurately records authorization, implementation, test evidence, known gaps, and the exact reviewed branch head.
 
-**Continuation checkpoint (2026-12-05, branch head `9d3efe802be1e89f8152a41c9f64520d380281f5`):** Tasks 1–3 have green CI evidence. Task 4 pagination, fixture, authorization coverage, and terminal feedback are implemented. On the exact head, `verify` and `database-rbac` passed in run `47520033966`; `auth-e2e` failed in `e2e/admin-subscription-deliveries.spec.ts` while waiting for the failed-delivery success message. Queue paging, dispatch, and delivery completion passed before that assertion; the failure transition/feedback remains unresolved. P5 delivery generation and lifecycle pgTAP suites passed on this head. The repo-wide `npm run lint` is noisy because it traverses an ignored generated Playwright trace bundle under `.superpowers/.../artifact`; `npx eslint src e2e` completed with zero errors and nine existing warnings. No merge, deploy, or hosted database action occurred.
+**Continuation checkpoint (2026-12-05, pre-fix run `47520033966`, failing head `9d3efe802be1e89f8152a41c9f64520d380281f5`):** Tasks 1–3 have green CI evidence. Task 4 queue paging, authorization, dispatch and completion passed. The Admin E2E failure was caused by the test attempting to fail a still-`scheduled` delivery; the database correctly permits failure only after assignment/dispatch (`assigned` or `out_for_delivery`). The test journey is corrected to dispatch before failure. A separate audit found that completion could consume stale legacy physical reservation movements for centrally supplied milk; a forward-only migration now rejects that state before the inventory loop, with a pgTAP function-order assertion. The exact corrected head still requires CI verification. Previous run `47520033966`: `verify` and `database-rbac` passed; `auth-e2e` failed only at the invalid scheduled-to-failed test transition. No production deployment, hosted database action or scheduler change occurred.
 
-**Next implementation review item:** A read-only review found that the central-milk completion migration still allows a stale legacy physical reservation movement to enter the existing inventory-consumption loop. Add a regression asserting fail-closed behavior and unchanged inventory, then guard that path in the forward migration. Also inspect the failed-delivery RPC under the P4.1 no-reservation policy; its existing implementation expects a reservation to release, which may be why the Admin failure journey does not reach the expected success state.
-
-- [ ] **Step 1: Update the roadmap authorization statement to reflect P5 authorization while keeping P6–P8 roadmap-only and retaining the locked same-branch workflow.**
+- [x] **Step 1: Update the roadmap authorization statement to reflect P5 authorization while keeping P6–P8 roadmap-only; document the clean continuation branch required after the squash merge.**
 - [ ] **Step 2: Run `npm run lint`, `npm run typecheck`, `npm test`, focused P5 pgTAP and concurrency checks, all relevant subscription/Admin Playwright journeys, and `npm run build`; record actual output and any existing unrelated failure explicitly.**
 - [ ] **Step 3: Inspect the complete diff, all forward-only migrations, function grants/search paths, RLS, generated types, workflow path filters, and branch status; verify no production setting or hosted database changed.**
 - [ ] **Step 4: Re-run the applicable GitHub CI checks on the exact final SHA and record the SHA and check results in the phase report.**
