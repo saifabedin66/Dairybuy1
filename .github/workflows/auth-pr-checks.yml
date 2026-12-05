@@ -320,8 +320,6 @@ jobs:
           done
       - name: Run P4.1 centrally supplied milk inventory policy regression
         run: supabase test db supabase/tests/database/p4_1_central_milk_no_physical_reservation.test.sql
-      - name: Run P5 failed centrally supplied milk delivery regression
-        run: supabase test db supabase/tests/database/p4_1_central_milk_no_physical_reservation.test.sql
       - name: Run customer feedback milk pricing and delivery policy regression
         run: supabase test db supabase/tests/database/customer_feedback_milk_pricing_and_delivery_rules.test.sql
       - name: Run P3.2 Primary Admin delivery assignment security regression
