@@ -1,7 +1,7 @@
 -- P5 behavior regression for subscription delivery generation and replays.
 -- All synthetic Auth/database rows are rolled back at the end.
 BEGIN;
-SELECT extensions.plan(27);
+SELECT extensions.plan(31);
 
 CREATE TEMP TABLE p5_generation_context ON COMMIT DROP AS
 SELECT (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 1 AS delivery_date;
@@ -227,6 +227,46 @@ SELECT extensions.is(
   0,
   'centrally supplied subscription milk creates no physical inventory movements'
 );
+
+RESET ROLE;
+UPDATE public.user_roles SET role='admin'
+WHERE user_id='a6600000-0000-4000-8000-000000000001';
+SELECT pg_catalog.set_config('request.jwt.claim.sub','a6600000-0000-4000-8000-000000000001',true);
+SELECT pg_catalog.set_config('request.jwt.claims','{"sub":"a6600000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+SELECT extensions.is(
+  (SELECT delivery_status FROM public.dispatch_subscription_delivery_as_primary_admin(
+    (SELECT id FROM public.subscription_deliveries
+     WHERE subscription_id='a6600000-0000-4000-8000-000000000020'
+       AND delivery_date=current_setting('test.p5_generation_date')::date))),
+  'out_for_delivery'::public.delivery_status_enum,
+  'Primary Admin can dispatch a centrally supplied milk delivery'
+);
+SELECT extensions.is(
+  (SELECT delivery_status FROM public.complete_subscription_delivery(
+    (SELECT id FROM public.subscription_deliveries
+     WHERE subscription_id='a6600000-0000-4000-8000-000000000020'
+       AND delivery_date=current_setting('test.p5_generation_date')::date))),
+  'delivered'::public.delivery_status_enum,
+  'Primary Admin can complete centrally supplied milk without a physical reservation'
+);
+SELECT extensions.is(
+  (SELECT p.status::text FROM public.payments p
+   JOIN public.orders o ON o.id=p.order_id
+   WHERE o.subscription_id='a6600000-0000-4000-8000-000000000020'),
+  'pending',
+  'completing COD delivery leaves cash payment pending'
+);
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.cod_collections c
+   JOIN public.orders o ON o.id=c.order_id
+   WHERE o.subscription_id='a6600000-0000-4000-8000-000000000020'),
+  0,
+  'completing COD delivery does not create a cash collection'
+);
+RESET ROLE;
+SELECT pg_catalog.set_config('request.jwt.claim.role','service_role',true);
+SELECT pg_catalog.set_config('request.jwt.claims','{"role":"service_role"}',true);
 
 SELECT extensions.is(
   (SELECT generated_count FROM public.generate_subscription_deliveries(
