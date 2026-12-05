@@ -158,6 +158,7 @@ jobs:
           src/app/api/cron/subscription-deliveries/route.test.ts
           src/app/admin/subscription-deliveries/page.tsx
           e2e/subscription-lifecycle.spec.ts
+          e2e/admin-subscription-deliveries.spec.ts
           'src/app/admin/subscription-deliveries/[id]/page.tsx'
           'src/app/admin/subscription-deliveries/[id]/actions.ts'
           'src/app/admin/subscription-deliveries/[id]/DeliveryActions.tsx'
@@ -828,6 +829,65 @@ jobs:
 
       - name: Run customer subscription lifecycle and isolation browser journey
         run: npx playwright test e2e/subscription-lifecycle.spec.ts
+
+      - name: Seed 51 disposable subscription delivery queue rows
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/p5_admin_subscription_delivery_queue_setup.sql
+
+      - name: Run Primary Admin subscription delivery queue and operations journey
+        run: npx playwright test e2e/admin-subscription-deliveries.spec.ts
+
+      - name: Assert subscription queue paging and COD completion invariants
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $assertions$
+          DECLARE
+            v_deliveries integer;
+            v_delivered integer;
+            v_failed integer;
+            v_scheduled integer;
+            v_pending_cod integer;
+            v_collections integer;
+          BEGIN
+            SELECT count(*) INTO v_deliveries
+            FROM public.subscription_deliveries d
+            JOIN public.subscriptions s ON s.id=d.subscription_id
+            WHERE s.subscription_number LIKE 'P5-ADMIN-QUEUE-%'
+              AND d.delivery_date=(pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date+1;
+            SELECT count(*) INTO v_delivered
+            FROM public.subscription_deliveries d
+            JOIN public.subscriptions s ON s.id=d.subscription_id
+            WHERE s.subscription_number LIKE 'P5-ADMIN-QUEUE-%' AND d.status='delivered';
+            SELECT count(*) INTO v_failed
+            FROM public.subscription_deliveries d
+            JOIN public.subscriptions s ON s.id=d.subscription_id
+            WHERE s.subscription_number LIKE 'P5-ADMIN-QUEUE-%' AND d.status='failed';
+            SELECT count(*) INTO v_scheduled
+            FROM public.subscription_deliveries d
+            JOIN public.subscriptions s ON s.id=d.subscription_id
+            WHERE s.subscription_number LIKE 'P5-ADMIN-QUEUE-%' AND d.status='scheduled';
+            SELECT count(*) INTO v_pending_cod
+            FROM public.payments p
+            JOIN public.orders o ON o.id=p.order_id
+            JOIN public.subscription_deliveries d ON d.id=o.subscription_delivery_id
+            JOIN public.subscriptions s ON s.id=o.subscription_id
+            WHERE s.subscription_number LIKE 'P5-ADMIN-QUEUE-%'
+              AND d.status='delivered' AND p.gateway='cod' AND p.method='cod' AND p.status='pending';
+            SELECT count(*) INTO v_collections
+            FROM public.cod_collections c
+            JOIN public.orders o ON o.id=c.order_id
+            JOIN public.subscriptions s ON s.id=o.subscription_id
+            WHERE s.subscription_number LIKE 'P5-ADMIN-QUEUE-%';
+            IF v_deliveries<>51 OR v_delivered<>1 OR v_failed<>1 OR v_scheduled<>49 THEN
+              RAISE EXCEPTION 'Queue lifecycle row counts mismatch: total %, delivered %, failed %, scheduled %',
+                v_deliveries,v_delivered,v_failed,v_scheduled;
+            END IF;
+            IF v_pending_cod<>1 OR v_collections<>0 THEN
+              RAISE EXCEPTION 'Delivery completion changed COD financial state: pending COD %, collections %',
+                v_pending_cod,v_collections;
+            END IF;
+          END
+          $assertions$;
+          SQL
 
       - name: Assert COD-only subscriptions and no premature delivery
         run: |

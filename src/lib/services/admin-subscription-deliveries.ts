@@ -15,7 +15,11 @@ export type AdminSubscriptionDeliveryAction = "dispatch" | "complete" | "fail";
 export type AdminSubscriptionDeliveryFilters = {
   deliveryDate?: string;
   status?: AdminSubscriptionDeliveryStatus;
+  page: number;
 };
+
+export const ADMIN_SUBSCRIPTION_DELIVERIES_PAGE_SIZE = 50;
+export const ADMIN_SUBSCRIPTION_DELIVERIES_MAX_PAGE = 10_000;
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -40,6 +44,10 @@ export function parseAdminSubscriptionDeliveryFilters(
 ): AdminSubscriptionDeliveryFilters {
   const rawDate = first(params["date"]);
   const rawStatus = first(params["status"]);
+  const rawPage = first(params["page"]);
+  const parsedPage = rawPage ? Number(rawPage) : 1;
+  const page = Number.isSafeInteger(parsedPage) && parsedPage >= 1 &&
+    parsedPage <= ADMIN_SUBSCRIPTION_DELIVERIES_MAX_PAGE ? parsedPage : 1;
 
   return {
     ...(rawDate && isValidSubscriptionDeliveryDate(rawDate)
@@ -51,7 +59,26 @@ export function parseAdminSubscriptionDeliveryFilters(
     )
       ? { status: rawStatus as AdminSubscriptionDeliveryStatus }
       : {}),
+    page,
   };
+}
+
+export function getAdminSubscriptionDeliveryPageRange(page: number) {
+  const boundedPage = Number.isSafeInteger(page) && page >= 1 &&
+    page <= ADMIN_SUBSCRIPTION_DELIVERIES_MAX_PAGE ? page : 1;
+  const from = (boundedPage - 1) * ADMIN_SUBSCRIPTION_DELIVERIES_PAGE_SIZE;
+  return { from, to: from + ADMIN_SUBSCRIPTION_DELIVERIES_PAGE_SIZE - 1 };
+}
+
+export function buildAdminSubscriptionDeliveryPageHref(
+  filters: AdminSubscriptionDeliveryFilters,
+  page: number,
+): string {
+  const params = new URLSearchParams();
+  if (filters.deliveryDate) params.set("date", filters.deliveryDate);
+  if (filters.status) params.set("status", filters.status);
+  params.set("page", String(page));
+  return "/admin/subscription-deliveries?" + params.toString();
 }
 
 /**

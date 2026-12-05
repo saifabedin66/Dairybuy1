@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { Container } from "@/components/brand/Container";
-import { parseAdminSubscriptionDeliveryFilters } from "@/lib/services/admin-subscription-deliveries";
+import {
+  buildAdminSubscriptionDeliveryPageHref,
+  getAdminSubscriptionDeliveryPageRange,
+  parseAdminSubscriptionDeliveryFilters,
+} from "@/lib/services/admin-subscription-deliveries";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +39,7 @@ export default async function AdminSubscriptionDeliveriesPage({
 }) {
   const params = await searchParams;
   const filters = parseAdminSubscriptionDeliveryFilters(params);
+  const range = getAdminSubscriptionDeliveryPageRange(filters.page);
 
   const { supabase } = await requireAdmin();
 
@@ -42,10 +47,12 @@ export default async function AdminSubscriptionDeliveriesPage({
     .from("subscription_deliveries")
     .select(
       "id,delivery_date,status,assigned_staff_id,delivery_notes,delivery_slot_id,subscription_id,delivered_at",
+      { count: "exact" },
     )
     .order("delivery_date", { ascending: true })
     .order("created_at", { ascending: true })
-    .limit(100);
+    .order("id", { ascending: true })
+    .range(range.from, range.to);
 
   if (filters.deliveryDate) {
     deliveryQuery = deliveryQuery.eq("delivery_date", filters.deliveryDate);
@@ -54,13 +61,16 @@ export default async function AdminSubscriptionDeliveriesPage({
   }
   if (filters.status) deliveryQuery = deliveryQuery.eq("status", filters.status);
 
-  const { data: deliveryRows, error: deliveryError } = await deliveryQuery;
+  const { data: deliveryRows, error: deliveryError, count } = await deliveryQuery;
   if (deliveryError) {
     console.error("[admin/subscription-deliveries] Queue query failed:", deliveryError.message);
     throw new Error("Unable to load subscription deliveries.");
   }
 
   const deliveries = deliveryRows ?? [];
+  const total = count ?? 0;
+  const firstResult = total === 0 ? 0 : range.from + 1;
+  const lastResult = Math.min(range.from + deliveries.length, total);
   const subscriptionIds = [...new Set(deliveries.map((row) => row.subscription_id))];
 
   const subscriptionsResult = subscriptionIds.length
@@ -117,7 +127,8 @@ export default async function AdminSubscriptionDeliveriesPage({
               Subscription deliveries
             </h1>
             <p className="mt-2 text-sm text-[#4D596B]">
-              Primary Admin operations · Up to 100 matching deliveries
+              Primary Admin operations · Date {filters.deliveryDate ?? "today onward"}
+              {filters.status ? " · Status " + label(filters.status) : " · All statuses"}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
@@ -171,6 +182,33 @@ export default async function AdminSubscriptionDeliveriesPage({
             </Link>
           </div>
         </form>
+
+        <section aria-label="Delivery results" className="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <p className="text-[#4D596B]">
+            Showing {firstResult}–{lastResult} of {total} deliveries
+          </p>
+          <nav aria-label="Delivery queue pages" className="flex items-center gap-2">
+            {filters.page > 1 ? (
+              <Link
+                href={buildAdminSubscriptionDeliveryPageHref(filters, filters.page - 1)}
+                rel="prev"
+                className="inline-flex min-h-10 items-center rounded-lg border border-[#CBD5E1] bg-white px-3 font-semibold text-[#141923]"
+              >
+                Previous
+              </Link>
+            ) : null}
+            <span className="text-xs text-[#64748B]">Page {filters.page}</span>
+            {range.from + deliveries.length < total ? (
+              <Link
+                href={buildAdminSubscriptionDeliveryPageHref(filters, filters.page + 1)}
+                rel="next"
+                className="inline-flex min-h-10 items-center rounded-lg border border-[#CBD5E1] bg-white px-3 font-semibold text-[#141923]"
+              >
+                Next
+              </Link>
+            ) : null}
+          </nav>
+        </section>
 
         {deliveries.length === 0 ? (
           <section className="rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center">

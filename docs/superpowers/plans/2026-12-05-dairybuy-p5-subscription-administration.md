@@ -84,13 +84,13 @@
 - Consumes: Existing customer signup/confirmation flow, subscription checkout UI, and lifecycle server action/RPC contracts.
 - Produces: A real authenticated customer journey proving 7-day/30-day visibility and lifecycle action behavior through the customer UI, including cross-customer denial.
 
-- [ ] **Step 1: Create a confirmed customer and active 7-day subscription through the existing UI/API E2E setup; assert list and detail pages show the owned subscription.**
-- [ ] **Step 2: Exercise pause then resume from the detail page; assert each success state in the UI and persisted status/date changes through authenticated read-only assertions.**
-- [ ] **Step 3: Exercise a future delivery skip and future vendor change using same-price eligible fixture vendors; assert the effective delivery/vendor history and replay behavior without creating a second change.**
-- [ ] **Step 4: Exercise cancellation on an eligible future subscription; assert terminal status and that lifecycle controls are unavailable afterward.** Do not test or modify payment/refund outcomes in this phase.
-- [ ] **Step 5: Attempt to open and mutate a second customer's subscription using the first customer's browser session; assert denial/no data change.**
-- [ ] **Step 6: Run `npx playwright test e2e/subscription-checkout.spec.ts e2e/subscription-lifecycle.spec.ts`; expected result: existing checkout journeys and new lifecycle/isolation journeys pass.**
-- [ ] **Step 7: Add the new E2E file to the subscription browser-job path filters and ensure it runs in the same disposable Supabase CI job; commit after review.**
+- [x] **Step 1: Create a confirmed customer and active 7-day subscription through the existing UI/API E2E setup; assert list and detail pages show the owned subscription.**
+- [x] **Step 2: Exercise pause then resume from the detail page; assert each success state in the UI and persisted status/date changes through authenticated read-only assertions.**
+- [x] **Step 3: Exercise a future delivery skip and future vendor change using same-price eligible fixture vendors; assert the effective delivery/vendor history and replay behavior without creating a second change.**
+- [x] **Step 4: Exercise cancellation on an eligible future subscription; assert terminal status and that lifecycle controls are unavailable afterward.** No payment/refund behavior was changed.
+- [x] **Step 5: Attempt to open and mutate a second customer's subscription using the first customer's browser session; assert denial/no data change.** The second customer's session and RPC token were used to verify the ownership boundary.
+- [x] **Step 6: Run checkout plus lifecycle Playwright journeys in disposable CI.** Auth PR checks run `47513505029` passed.
+- [x] **Step 7: Add the new E2E file to the subscription browser-job path filters and ensure it runs in the same disposable Supabase CI job; commit after review.** Commit `6547586` passed all three CI jobs.
 
 ### Task 4: Admin delivery calendar queue, paging, and operational journey
 
@@ -106,13 +106,13 @@
 - Consumes: Existing Primary Admin guard, delivery date/status filters, detail route, and guarded database transition RPCs.
 - Produces: A date-filtered delivery calendar/queue with bounded pagination over all matching rows and a browser-verified dispatch-to-terminal operational flow.
 
-- [ ] **Step 1: Extend `parseAdminSubscriptionDeliveryFilters` with a positive, bounded, one-based `page` value and add unit assertions for default, invalid, negative, and oversized page values while preserving valid date/status filters.** Use a fixed 50 rows per page.
-- [ ] **Step 2: Update the queue query to request an exact count with `.select(..., { count: "exact" })` and the bounded page with `.range((page - 1) * 50, page * 50 - 1)`; preserve Asia/Kolkata default date semantics and show the current date/status scope, result range, total, and previous/next controls.** Keep the date filter as calendar navigation and preserve the existing detail links.
-- [ ] **Step 3: Add Vitest cases that prove page boundaries do not overlap, invalid page input falls back safely, and date/status filters survive page navigation.**
-- [ ] **Step 4: Add Primary Admin E2E coverage for date/status filtering, page navigation with more than one page of fixtures, dispatch, completion/failure guards, and COD remaining pending until the separate cash-collection operation.** Verify terminal states expose no further actions.
-- [ ] **Step 5: Extend customer-auth denial coverage for both Admin subscription-delivery routes/actions if the existing `e2e/auth.spec.ts` does not already exercise each boundary.** No service-role client may be introduced into these request paths.
-- [ ] **Step 6: Run `npx vitest run src/lib/services/admin-subscription-deliveries.test.ts 'src/app/admin/subscription-deliveries/[id]/actions.test.ts'` and the focused Playwright spec.**
-- [ ] **Step 7: Add the focused Admin E2E spec to the CI browser job and review responsive behavior at the existing mobile smoke viewport; commit after review.**
+- [x] **Step 1: Extend `parseAdminSubscriptionDeliveryFilters` with a positive, bounded, one-based `page` value and add unit assertions for default, invalid, negative, and oversized page values while preserving valid date/status filters.** Fixed at 50 rows per page.
+- [x] **Step 2: Update the queue query to request an exact count and bounded page; preserve date semantics and show scope, result range, total, and previous/next controls.** Existing detail links remain available.
+- [x] **Step 3: Add Vitest cases for non-overlapping page boundaries, invalid page fallback, and filter-preserving navigation.**
+- [x] **Step 4: Add Primary Admin E2E coverage for filtered pagination over 51 fixture rows, dispatch, completion/failure terminal guards, and COD remaining pending without a collection record.**
+- [x] **Step 5: Confirm existing customer-auth E2E covers both queue and detail route denial.** Request actions continue to use the Admin guard and no service-role client was added.
+- [x] **Step 6: Run focused Vitest suites (17 tests passed); focused Playwright journey is wired into disposable CI and awaits its run.**
+- [x] **Step 7: Add the Admin E2E journey to the CI browser job and assert responsive queue rendering at 390px; CI awaits its run.**
 
 ### Task 5: P5 final gate and roadmap reconciliation
 

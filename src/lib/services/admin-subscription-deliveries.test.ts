@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   getAvailableAdminSubscriptionDeliveryActions,
+  getAdminSubscriptionDeliveryPageRange,
   isValidSubscriptionDeliveryDate,
   isValidSubscriptionDeliveryId,
   parseAdminSubscriptionDeliveryFilters,
+  buildAdminSubscriptionDeliveryPageHref,
 } from "./admin-subscription-deliveries";
 
 describe("admin subscription delivery filters", () => {
@@ -24,7 +26,7 @@ describe("admin subscription delivery filters", () => {
         date: "2026-02-30",
         status: "unexpected",
       }),
-    ).toEqual({});
+    ).toEqual({ page: 1 });
   });
 
   it("preserves valid date and status filters", () => {
@@ -36,7 +38,37 @@ describe("admin subscription delivery filters", () => {
     ).toEqual({
       deliveryDate: "2026-11-21",
       status: "out_for_delivery",
+      page: 1,
     });
+  });
+
+  it("defaults to page one and rejects invalid, negative, and oversized pages", () => {
+    expect(parseAdminSubscriptionDeliveryFilters({})).toEqual({ page: 1 });
+    for (const page of ["0", "-1", "1.5", "abc", "10001"]) {
+      expect(parseAdminSubscriptionDeliveryFilters({ page }).page).toBe(1);
+    }
+  });
+
+  it("preserves valid date and status filters with a bounded one-based page", () => {
+    expect(parseAdminSubscriptionDeliveryFilters({
+      date: "2026-11-21",
+      status: "scheduled",
+      page: "2",
+    })).toEqual({ deliveryDate: "2026-11-21", status: "scheduled", page: 2 });
+  });
+
+  it("computes adjacent non-overlapping 50-row ranges", () => {
+    expect(getAdminSubscriptionDeliveryPageRange(1)).toEqual({ from: 0, to: 49 });
+    expect(getAdminSubscriptionDeliveryPageRange(2)).toEqual({ from: 50, to: 99 });
+    expect(getAdminSubscriptionDeliveryPageRange(3)).toEqual({ from: 100, to: 149 });
+  });
+
+  it("keeps date and status filters when building page navigation links", () => {
+    expect(buildAdminSubscriptionDeliveryPageHref({
+      deliveryDate: "2026-11-21",
+      status: "out_for_delivery",
+      page: 1,
+    }, 2)).toBe("/admin/subscription-deliveries?date=2026-11-21&status=out_for_delivery&page=2");
   });
 });
 
