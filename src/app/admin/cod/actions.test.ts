@@ -174,22 +174,19 @@ describe("Admin COD cash operations actions", () => {
     expect(mocks.redirect).toHaveBeenCalled();
   });
 
-  it("does not accept a client-supplied collection amount", async () => {
+  it("ignores a forged client-supplied collection amount", async () => {
     await expectRedirect(recordCodCashCollectionAction(form({
       orderId,
+      amountRupees: "99999.99",
       receiptReference: "",
       collectionNotes: "",
-    })), "/admin/cod?error=");
-    expect(rpc).not.toHaveBeenCalled();
-  });
+    })), "/admin/cod/" + orderId + "?notice=");
 
-  it("blocks collection when the shared Admin guard denies access", async () => {
-    await expectRedirect(recordCodCashCollectionAction(form({
-      orderId,
-      receiptReference: "",
-      collectionNotes: "",
-    })), "/admin/cod?error=");
-    expect(rpc).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith("record_primary_admin_cod_collection", {
+      p_order_id: orderId,
+      p_receipt_reference: null,
+      p_collection_notes: null,
+    });
   });
 
   it("does not call any cash RPC when the shared Admin guard denies access", async () => {
