@@ -316,6 +316,8 @@ jobs:
         run: supabase test db supabase/tests/database/p4_2_inventory_receiving_contract.test.sql
       - name: Run P4.2 physical receipt behaviour regression
         run: supabase test db supabase/tests/database/p4_2_inventory_receiving_behaviour.test.sql
+      - name: Run P4.3 stock adjustment database-boundary regression
+        run: supabase test db supabase/tests/database/p4_3_inventory_adjustment_contract.test.sql
       - name: Run physical inventory receiving and adjustment security regression
         run: supabase test db supabase/tests/database/phase4_6_1_inventory_receiving_adjustments.test.sql
 
