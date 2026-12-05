@@ -54,15 +54,15 @@ export default async function AdminInventoryPage({
   searchParams: Promise<InventorySearchParams>;
 }) {
   const params = await searchParams;
-  const rawPage = Number(firstSearchParam(params.reservationPage) ?? "1");
+  const rawPage = Number(firstSearchParam(params["reservationPage"]) ?? "1");
   const reservationPage = Number.isSafeInteger(rawPage) && rawPage > 0
     ? Math.min(rawPage, 201)
     : 1;
-  const rawStatus = firstSearchParam(params.reservationStatus);
+  const rawStatus = firstSearchParam(params["reservationStatus"]);
   const reservationStatus = RESERVATION_ACTIVE_STATUSES.includes(
     rawStatus as (typeof RESERVATION_ACTIVE_STATUSES)[number],
   ) ? rawStatus! : null;
-  const rawArea = firstSearchParam(params.reservationArea);
+  const rawArea = firstSearchParam(params["reservationArea"]);
   const reservationArea = rawArea &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawArea)
     ? rawArea
