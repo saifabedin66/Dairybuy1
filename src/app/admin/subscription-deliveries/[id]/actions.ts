@@ -126,7 +126,7 @@ export async function adminSubscriptionDeliveryAction(
       ? "Delivery dispatched. The database recorded the primary Admin dispatch action."
       : action === "complete"
         ? "Delivery marked as delivered."
-        : "Delivery marked as failed. The database handled the reservation release.";
+        : "Delivery marked as failed. The database applied the inventory policy.";
 
   return { success: true, message: successMessage };
 }

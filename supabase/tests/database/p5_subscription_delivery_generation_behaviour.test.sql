@@ -1,7 +1,7 @@
 -- P5 behavior regression for subscription delivery generation and replays.
 -- All synthetic Auth/database rows are rolled back at the end.
 BEGIN;
-SELECT extensions.plan(31);
+SELECT extensions.plan(38);
 
 CREATE TEMP TABLE p5_generation_context ON COMMIT DROP AS
 SELECT (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 1 AS delivery_date;
@@ -256,6 +256,83 @@ SELECT extensions.is(
    WHERE o.subscription_id='a6600000-0000-4000-8000-000000000020'),
   'pending',
   'completing COD delivery leaves cash payment pending'
+);
+
+-- Inject a legacy reservation against the still-scheduled all-milk prepaid delivery.
+-- Both terminal RPCs must fail closed before consuming or releasing that stale ledger.
+RESET ROLE;
+INSERT INTO public.inventory
+  (product_variant_id,service_area_id,available_stock,reserved_stock,safety_stock)
+VALUES
+  ('milk-cow-500ml','00000000-0000-0000-0000-000000000001',10,1,0)
+ON CONFLICT (product_variant_id,service_area_id) DO UPDATE
+SET available_stock=10,reserved_stock=1,safety_stock=0;
+INSERT INTO public.inventory_movements
+  (inventory_id,change_amount,movement_type,reference_id,notes,created_by)
+SELECT i.id,1,'order_reservation',o.id::text,
+       'P5 injected legacy reservation regression',
+       'a6600000-0000-4000-8000-000000000001'
+FROM public.inventory i
+JOIN public.orders o ON o.subscription_id='a6600000-0000-4000-8000-000000000022'
+WHERE i.product_variant_id='milk-cow-500ml'
+  AND i.service_area_id='00000000-0000-0000-0000-000000000001';
+
+SELECT pg_catalog.set_config('request.jwt.claim.sub','a6600000-0000-4000-8000-000000000001',true);
+SELECT pg_catalog.set_config('request.jwt.claims','{"sub":"a6600000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+SELECT extensions.is(
+  (SELECT delivery_status FROM public.dispatch_subscription_delivery_as_primary_admin(
+    (SELECT id FROM public.subscription_deliveries
+     WHERE subscription_id='a6600000-0000-4000-8000-000000000022'
+       AND delivery_date=current_setting('test.p5_generation_date')::date))),
+  'out_for_delivery'::public.delivery_status_enum,
+  'the second centrally supplied milk delivery can be dispatched for stale-ledger regression'
+);
+SELECT extensions.throws_ok(
+  $stmt$SELECT * FROM public.complete_subscription_delivery(
+    (SELECT id FROM public.subscription_deliveries
+     WHERE subscription_id='a6600000-0000-4000-8000-000000000022'
+       AND delivery_date=current_setting('test.p5_generation_date')::date))$stmt$,
+  '23514',NULL,
+  'completion rejects a centrally supplied milk order with a stale physical reservation'
+);
+SELECT extensions.throws_ok(
+  $stmt$SELECT * FROM public.fail_subscription_delivery(
+    (SELECT id FROM public.subscription_deliveries
+     WHERE subscription_id='a6600000-0000-4000-8000-000000000022'
+       AND delivery_date=current_setting('test.p5_generation_date')::date),
+    'P5 stale reservation regression')$stmt$,
+  '23514',NULL,
+  'failed delivery rejects a centrally supplied milk order with a stale physical reservation'
+);
+SELECT extensions.is(
+  (SELECT available_stock FROM public.inventory
+   WHERE product_variant_id='milk-cow-500ml'
+     AND service_area_id='00000000-0000-0000-0000-000000000001'),
+  10,
+  'stale milk reservation rejection leaves available stock unchanged'
+);
+SELECT extensions.is(
+  (SELECT reserved_stock FROM public.inventory
+   WHERE product_variant_id='milk-cow-500ml'
+     AND service_area_id='00000000-0000-0000-0000-000000000001'),
+  1,
+  'stale milk reservation rejection leaves reserved stock unchanged'
+);
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.inventory_movements
+   WHERE reference_id=(SELECT id::text FROM public.orders
+     WHERE subscription_id='a6600000-0000-4000-8000-000000000022')
+     AND movement_type IN ('order_reservation','order_reservation_release','order_fulfilled')),
+  1,
+  'stale milk reservation rejection writes no release or fulfillment movement'
+);
+SELECT extensions.is(
+  (SELECT status::text FROM public.subscription_deliveries
+   WHERE subscription_id='a6600000-0000-4000-8000-000000000022'
+     AND delivery_date=current_setting('test.p5_generation_date')::date),
+  'out_for_delivery',
+  'rejected stale-reservation transitions leave the delivery operationally unchanged'
 );
 RESET ROLE;
 SELECT extensions.is(

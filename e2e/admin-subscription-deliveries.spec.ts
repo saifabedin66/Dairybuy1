@@ -68,10 +68,14 @@ test.describe("Primary Admin subscription delivery queue", () => {
       .getByRole("link", { name: "Open delivery details" }).getAttribute("href");
     expect(secondDetailHref).toBeTruthy();
     await page.goto(secondDetailHref!);
+    await expect(page.getByRole("button", { name: "Dispatch delivery" })).toBeVisible();
+    await page.getByRole("button", { name: "Dispatch delivery" }).click();
+    await expect(page.getByText("Delivery dispatched. The database recorded the primary Admin dispatch action.")).toBeVisible();
+    await expect(page.getByText("Out For Delivery", { exact: true })).toBeVisible();
     await page.getByLabel("Failure reason (required, max 500 characters)")
       .fill("Customer unavailable at the delivery address");
     await page.getByRole("button", { name: "Mark delivery failed" }).click();
-    await expect(page.getByText("Delivery marked as failed. The database handled the reservation release.")).toBeVisible();
+    await expect(page.getByText("Delivery marked as failed. The database applied the inventory policy.")).toBeVisible();
     await page.reload();
     await expect(page.getByText("Failed", { exact: true })).toBeVisible();
     await expect(page.getByText("This delivery is in a terminal state. No further fulfillment action is available.")).toBeVisible();

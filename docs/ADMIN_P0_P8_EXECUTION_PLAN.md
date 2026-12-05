@@ -1,25 +1,25 @@
 # Dairybuy Admin P0–P8 Execution Plan
 
-Status: P0–P4 AUTHORIZED; P5–P8 ROADMAP ONLY
+Status: P0–P5 AUTHORIZED; P6–P8 ROADMAP ONLY
 Long-term roadmap: P0 through P8, subject to phase-specific owner approval.
-Currently authorized implementation scope: P0–P4. P5–P8 remain roadmap-only and each requires separate explicit owner approval.
-Repository: editorsasaQs/Dairybuy1
+Currently authorized implementation scope: P0–P5. P6–P8 remain roadmap-only and each requires separate explicit owner approval.
+Repository: saifabedin66/Dairybuy1
 Production branch: main
-Long-lived development branch: feat/admin-p0-p8
+Long-lived P5 closeout branch: feat/p5-closeout (created from merged main because the former pre-squash branch diverged)
 Production domain: https://dairybuy.com
 Admin route: /admin
 Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 1. Locked Git workflow
 
-- Use `feat/admin-p0-p8` for the currently authorized P0–P4 work and any future phase only after its separate owner approval.
+- Use `feat/p5-closeout` for the currently authorized P5 closeout. The former `feat/admin-p0-p8` branch diverged after PR #1 was squash-merged; do not force-reset or reuse that history.
 - Do not create separate feature branches for individual phases.
-- Commit each completed logical phase to this same branch.
+- Commit each completed logical phase to the current authorized branch.
 - After every phase, run and record relevant lint, typecheck, unit, database/RLS, integration and regression tests.
 - Review the phase results with the project owner before moving to the next phase.
 - Do not merge intermediate phase work into `main`.
 - Do not deploy intermediate work to Hostinger or modify production deployment settings.
-- Keep the existing PR #1 open and in draft during authorized P4 implementation; do not merge it as part of phase work. Do not create a replacement PR or merge it as part of T1–T8.
+- PR #1 was explicitly squash-merged by the owner before P5 closeout. Keep P5 changes isolated in a new PR; do not merge that PR without a separate owner review and approval.
 - Require all applicable CI checks to pass on the exact reviewed head SHA and review the complete diff and database migration plan.
 - Any merge, hosted database migration or production deployment requires separate explicit owner approval at that time.
 - Never claim a test, merge, migration or deployment succeeded without tool evidence.
@@ -39,7 +39,7 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 3. Phase roadmap and exit criteria
 
-**Scope control (2026-12-04):** P0–P3 implementation is complete. The owner has now explicitly authorized P4 Inventory. P5–P8 remain roadmap-only and must not be implemented without separate explicit owner approval.
+**Scope control (2026-12-05):** P0–P4 implementation is complete. The owner explicitly authorized P5 Subscription Administration after the P4 closeout. P6–P8 remain roadmap-only and must not be implemented without separate explicit owner approval.
 
 ### P0 — Security and database readiness
 - Reconcile migration files and migration ledgers across GitHub, Supabase Dev and Supabase Production.
@@ -112,7 +112,7 @@ For each phase:
 4. Add/extend tests before declaring completion.
 5. Run lint, typecheck, unit tests, relevant pgTAP/RLS tests, E2E and build as applicable.
 6. Review security, regression and migration risks.
-7. Commit the phase to `feat/admin-p0-p8`.
+7. Commit the phase to the current authorized branch.
 8. Report changed files, database objects, test evidence, known gaps and next phase prerequisites.
 9. For a phase explicitly authorized as a multi-task sequence, execute its separately planned tasks one-by-one with a CI gate after each; report the phase result before advancing to the next phase.
 
@@ -125,3 +125,13 @@ No production deployment or migration is part of routine phase completion. The f
 - Verify production Auth/Admin access and health endpoints.
 - Deploy the final `main` commit to Hostinger.
 - Verify homepage, health, catalogue, pricing, Admin access controls and critical workflows.
+
+
+## P5 closeout status (2026-12-05)
+
+- P5 implementation is complete and ready for owner review on `feat/p5-closeout`, created from squash-merged `main` commit `a19e61151e7f319e881c2724d3930c68353e0e35`.
+- Exact reviewed head: `d4583b9f1c66a6175793283b15280ba0f5e65d88`. Auth CI run `47551190286` passed `database-rbac`, `verify`, and `auth-e2e`; performance run `47551190206` passed `load-smoke`.
+- PR #2 remains open and unmerged pending owner review. It contains 9 changed files; branch is 15 commits ahead of `main`, 0 behind.
+- Both completion and failure RPCs reject stale physical reservation movements on centrally supplied milk before inventory mutation; disposable database behavioral regression passes.
+- No production deployment, hosted Supabase migration, scheduler configuration, or production setting was changed. The former `feat/admin-p0-p8` branch remains untouched.
+- P6–P8 remain roadmap-only and require separate explicit owner authorization.
