@@ -12,7 +12,7 @@ INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
 VALUES
   ('a6600000-0000-4000-8000-000000000001','authenticated','authenticated',
-   'p5-generation@test.invalid','',pg_catalog.now(),
+   'dairybuy@gmail.com','',pg_catalog.now(),
    '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"P5 Generation"}'::jsonb);
 
 INSERT INTO public.customer_addresses
