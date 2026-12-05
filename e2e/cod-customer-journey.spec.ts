@@ -516,6 +516,8 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         await cashAdminPage.getByRole("textbox", { name: "Password", exact: true }).fill(adminPassword!);
         await cashAdminPage.getByRole("button", { name: "Login" }).click();
         await expect(cashAdminPage).toHaveURL(/\/account$/);
+        // P6.2: exercise the collection workflow at a narrow mobile viewport.
+        await cashAdminPage.setViewportSize({ width: 390, height: 844 });
 
         const cashPageResponse = await cashAdminPage.goto(`/admin/cod/${deliveryOrderId}`);
         const cashPageStatus = cashPageResponse?.status() ?? "no response";
@@ -526,9 +528,15 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         // P6.1: collection amount is derived from the locked order total, never entered by the Admin.
         await expect(cashAdminPage.locator('input[name="amountRupees"]')).toHaveCount(0);
         await expect(cashAdminPage.getByText(formatInr(deliveredOrder!.total_paise), { exact: true })).toBeVisible();
+        await expect(cashAdminPage.getByLabel("Receipt reference (optional)")).toBeVisible();
+        await expect(cashAdminPage.getByLabel("Collection notes (optional)")).toBeVisible();
+        expect(await cashAdminPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
         await cashAdminPage.getByRole("button", { name: "Record COD cash" }).click();
         await expect(cashAdminPage.getByRole("status")).toContainText("Cash collection recorded");
         await expect(cashAdminPage.getByText("Collection record", { exact: true })).toBeVisible();
+        await expect(cashAdminPage.getByText("Collected at", { exact: true })).toBeVisible();
+        await expect(cashAdminPage.getByText("Operator ID", { exact: true })).toBeVisible();
+        await expect(cashAdminPage.getByText(adminUserId!, { exact: true })).toBeVisible();
 
         // Recording an exact amount must not itself settle the COD payment.
         const { data: pendingPayment } = await service
