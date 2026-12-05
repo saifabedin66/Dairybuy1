@@ -2,6 +2,25 @@
 BEGIN;
 SELECT extensions.plan(17);
 
+SELECT extensions.diag(pg_catalog.format(
+  'receipt wrapper definer=%s acl=%s anon=%s authenticated=%s private authenticated=%s private acl=%s',
+  (SELECT prosecdef FROM pg_proc WHERE oid='public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)'::regprocedure),
+  (SELECT proacl::text FROM pg_proc WHERE oid='public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)'::regprocedure),
+  has_function_privilege('anon','public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE'),
+  has_function_privilege('authenticated','public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE'),
+  has_function_privilege('authenticated','private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE'),
+  (SELECT proacl::text FROM pg_proc WHERE oid='private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)'::regprocedure)
+));
+SELECT extensions.diag(pg_catalog.format(
+  'adjustment wrapper definer=%s acl=%s anon=%s authenticated=%s private authenticated=%s private acl=%s',
+  (SELECT prosecdef FROM pg_proc WHERE oid='public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)'::regprocedure),
+  (SELECT proacl::text FROM pg_proc WHERE oid='public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)'::regprocedure),
+  has_function_privilege('anon','public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE'),
+  has_function_privilege('authenticated','public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE'),
+  has_function_privilege('authenticated','private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE'),
+  (SELECT proacl::text FROM pg_proc WHERE oid='private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)'::regprocedure)
+));
+
 SELECT extensions.ok(
   to_regprocedure('public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)') IS NOT NULL
   AND to_regprocedure('private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)') IS NOT NULL,
