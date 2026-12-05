@@ -69,6 +69,6 @@ No new dependency is proposed. pgTAP is already used for database contract/regre
 ## P5 closeout audit addendum (2026-12-05)
 
 - The P5 Admin queue and dispatch-to-terminal E2E journey now pass on PR #2's previously verified head; the original failure was an invalid test transition from `scheduled` directly to `failed`, corrected by dispatching first.
-- The central-milk policy allows zero physical reservation for all-milk subscription deliveries. It must also reject stale legacy reservation movements before either completion consumes stock or failure releases stock. The completion guard is present; a matching failed-delivery guard and pgTAP structural assertion are being added as forward-only changes.
-- The existing P4.1 pgTAP suite currently proves generation leaves milk stock unchanged and writes no milk reservation movements. Its new guard assertions are structural; behavior-level stale-movement rejection and unchanged-stock proof remain a closeout verification item unless covered by dedicated disposable-database behavior tests.
-- No production database or scheduler was accessed or modified during this audit.
+- Both completion and failed-delivery RPCs now reject stale legacy physical reservation movements for centrally supplied milk before their inventory mutation loops. The guards are forward-only migrations and retain the existing RPC signatures/security boundaries.
+- A disposable-database behavioral regression injects a stale reservation, verifies both RPCs raise SQLSTATE `23514`, and asserts stock, movement ledger and delivery status remain unchanged. The P4.1 suite also asserts guard placement before the inventory loops.
+- Exact-head CI on `d4583b9f1c66a6175793283b15280ba0f5e65d88`: `database-rbac`, `verify`, `auth-e2e`, and `load-smoke` all passed. PR #2 remains open pending owner review; no hosted database or production scheduler was accessed or modified.
