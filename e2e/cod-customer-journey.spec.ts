@@ -597,6 +597,8 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         const reservationAudit = reconciliationPage.getByRole("region", { name: "Reservation audit" });
         await expect(stockAudit.getByRole("alert")).toHaveCount(0);
         await expect(reservationAudit.getByRole("alert")).toHaveCount(0);
+        console.log("P4.6 final stock audit:", await stockAudit.innerText());
+        console.log("P4.6 final reservation audit:", await reservationAudit.innerText());
         await expect(stockAudit.getByText("No stock anomalies found.", { exact: true })).toBeVisible();
         await expect(reservationAudit.getByText("No reservation anomalies found.", { exact: true })).toBeVisible();
       } finally {
