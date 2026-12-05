@@ -34,12 +34,14 @@
 **Files:**
 - Create: `supabase/tests/database/p4_5_inventory_reconciliation_contract.test.sql`
 - Create: `supabase/tests/database/p4_5_inventory_reconciliation_behaviour.test.sql`
+- Create: `src/lib/services/admin-inventory-audit.test.ts`
 - Modify: `e2e/admin-p3-mobile-smoke.spec.ts`
 - Modify: `.github/workflows/auth-pr-checks.yml`
 
 - [ ] Add contract assertions for both audit RPC grants, authorization checks, stable read-only definitions, and the stock RPC's private Admin guard.
 - [ ] Add disposable fixtures that create stock-counter/ledger drift and reservation-ledger drift; verify each audit reports the expected type and values, and an authenticated non-Admin is denied.
 - [ ] Extend the inventory mobile journey to require reconciliation headings, explicit clean states, and no repair controls.
+- [ ] Unit-test that milk/unknown variants are filtered and results over 100 are visibly capped.
 - [ ] Run the focused workflow gates and confirm the new UI assertions fail before implementation while existing audit RPC behavior passes its fixture checks.
 - [ ] Commit the regression gates.
 
@@ -47,6 +49,8 @@
 
 **Files:**
 - Modify: `src/app/admin/inventory/page.tsx`
+- Create: `src/app/admin/inventory/InventoryReconciliation.tsx`
+- Create: `src/lib/services/admin-inventory-audit.ts`
 - Modify: `src/lib/supabase/types.ts`
 - Modify: `e2e/admin-p3-mobile-smoke.spec.ts`
 

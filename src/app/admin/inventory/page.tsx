@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Container } from "@/components/brand/Container";
 import { formatInventoryRupees } from "@/lib/services/admin-inventory";
+import { filterPhysicalInventoryAuditFindings } from "@/lib/services/admin-inventory-audit";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 import { InventoryReconciliation } from "./InventoryReconciliation";
 import { InventoryOperations } from "./InventoryOperations";
@@ -90,7 +91,6 @@ export default async function AdminInventoryPage({
     supabase
       .from("service_areas")
       .select("id,name,is_active")
-      .eq("is_active", true)
       .order("name"),
     supabase
       .from("product_variants")
@@ -163,6 +163,7 @@ export default async function AdminInventoryPage({
   });
   const variantById = new Map(allVariants.map((variant) => [variant.id, variant]));
   const areaById = new Map((areaResult.data ?? []).map((area) => [area.id, area]));
+  const activeAreas = (areaResult.data ?? []).filter((area) => area.is_active);
   const vendorById = new Map((vendorResult.data ?? []).map((vendor) => [vendor.id, vendor]));
   const inventoryById = new Map((inventoryResult.data ?? []).map((row) => [row.id, row]));
   const reservations = reservationResult.data ?? [];
@@ -188,18 +189,21 @@ export default async function AdminInventoryPage({
   const variantLabels = Object.fromEntries(
     allVariants.map((variant) => [variant.id, variantLabel(variant.id)]),
   );
+  const productTypeByVariant = new Map(
+    allVariants.map((variant) => [variant.id, productById.get(variant.product_id)?.product_type]),
+  );
   const areaLabels = Object.fromEntries(
     (areaResult.data ?? []).map((area) => [area.id, area.name]),
   );
-  const isPhysicalInventoryVariant = (variantId: string) =>
-    productById.get(variantById.get(variantId)?.product_id ?? "")?.product_type === "grocery_dairy";
-  const stockAuditFindings = (stockAuditResult.data ?? [])
-    .filter((finding) => isPhysicalInventoryVariant(finding.product_variant_id))
+  const stockAuditFindings = filterPhysicalInventoryAuditFindings(
+    stockAuditResult.data ?? [], productTypeByVariant,
+  )
     .sort((left, right) =>
       left.audit_type.localeCompare(right.audit_type) || left.inventory_id.localeCompare(right.inventory_id),
     );
-  const reservationAuditFindings = (reservationAuditResult.data ?? [])
-    .filter((finding) => isPhysicalInventoryVariant(finding.product_variant_id))
+  const reservationAuditFindings = filterPhysicalInventoryAuditFindings(
+    reservationAuditResult.data ?? [], productTypeByVariant,
+  )
     .sort((left, right) =>
       left.audit_type.localeCompare(right.audit_type) ||
       (left.order_id ?? "").localeCompare(right.order_id ?? "") ||
@@ -217,7 +221,7 @@ export default async function AdminInventoryPage({
     id: vendor.id,
     label: vendor.name,
   }));
-  const areaOptions = (areaResult.data ?? []).map((area) => ({
+  const activeAreaOptions = activeAreas.map((area) => ({
     id: area.id,
     label: area.name,
   }));
@@ -292,11 +296,11 @@ export default async function AdminInventoryPage({
         <section className="mt-6">
           <InventoryOperations
             vendors={vendorOptions}
-            areas={areaOptions}
+            areas={activeAreaOptions}
             variants={variantOptions}
             inventoryRows={inventoryOptions}
           />
-          {vendorsEmpty(vendorOptions.length, areaOptions.length, variantOptions.length)}
+          {vendorsEmpty(vendorOptions.length, activeAreaOptions.length, variantOptions.length)}
         </section>
 
         <section className="mt-8">
@@ -389,7 +393,7 @@ export default async function AdminInventoryPage({
                 className="min-h-10 rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
               >
                 <option value="">All active areas</option>
-                {areaOptions.map((area) => (
+                {activeAreaOptions.map((area) => (
                   <option key={area.id} value={area.id}>{area.label}</option>
                 ))}
               </select>

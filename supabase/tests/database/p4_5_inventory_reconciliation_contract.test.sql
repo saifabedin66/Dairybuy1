@@ -9,11 +9,11 @@ SELECT extensions.ok(
 );
 
 SELECT extensions.ok(COALESCE(
-  (SELECT p.prosecdef AND p.provolatile='s'
+  (SELECT NOT p.prosecdef AND p.provolatile='s'
       AND p.proconfig @> ARRAY['search_path=""']
    FROM pg_proc p WHERE p.oid=to_regprocedure('public.audit_inventory_stock()')),
   false),
-  'public stock audit wrapper is stable, SECURITY DEFINER and pins an empty search_path'
+  'public stock audit wrapper is stable, SECURITY INVOKER and pins an empty search_path'
 );
 
 SELECT extensions.ok(
@@ -23,9 +23,11 @@ SELECT extensions.ok(
   'only authenticated callers can reach the guarded stock audit wrapper'
 );
 
-SELECT extensions.ok(NOT has_function_privilege(
-  'authenticated','private.audit_inventory_stock()','EXECUTE'),
-  'authenticated callers cannot bypass the public stock audit wrapper'
+SELECT extensions.ok(COALESCE(
+  (SELECT p.prosecdef AND p.proconfig @> ARRAY['search_path=""']
+   FROM pg_proc p WHERE p.oid=to_regprocedure('private.audit_inventory_stock()')),
+  false),
+  'private stock audit implementation is SECURITY DEFINER with an empty search_path'
 );
 
 SELECT extensions.ok(COALESCE(

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Database } from "@/lib/supabase/types";
+import { capInventoryAuditFindings } from "@/lib/services/admin-inventory-audit";
 
 type StockFinding = Database["public"]["Functions"]["audit_inventory_stock"]["Returns"][number];
 type ReservationFinding = Database["public"]["Functions"]["audit_inventory_reservations"]["Returns"][number];
@@ -44,8 +45,10 @@ export function InventoryReconciliation({
   variantLabels: Record<string, string>;
   areaLabels: Record<string, string>;
 }) {
-  const displayedStockFindings = stockFindings.slice(0, DISPLAY_LIMIT);
-  const displayedReservationFindings = reservationFindings.slice(0, DISPLAY_LIMIT);
+  const displayedStock = capInventoryAuditFindings(stockFindings, DISPLAY_LIMIT);
+  const displayedReservations = capInventoryAuditFindings(reservationFindings, DISPLAY_LIMIT);
+  const displayedStockFindings = displayedStock.items;
+  const displayedReservationFindings = displayedReservations.items;
 
   return (
     <section
@@ -104,7 +107,7 @@ export function InventoryReconciliation({
                   </li>
                 ))}
               </ul>
-              <DisplayCapNotice total={stockFindings.length} />
+              <DisplayCapNotice total={displayedStock.total} />
             </>
           )}
         </section>
@@ -152,7 +155,7 @@ export function InventoryReconciliation({
                   </li>
                 ))}
               </ul>
-              <DisplayCapNotice total={reservationFindings.length} />
+              <DisplayCapNotice total={displayedReservations.total} />
             </>
           )}
         </section>
