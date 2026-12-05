@@ -69,8 +69,8 @@ export function InventoryOperations({
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
-      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
+    <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+      <section className="min-w-0 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
         <div>
           <p className="text-xs font-semibold tracking-wider text-[#0284C7] uppercase">
             Procurement
@@ -174,7 +174,7 @@ export function InventoryOperations({
                     ))}
                   </select>
                 </label>
-                <div className="mt-2 grid grid-cols-2 gap-2">
+                <div className="mt-2 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
                   <label className="grid gap-1 text-xs font-medium text-[#334155]">
                     Quantity (units)
                     <input
@@ -186,7 +186,7 @@ export function InventoryOperations({
                       required
                       value={line.quantity}
                       onChange={(event) => updateLine(line.id, { quantity: event.target.value })}
-                      className="min-h-10 rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
+                      className="min-h-10 min-w-0 rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
                     />
                   </label>
                   <label className="grid gap-1 text-xs font-medium text-[#334155]">
@@ -199,7 +199,7 @@ export function InventoryOperations({
                       required
                       value={line.unitCostRupees}
                       onChange={(event) => updateLine(line.id, { unitCostRupees: event.target.value })}
-                      className="min-h-10 rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
+                      className="min-h-10 min-w-0 rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm font-normal text-[#141923]"
                     />
                   </label>
                 </div>
@@ -250,7 +250,7 @@ export function InventoryOperations({
         </form>
       </section>
 
-      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
+      <section className="min-w-0 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
         <div>
           <p className="text-xs font-semibold tracking-wider text-[#0284C7] uppercase">
             Stock control
