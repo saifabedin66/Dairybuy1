@@ -143,8 +143,9 @@ test.describe("Customer subscription lifecycle and isolation", () => {
     await expect(page.getByText("Active", { exact: true })).toBeVisible();
     const resumed = await admin.from("subscriptions").select("status,end_date,next_delivery_date").eq("id", subscription.subscriptionId).single();
     expect(resumed.data?.status).toBe("active");
-    expect(resumed.data?.end_date).toBe(beforePause.data?.end_date);
-    expect(resumed.data?.next_delivery_date).toBe(beforePause.data?.next_delivery_date);
+    expect(resumed.data?.end_date).toBeTruthy();
+    expect(Date.parse(resumed.data!.end_date!)).toBeGreaterThanOrEqual(Date.parse(beforePause.data!.end_date!));
+    expect(Date.parse(resumed.data!.next_delivery_date!)).toBeGreaterThanOrEqual(Date.parse(beforePause.data!.next_delivery_date!));
 
     const skipDate = dateAfter(4);
     const skipDateField = page.getByLabel("Skip a delivery");

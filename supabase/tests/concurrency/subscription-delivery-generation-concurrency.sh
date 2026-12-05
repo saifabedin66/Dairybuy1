@@ -13,7 +13,7 @@ DELIVERY_DATE="$(psql "$DB_URL" -X -q -t -A -v ON_ERROR_STOP=1 -c \
   "SELECT (now() AT TIME ZONE 'Asia/Kolkata')::date + 1")"
 
 cleanup() {
-  psql "$DB_URL" -v ON_ERROR_STOP=1 <<SQL >/dev/null 2>&1 || true
+  psql "$DB_URL" -v ON_ERROR_STOP=1 <<SQL >/dev/null
 UPDATE public.inventory i
 SET reserved_stock=GREATEST(0,i.reserved_stock-COALESCE((
   SELECT SUM(im.change_amount)::integer
@@ -34,8 +34,8 @@ DELETE FROM public.payments p USING public.orders o
 WHERE p.order_id=o.id AND o.subscription_id='$SUBSCRIPTION';
 DELETE FROM public.order_items oi USING public.orders o
 WHERE oi.order_id=o.id AND o.subscription_id='$SUBSCRIPTION';
-DELETE FROM public.orders WHERE subscription_id='$SUBSCRIPTION';
 DELETE FROM public.subscription_deliveries WHERE subscription_id='$SUBSCRIPTION';
+DELETE FROM public.orders WHERE subscription_id='$SUBSCRIPTION';
 DELETE FROM public.subscription_lifecycle_events WHERE subscription_id='$SUBSCRIPTION';
 DELETE FROM public.subscription_skip_records WHERE subscription_id='$SUBSCRIPTION';
 DELETE FROM public.subscription_item_vendor_changes WHERE subscription_id='$SUBSCRIPTION';
