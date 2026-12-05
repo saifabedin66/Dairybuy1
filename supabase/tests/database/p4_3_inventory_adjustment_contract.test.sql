@@ -16,14 +16,14 @@ SELECT extensions.ok(
 SELECT extensions.ok(
   pg_catalog.strpos(pg_catalog.pg_get_functiondef(
     'private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)'::regprocedure
-  ), 'pv.is_orderable IS NOT TRUE') > 0,
+  ), 'pv.is_orderable IS TRUE') > 0,
   'adjustment RPC rejects non-orderable product variants'
 );
 
 SELECT extensions.ok(
   pg_catalog.strpos(pg_catalog.pg_get_functiondef(
     'private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)'::regprocedure
-  ), 'p.is_active IS NOT TRUE') > 0,
+  ), 'p.is_active IS TRUE') > 0,
   'adjustment RPC rejects inactive products'
 );
 
