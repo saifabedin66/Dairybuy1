@@ -573,6 +573,9 @@ jobs:
       - name: Run Primary Admin P3 mobile workspace smoke
         run: npx playwright test e2e/admin-p3-mobile-smoke.spec.ts
 
+      - name: Run P4.6 Admin inventory receipt browser journey
+        run: npx playwright test e2e/admin-p4-inventory.spec.ts
+
       - name: Run primary Admin catalogue, vendor and pricing browser journey
         run: npx playwright test e2e/admin-p2-happy-path.spec.ts
 
