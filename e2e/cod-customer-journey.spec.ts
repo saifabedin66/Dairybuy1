@@ -93,14 +93,27 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { error: stockError, data: stockRows } = await service
-      .from("inventory")
-      .update({ available_stock: 50, reserved_stock: 0, safety_stock: 0 })
-      .eq("product_variant_id", inventoryVariantId)
-      .eq("service_area_id", areaId)
-      .select("id");
-    expect(stockError).toBeNull();
-    expect(stockRows).toHaveLength(1);
+    const adminEmail = process.env["DAIRYBUY_ADMIN_E2E_EMAIL"];
+    const adminPassword = process.env["DAIRYBUY_ADMIN_E2E_PASSWORD"];
+    expect(adminEmail?.toLowerCase()).toBe("dairybuy@gmail.com");
+    expect(adminPassword).toBeTruthy();
+    const receiptPage = await browser.newPage({ baseURL: appOrigin });
+    await receiptPage.goto("/login");
+    await receiptPage.getByLabel("Email").fill(adminEmail!);
+    await receiptPage.getByRole("textbox", { name: "Password", exact: true }).fill(adminPassword!);
+    await receiptPage.getByRole("button", { name: "Login" }).click();
+    await expect(receiptPage).toHaveURL(/\/account$/);
+    await receiptPage.goto("/admin/inventory");
+    const receiptForm = receiptPage.locator("form").filter({ has: receiptPage.getByRole("button", { name: "Record stock receipt" }) });
+    await receiptForm.getByLabel("Approved vendor").selectOption({ index: 1 });
+    await receiptForm.getByLabel("Service area").selectOption({ index: 1 });
+    await receiptForm.getByLabel("Product / SKU").selectOption(inventoryVariantId);
+    await receiptForm.getByLabel("Quantity (units)").fill("50");
+    await receiptForm.getByLabel("Unit cost (₹)").fill("1.00");
+    await receiptForm.getByLabel("Vendor invoice / reference (optional)").fill(`P4.6-${Date.now()}`);
+    await receiptForm.getByRole("button", { name: "Record stock receipt" }).click();
+    await expect(receiptForm.getByRole("status")).toContainText(/Receipt DBY-RCV-.* recorded/);
+    await receiptPage.close();
 
     let customerId: string | null = null;
     let adminUserId: string | null = null;
@@ -409,8 +422,6 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
 
       // Reuse the one canonical Primary Admin provisioned by the disposable
       // Auth E2E workflow. Never create a second Admin identity in the journey.
-      const adminEmail = process.env["DAIRYBUY_ADMIN_E2E_EMAIL"];
-      const adminPassword = process.env["DAIRYBUY_ADMIN_E2E_PASSWORD"];
       if (typeof adminEmail !== "string" || adminEmail.toLowerCase() !== "dairybuy@gmail.com") {
         throw new Error("The canonical Primary Admin E2E email is missing or invalid.");
       }
@@ -446,6 +457,10 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         adminPage.once("dialog", (dialog) => dialog.accept());
         await adminPage.getByRole("button", { name: "Move to out for delivery" }).click();
         await expect(adminPage.getByText("out for delivery", { exact: true })).toBeVisible();
+        await adminPage.goto("/admin/inventory");
+        const activeReservations = adminPage.getByRole("region", { name: "Active physical reservations" });
+        await expect(activeReservations.getByRole("columnheader", { name: "Reserved now" })).toBeVisible();
+        await expect(activeReservations.getByRole("cell", { name: "1", exact: true }).last()).toBeVisible();
       } finally {
         await adminPage.close();
       }
@@ -569,14 +584,26 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       }
 
       expect(orderIds).toHaveLength(2);
+      const reconciliationPage = await browser.newPage({ baseURL: appOrigin });
+      try {
+        await reconciliationPage.goto("/login");
+        await reconciliationPage.getByLabel("Email").fill(adminEmail!);
+        await reconciliationPage.getByRole("textbox", { name: "Password", exact: true }).fill(adminPassword!);
+        await reconciliationPage.getByRole("button", { name: "Login" }).click();
+        await reconciliationPage.goto("/admin/inventory");
+        const stockAudit = reconciliationPage.getByRole("region", { name: "Stock balance audit" });
+        const reservationAudit = reconciliationPage.getByRole("region", { name: "Reservation audit" });
+        await expect(stockAudit.getByRole("alert")).toHaveCount(0);
+        await expect(reservationAudit.getByRole("alert")).toHaveCount(0);
+        await expect(stockAudit.getByText("No stock anomalies found.", { exact: true })).toBeVisible();
+        await expect(reservationAudit.getByText("No reservation anomalies found.", { exact: true })).toBeVisible();
+      } finally {
+        await reconciliationPage.close();
+      }
     } finally {
       // The local Supabase stack is disposable and is stopped with --no-backup
       // after the workflow asserts the two persisted COD lifecycle records.
       // The canonical Admin belongs to the isolated workflow fixture; never delete it here.
-      await service.from("inventory")
-        .update({ available_stock: 0, reserved_stock: 0, safety_stock: 0 })
-        .eq("product_variant_id", inventoryVariantId)
-        .eq("service_area_id", areaId);
 
     }
   });

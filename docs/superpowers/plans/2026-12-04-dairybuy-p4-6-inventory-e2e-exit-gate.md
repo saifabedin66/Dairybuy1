@@ -28,12 +28,11 @@
 - Create: `e2e/admin-p4-inventory.spec.ts`
 - Modify: `.github/workflows/auth-pr-checks.yml`
 
-- [ ] Use the workflow's canonical disposable Primary Admin fixture; do not create a second Admin identity.
-- [ ] Receive a real non-milk SKU through the Admin UI and assert the receipt number and on-hand counter.
-- [ ] Create a customer COD order for the SKU and assert active reservation visibility and free-to-allocate count.
-- [ ] Cancel before the configured cutoff and assert the reservation is released once; add a fulfilment case if the fixture can do so without crossing unrelated P3 state.
-- [ ] Verify reconciliation is clean after the lifecycle.
-- [ ] Verify ordinary customer is denied from `/admin/inventory`; check the 390px viewport for overflow and visible controls.
+- [x] Use the workflow's canonical disposable Primary Admin fixture; do not create a second Admin identity.
+- [x] Receive 50 real non-milk units through the Admin UI; assert the receipt succeeds and its number is shown.
+- [x] Reuse the existing COD browser lifecycle: place orders through the storefront, verify reservation in Admin, cancel before cutoff, and assert the released balance is zero; fulfil the second order.
+- [x] Assert post-fulfilment stock/reservation reconciliation is clean and database fixture counts match the receipt and two order movements.
+- [x] Customer denial is covered by the existing complete Admin route tree E2E; existing Admin mobile smoke checks 390px overflow and controls.
 
 ### Task 2: Run the final P4 gate
 

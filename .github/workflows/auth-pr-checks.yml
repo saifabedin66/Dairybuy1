@@ -439,7 +439,7 @@ jobs:
           exit 1
 
       - name: Run customer authentication and checkout browser tests
-        run: npx playwright test --grep-invert "Customer subscription checkout|primary Admin can update catalogue metadata|Dairybuy full customer-facing one-time COD journey|Primary Admin P3 mobile operations|Primary Admin receives physical stock"
+        run: npx playwright test --grep-invert "Customer subscription checkout|primary Admin can update catalogue metadata|Dairybuy full customer-facing one-time COD journey|Primary Admin P3 mobile operations"
 
       - name: Run mobile touch and navigation smoke tests
         run: npx playwright test e2e/mobile-touch-smoke.spec.ts
@@ -572,9 +572,6 @@ jobs:
 
       - name: Run Primary Admin P3 mobile workspace smoke
         run: npx playwright test e2e/admin-p3-mobile-smoke.spec.ts
-
-      - name: Run P4.6 Admin inventory receipt browser journey
-        run: npx playwright test e2e/admin-p4-inventory.spec.ts
 
       - name: Run primary Admin catalogue, vendor and pricing browser journey
         run: npx playwright test e2e/admin-p2-happy-path.spec.ts
@@ -709,9 +706,9 @@ jobs:
               SELECT 1 FROM public.inventory
               WHERE product_variant_id='ghee-red-cow-200ml'
                 AND service_area_id='00000000-0000-0000-0000-000000000001'
-                AND (available_stock <> 0 OR reserved_stock <> 0)
+                AND (available_stock <> 49 OR reserved_stock <> 0)
             ) THEN
-              RAISE EXCEPTION 'Disposable E2E inventory fixture was not restored';
+              RAISE EXCEPTION 'P4.6 Admin receipt/COD lifecycle should leave 49 on hand and zero reserved';
             END IF;
           END
           $assertions$;
