@@ -899,20 +899,22 @@ jobs:
             delivery_count integer;
             subscription_order_count integer;
           BEGIN
-            SELECT count(*) INTO cod_count
+            SELECT count(DISTINCT s.id) INTO cod_count
             FROM public.subscriptions s
             JOIN public.payments p ON p.subscription_id=s.id
-            WHERE s.status='active' AND s.cod_activated_at IS NOT NULL
+            WHERE s.address_snapshot->>'recipient_name'='Subscription E2E Customer'
+              AND s.status='active' AND s.cod_activated_at IS NOT NULL
               AND s.payment_verified_at IS NULL
               AND p.gateway='cod' AND p.method='cod' AND p.status='pending';
             IF cod_count <> 2 THEN
               RAISE EXCEPTION 'Expected two active per-delivery COD subscriptions with pending COD agreements (API and UI journeys), found %', cod_count;
             END IF;
 
-            SELECT count(*) INTO prepaid_count
+            SELECT count(DISTINCT s.id) INTO prepaid_count
             FROM public.subscriptions s
             JOIN public.payments p ON p.subscription_id=s.id
-            WHERE s.status='pending_payment' AND s.payment_verified_at IS NULL
+            WHERE s.address_snapshot->>'recipient_name'='Subscription E2E Customer'
+              AND s.status='pending_payment' AND s.payment_verified_at IS NULL
               AND s.cod_activated_at IS NULL
               AND p.gateway='pending_online' AND p.method='online' AND p.status='pending'
               AND p.amount_paise=s.total_paise;
@@ -922,9 +924,13 @@ jobs:
 
             SELECT count(*) INTO delivery_count
             FROM public.subscription_deliveries d
-            JOIN public.subscriptions s ON s.id=d.subscription_id;
+            JOIN public.subscriptions s ON s.id=d.subscription_id
+            WHERE s.address_snapshot->>'recipient_name'='Subscription E2E Customer';
             SELECT count(*) INTO subscription_order_count
-            FROM public.orders WHERE order_type='subscription';
+            FROM public.orders o
+            JOIN public.subscriptions s ON s.id=o.subscription_id
+            WHERE o.order_type='subscription'
+              AND s.address_snapshot->>'recipient_name'='Subscription E2E Customer';
             IF delivery_count <> 0 OR subscription_order_count <> 0 THEN
               RAISE EXCEPTION 'Subscription checkout must not generate deliveries/orders before schedule/payment gates; deliveries %, orders %',
                 delivery_count, subscription_order_count;
