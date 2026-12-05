@@ -41,11 +41,11 @@ GROUP BY c.inventory_id;
 INSERT INTO public.inventory_movements
   (inventory_id,change_amount,movement_type,reference_id,notes,created_by)
 SELECT inventory_id,5,'stock_receipt','P4.5-stock-audit','P4.5 disposable drift fixture',
-       'c4550000-0000-4000-8000-000000000001'
+       'c4550000-0000-4000-8000-000000000001'::uuid
 FROM p45_context
 UNION ALL
 SELECT inventory_id,2,'order_reservation','P4.5-reservation-audit','P4.5 disposable drift fixture',
-       'c4550000-0000-4000-8000-000000000001'
+       'c4550000-0000-4000-8000-000000000001'::uuid
 FROM p45_context;
 
 UPDATE public.inventory i

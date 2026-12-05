@@ -32,8 +32,12 @@ test.describe("Primary Admin P3 mobile operations", () => {
       await expect(page.getByRole("heading", { name: route.heading, exact: true, level: 1 })).toBeVisible();
       if (route.path === "/admin/inventory") {
         await expect(page.getByRole("heading", { name: "Inventory reconciliation", exact: true })).toBeVisible();
-        await expect(page.getByText("No stock anomalies found.", { exact: true })).toBeVisible();
-        await expect(page.getByText("No reservation anomalies found.", { exact: true })).toBeVisible();
+        const stockAudit = page.getByRole("region", { name: "Stock balance audit" });
+        const reservationAudit = page.getByRole("region", { name: "Reservation audit" });
+        await expect(stockAudit).toBeVisible();
+        await expect(reservationAudit).toBeVisible();
+        await expect(stockAudit.getByRole("alert")).toHaveCount(0);
+        await expect(reservationAudit.getByRole("alert")).toHaveCount(0);
         await expect(page.getByText(/Last checked/)).toBeVisible();
         await expect(page.getByRole("button", { name: /repair|fix stock/i })).toHaveCount(0);
       }

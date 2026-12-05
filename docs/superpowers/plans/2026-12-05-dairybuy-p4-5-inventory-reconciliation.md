@@ -40,7 +40,7 @@
 
 - [ ] Add contract assertions for both audit RPC grants, authorization checks, stable read-only definitions, and the stock RPC's private Admin guard.
 - [ ] Add disposable fixtures that create stock-counter/ledger drift and reservation-ledger drift; verify each audit reports the expected type and values, and an authenticated non-Admin is denied.
-- [ ] Extend the inventory mobile journey to require reconciliation headings, explicit clean states, and no repair controls.
+- [ ] Extend the inventory mobile journey to require both audit sections, a fresh checked-at time, no query-error alerts, and no repair controls. Keep the assertion valid whether prior E2E journeys created findings or the page is clean.
 - [ ] Unit-test that milk/unknown variants are filtered and results over 100 are visibly capped.
 - [ ] Run the focused workflow gates and confirm the new UI assertions fail before implementation while existing audit RPC behavior passes its fixture checks.
 - [ ] Commit the regression gates.
