@@ -1,8 +1,8 @@
 # Dairybuy Admin P0–P8 Execution Plan
 
-Status: P0–P5 AUTHORIZED; P6–P8 ROADMAP ONLY
+Status: P0–P6 AUTHORIZED; P7–P8 ROADMAP ONLY
 Long-term roadmap: P0 through P8, subject to phase-specific owner approval.
-Currently authorized implementation scope: P0–P5. P6–P8 remain roadmap-only and each requires separate explicit owner approval.
+Currently authorized implementation scope: P0–P6. P7–P8 remain roadmap-only and each requires separate explicit owner approval.
 Repository: saifabedin66/Dairybuy1
 Production branch: main
 Long-lived P5 closeout branch: feat/p5-closeout (created from merged main because the former pre-squash branch diverged)
@@ -12,14 +12,14 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 1. Locked Git workflow
 
-- Use `feat/p5-closeout` for the currently authorized P5 closeout. The former `feat/admin-p0-p8` branch diverged after PR #1 was squash-merged; do not force-reset or reuse that history.
+- Continue on `feat/p5-closeout` for the authorized P6 implementation, as requested by the owner. The former `feat/admin-p0-p8` branch diverged after PR #1 was squash-merged; do not force-reset or reuse that history.
 - Do not create separate feature branches for individual phases.
 - Commit each completed logical phase to the current authorized branch.
 - After every phase, run and record relevant lint, typecheck, unit, database/RLS, integration and regression tests.
 - Review the phase results with the project owner before moving to the next phase.
 - Do not merge intermediate phase work into `main`.
 - Do not deploy intermediate work to Hostinger or modify production deployment settings.
-- PR #1 was explicitly squash-merged by the owner before P5 closeout. Keep P5 changes isolated in a new PR; do not merge that PR without a separate owner review and approval.
+- PR #1 and PR #2 were explicitly squash-merged by the owner. P5 is closed; P6 work remains isolated on `feat/p5-closeout` pending review.
 - Require all applicable CI checks to pass on the exact reviewed head SHA and review the complete diff and database migration plan.
 - Any merge, hosted database migration or production deployment requires separate explicit owner approval at that time.
 - Never claim a test, merge, migration or deployment succeeded without tool evidence.
@@ -39,7 +39,7 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 3. Phase roadmap and exit criteria
 
-**Scope control (2026-12-05):** P0–P4 implementation is complete. The owner explicitly authorized P5 Subscription Administration after the P4 closeout. P6–P8 remain roadmap-only and must not be implemented without separate explicit owner approval.
+**Scope control (2026-12-06):** P0–P5 implementation is complete and merged. The owner explicitly authorized P6 on 2026-12-06. P7–P8 remain roadmap-only and must not be implemented without separate explicit owner approval.
 
 ### P0 — Security and database readiness
 - Reconcile migration files and migration ledgers across GitHub, Supabase Dev and Supabase Production.
@@ -86,11 +86,14 @@ Exit: all stock mutations use guarded transactional operations; physical stock i
 - Preserve duplicate-prevention and delivery cutoff logic.
 Exit: lifecycle and scheduler regressions pass; customer/admin isolation verified.
 
-### P6 — Payments and refunds
-- COD and online payment visibility and operational workflows.
-- Verify signed webhooks and provider-side payment status; never allow manual fabrication of successful payment.
-- Refund approval/processing with idempotency, amount limits, provider references and audit records.
-Exit: payment/refund state machines and financial reconciliation tests pass.
+### P6 — Payments and refunds (OWNER SCOPE: COD ONLY; NO RAZORPAY)
+- Implement COD-only payment visibility, collection, handover, reconciliation, and refund recording where supported by the existing cash workflow.
+- Do not integrate Razorpay or any online payment gateway in P6.
+- Do not add online payment intents, provider webhooks, signatures, provider SDKs, or gateway-specific database states.
+- Keep delivery completion separate from COD collection; only the authorized COD collection/handover workflow may record cash movement.
+- Add idempotent, audited COD cash collection/handover operations with amount validation and customer/order isolation.
+- Define and test how COD refunds/returns are represented without pretending that a gateway refund occurred; require explicit policy confirmation before implementing cash refund execution.
+Exit: COD state transitions, amount invariants, audit history, idempotency, reconciliation and Admin authorization tests pass; no Razorpay/online gateway code is present.
 
 ### P7 — Reports and settings
 - Sales, orders, subscriptions, product, delivery, COD, inventory and refund reporting.
@@ -127,11 +130,11 @@ No production deployment or migration is part of routine phase completion. The f
 - Verify homepage, health, catalogue, pricing, Admin access controls and critical workflows.
 
 
-## P5 closeout status (2026-12-05)
+## P5 closeout status (2026-12-06)
 
-- P5 implementation is complete and ready for owner review on `feat/p5-closeout`, created from squash-merged `main` commit `a19e61151e7f319e881c2724d3930c68353e0e35`.
-- Exact reviewed head: `d4583b9f1c66a6175793283b15280ba0f5e65d88`. Auth CI run `47551190286` passed `database-rbac`, `verify`, and `auth-e2e`; performance run `47551190206` passed `load-smoke`.
-- PR #2 remains open and unmerged pending owner review. It contains 9 changed files; branch is 15 commits ahead of `main`, 0 behind.
+- P5 implementation is complete, merged and closed. PR #2 (`feat/p5-closeout`) was squash-merged into `main` as `4d8b852fe7328251572928f82c554b7bda01bf5d`.
+- Pre-merge exact-head CI passed all checks. Post-merge `main` CI run `47554247077` passed `database-rbac`, `verify`, and `auth-e2e`; production health run `47554247104` passed.
+- PR #2 is merged and closed; PR #1 is also merged and closed. P0–P5 are now on `main`.
 - Both completion and failure RPCs reject stale physical reservation movements on centrally supplied milk before inventory mutation; disposable database behavioral regression passes.
 - No production deployment, hosted Supabase migration, scheduler configuration, or production setting was changed. The former `feat/admin-p0-p8` branch remains untouched.
-- P6–P8 remain roadmap-only and require separate explicit owner authorization.
+- P6 COD-only implementation is authorized; Razorpay/online payments are explicitly excluded. P7–P8 remain roadmap-only.
