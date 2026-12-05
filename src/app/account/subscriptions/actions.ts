@@ -90,7 +90,14 @@ export async function customerSubscriptionAction(formData: FormData) {
     } else {
       throw new Error("Unsupported subscription action");
     }
-  } catch {
+  } catch (error) {
+    console.error("[subscriptions:customer-action] request failed", {
+      action,
+      code: typeof error === "object" && error !== null && "code" in error
+        ? String(error.code)
+        : undefined,
+      message: error instanceof Error ? error.message : "Unknown error",
+    });
     failed = true;
   }
 

@@ -164,6 +164,7 @@ jobs:
           src/lib/services/admin-subscription-deliveries.ts
           src/lib/services/admin-subscription-deliveries.test.ts
           src/app/account/subscriptions/page.tsx
+          src/app/account/subscriptions/actions.ts
           'src/app/account/subscriptions/[id]/page.tsx'
           src/app/account/subscriptions/new/page.tsx
           src/app/milk/page.tsx
