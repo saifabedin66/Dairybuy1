@@ -106,7 +106,9 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
     await receiptPage.goto("/admin/inventory");
     const receiptForm = receiptPage.locator("form").filter({ has: receiptPage.getByRole("button", { name: "Record stock receipt" }) });
     await receiptForm.getByLabel("Approved vendor").selectOption({ index: 1 });
-    await receiptForm.getByLabel("Service area").selectOption({ index: 1 });
+    await receiptForm.getByLabel("Service area").selectOption("00000000-0000-0000-0000-000000000001");
+    expect(await receiptForm.locator('select[name="vendorId"]').inputValue()).toBeTruthy();
+    expect(await receiptForm.locator('select[name="serviceAreaId"]').inputValue()).toMatch(/^[0-9a-f-]{36}$/i);
     await receiptForm.getByLabel("Product / SKU").selectOption(inventoryVariantId);
     await receiptForm.getByLabel("Quantity (units)").fill("50");
     await receiptForm.getByLabel("Unit cost (₹)").fill("1.00");
