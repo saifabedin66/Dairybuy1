@@ -328,6 +328,8 @@ jobs:
         run: supabase test db supabase/tests/database/p3_2_atomic_dispatch.test.sql
       - name: Run P3.3 COD cash collection and handover security regression
         run: supabase test db supabase/tests/database/p3_3_cod_cash_operations.test.sql
+      - name: Run P6.1 Primary Admin COD collection contract regression
+        run: supabase test db supabase/tests/database/p6_1_primary_admin_cod_collection_contract.test.sql
       - name: Run Admin vendor pricing and primary product image security regression
         run: supabase test db supabase/tests/database/admin_vendor_price_write.test.sql
       - name: Run P4.2 physical receipt eligibility contract regression
