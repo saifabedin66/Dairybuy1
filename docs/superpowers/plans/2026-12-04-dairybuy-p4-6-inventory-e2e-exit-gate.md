@@ -25,7 +25,7 @@
 ### Task 1: Add the Admin inventory browser journey
 
 **Files:**
-- Create: `e2e/admin-p4-inventory.spec.ts`
+- Modify: `e2e/cod-customer-journey.spec.ts`
 - Modify: `.github/workflows/auth-pr-checks.yml`
 
 - [x] Use the workflow's canonical disposable Primary Admin fixture; do not create a second Admin identity.
@@ -36,7 +36,9 @@
 
 ### Task 2: Run the final P4 gate
 
-- [ ] Run all focused inventory pgTAP tests, inventory concurrency harness, all existing database/RBAC tests, unit tests, lint, TypeScript, production build, Auth/Admin E2E and storefront performance.
-- [ ] Confirm Verify, Database/RBAC, Auth E2E and Performance all succeeded on the exact same PR head SHA.
-- [ ] Review the complete P4 diff for RLS, SECURITY DEFINER, search_path, idempotency, ledger immutability, no customer PII, no service-role shortcut and no production side effects.
-- [ ] Commit as `test: verify dairybuy inventory lifecycle end to end`.
+- [x] Run all focused inventory pgTAP tests, inventory concurrency harness, all existing database/RBAC tests, unit tests, lint, TypeScript, production build, Auth/Admin E2E and storefront performance.
+- [x] Confirm Verify, Database/RBAC, Auth E2E and Performance all succeeded on the exact same PR head SHA.
+- [x] Review the complete P4 diff for RLS, SECURITY DEFINER, search_path, idempotency, ledger immutability, no customer PII, no service-role shortcut and no production side effects.
+- [x] Commit as `test: verify dairybuy inventory lifecycle end to end`.
+
+P4.6 is complete. The final CI inventory assertion verifies exactly one receipt, receipt item, receipt movement, cancellation release and fulfilment movement, plus one inventory row with 49 on hand and zero reserved. Verify, Database/RBAC, Auth E2E and storefront performance passed together on commit `9b07777` (`9b07777c81a5b0ec90892fed9f5c2fb5d2aab208`). No merge or deployment was performed.
