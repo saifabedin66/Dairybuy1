@@ -25,27 +25,29 @@
 ### Task 1: Add adjustment behaviour tests
 
 **Files:**
+- Create: `supabase/tests/database/p4_3_inventory_adjustment_contract.test.sql`
 - Create: `supabase/tests/database/p4_3_inventory_adjustment_behaviour.test.sql`
-- Modify: `supabase/tests/database/phase4_6_1_inventory_receiving_adjustments.test.sql`
+- Modify: `.github/workflows/auth-pr-checks.yml`
 
-- [ ] Test successful spoilage, damage and signed stocktake movements.
-- [ ] Test rejection of milk, inactive/unorderable SKU, zero quantity and quantity magnitude above 1,000,000.
-- [ ] Test rejection when a negative stocktake would consume reserved stock.
-- [ ] Test identical replay and changed-payload idempotency rejection.
-- [ ] Test non-Admin denial and immutable movement update/delete denial.
-- [ ] Run focused pgTAP and confirm the new DB-boundary assertions fail before implementation.
+- [x] Test successful spoilage, damage and signed stocktake movements.
+- [x] Test rejection of milk, inactive/unorderable SKU, zero quantity and quantity magnitude above 1,000,000.
+- [x] Test rejection when a negative stocktake would consume reserved stock.
+- [x] Test identical replay and changed-payload idempotency rejection.
+- [x] Test non-Admin denial and immutable movement update/delete denial.
+- [ ] Run the test-only CI gate and confirm the boundary assertions fail before implementation. The test-only commit's CI run was cancelled when implementation was pushed; final assertions passed after implementation on exact head `007d332`.
 
 ### Task 2: Enforce adjustment invariants
 
 **Files:**
-- Create: `supabase/migrations/20261204190000_p4_3_enforce_inventory_adjustment_scope.sql`
+- Create: `supabase/migrations/20261205110000_p4_3_enforce_inventory_adjustment_scope.sql`
 
-- [ ] Add product/variant checks inside `private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)`.
-- [ ] Reject `abs(p_quantity) > 1000000` in SQL, matching the server-side parser.
-- [ ] Preserve the inventory row `FOR UPDATE`, actor-scoped idempotency, fingerprint check, reserved-stock floor, adjustment header and immutable movement append.
-- [ ] Add a guarded migration anchor and fail if the expected function body has drifted.
+- [x] Add active, orderable `grocery_dairy` product/variant checks inside `private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)`.
+- [x] Reject quantity magnitude above 1,000,000 in SQL, matching the server-side parser.
+- [x] Preserve the inventory row `FOR UPDATE`, actor-scoped idempotency, fingerprint check, reserved-stock floor, adjustment header and immutable movement append.
+- [x] Add a guarded migration anchor and fail if the expected function body has drifted.
 
 ### Task 3: Verify and commit
 
-- [ ] Run focused adjustment pgTAP, existing inventory contract, all database/RBAC checks, lint, typecheck, unit tests and build.
-- [ ] Commit as `fix: enforce inventory adjustment invariants in database`.
+- [x] Run focused adjustment pgTAP, existing inventory contract, all database/RBAC checks, lint, typecheck, unit tests and build.
+- [x] Commit as `fix: enforce inventory adjustment invariants in database` (`6ffbe3c`), then align contract assertions (`007d332`).
+- [x] Verify exact-head Auth PR checks and performance workflow at `007d332`: both succeeded.
