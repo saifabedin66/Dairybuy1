@@ -257,6 +257,7 @@ SELECT extensions.is(
   'pending',
   'completing COD delivery leaves cash payment pending'
 );
+RESET ROLE;
 SELECT extensions.is(
   (SELECT count(*)::integer FROM public.cod_collections c
    JOIN public.orders o ON o.id=c.order_id
@@ -264,7 +265,6 @@ SELECT extensions.is(
   0,
   'completing COD delivery does not create a cash collection'
 );
-RESET ROLE;
 SELECT pg_catalog.set_config('request.jwt.claim.role','service_role',true);
 SELECT pg_catalog.set_config('request.jwt.claims','{"role":"service_role"}',true);
 
