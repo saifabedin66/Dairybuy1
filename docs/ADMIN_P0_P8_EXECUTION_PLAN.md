@@ -132,4 +132,4 @@ No production deployment or migration is part of routine phase completion. The f
 - P5 is authorized and under final verification on `feat/p5-closeout`, created from the squash-merged `main` commit `a19e61151e7f319e881c2724d3930c68353e0e35`.
 - P0–P4 are complete; P5 is not yet declared complete. P6–P8 remain roadmap-only.
 - No production deployment, hosted Supabase migration, scheduler configuration, or production setting was changed.
-- P5 final gate must pass on the exact reviewed SHA before closeout. The former `feat/admin-p0-p8` branch is left untouched because it diverged after squash merge.
+- P5 final gate must pass on the exact reviewed SHA before closeout. Task 4 Admin queue and dispatch-to-terminal E2E passed on PR #2 head `d7436883695f3d93887cc492c045d3b098896cde`; a follow-up audit added a failed-delivery stale-milk-reservation guard and pgTAP structural assertion, which still require CI on the new head. The former `feat/admin-p0-p8` branch is left untouched because it diverged after squash merge.
