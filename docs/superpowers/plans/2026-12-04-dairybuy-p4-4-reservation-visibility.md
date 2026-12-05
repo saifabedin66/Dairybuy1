@@ -25,7 +25,9 @@
 ### Task 1: Add the read-only RPC contract test
 
 **Files:**
-- Create: `supabase/tests/database/p4_4_admin_inventory_reservation_visibility.test.sql`
+- Create: `supabase/tests/database/p4_4_inventory_reservation_visibility_contract.test.sql`
+- Create: `supabase/tests/database/p4_4_inventory_reservation_visibility_behaviour.test.sql`
+- Modify: `.github/workflows/auth-pr-checks.yml`
 
 - [ ] Assert the exact RPC signature, SECURITY INVOKER status, empty search_path, authenticated-only execute grant and Primary Admin check.
 - [ ] Add fixtures for active, released and fulfilled order reservations; assert only positive active non-milk balances are returned.
@@ -35,7 +37,7 @@
 ### Task 2: Implement the RPC
 
 **Files:**
-- Create: `supabase/migrations/20261204200000_p4_4_admin_inventory_reservation_visibility.sql`
+- Create: `supabase/migrations/20261205120000_p4_4_admin_inventory_reservation_visibility.sql`
 
 - [ ] Create `public.get_admin_inventory_reservations()` returning inventory/order identifiers, order number, delivery date/slot, SKU/product labels, service area, active reserved units and order status.
 - [ ] Aggregate `order_reservation`, `order_reservation_release` and `order_fulfilled` movements by inventory and order reference.

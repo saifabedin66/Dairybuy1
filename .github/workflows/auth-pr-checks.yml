@@ -322,6 +322,10 @@ jobs:
         run: supabase test db supabase/tests/database/p4_3_inventory_adjustment_behaviour.test.sql
       - name: Run physical inventory receiving and adjustment security regression
         run: supabase test db supabase/tests/database/phase4_6_1_inventory_receiving_adjustments.test.sql
+      - name: Run P4.4 reservation visibility contract regression
+        run: supabase test db supabase/tests/database/p4_4_inventory_reservation_visibility_contract.test.sql
+      - name: Run P4.4 reservation visibility behaviour regression
+        run: supabase test db supabase/tests/database/p4_4_inventory_reservation_visibility_behaviour.test.sql
 
       - name: Run inventory reservation concurrency regression
         run: bash supabase/tests/concurrency/inventory-reservation-concurrency.sh
