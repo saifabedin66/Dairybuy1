@@ -2,7 +2,7 @@
 -- Generated subscription deliveries must not reserve physical inventory.
 -- The behavioural fixtures also prove mixed COD carts reserve only non-milk lines.
 BEGIN;
-SELECT extensions.plan(19);
+SELECT extensions.plan(20);
 
 SELECT extensions.ok(
   pg_catalog.strpos(pg_catalog.pg_get_functiondef(
@@ -298,6 +298,19 @@ SELECT extensions.ok(
       'private.complete_subscription_delivery(uuid)'::regprocedure
     ), 'FOR v_inv IN'),
   'subscription completion rejects legacy milk reservation movements before entering the inventory-consumption loop'
+);
+
+SELECT extensions.ok(
+  pg_catalog.strpos(pg_catalog.pg_get_functiondef(
+    'private.fail_subscription_delivery(uuid,text)'::regprocedure
+  ), 'Centrally supplied milk subscription must not have physical inventory reservations') > 0
+  AND pg_catalog.strpos(pg_catalog.pg_get_functiondef(
+    'private.fail_subscription_delivery(uuid,text)'::regprocedure
+  ), 'Centrally supplied milk subscription must not have physical inventory reservations')
+    < pg_catalog.strpos(pg_catalog.pg_get_functiondef(
+      'private.fail_subscription_delivery(uuid,text)'::regprocedure
+    ), 'FOR v_inv IN'),
+  'failed delivery rejects legacy milk reservation movements before entering the inventory-release loop'
 );
 
 SELECT * FROM extensions.finish();
