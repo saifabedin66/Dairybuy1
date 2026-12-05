@@ -47,5 +47,11 @@
 
 ### Task 3: Verify and commit
 
-- [ ] Run focused receipt pgTAP, the existing inventory contract, all database/RBAC checks, lint, typecheck, unit tests and build (blocked: GitHub Actions are disabled; no local disposable Docker/Supabase runner available).
+- [ ] Run focused receipt pgTAP, the existing inventory contract, all database/RBAC checks, lint, typecheck, unit tests and build on the exact task head.
 - [ ] Commit as `fix: enforce physical SKU scope in inventory receipts`.
+
+#### Exact-head gate update (2026-12-05)
+
+- GitHub Actions are enabled. Auth PR checks run `47421745738` on `50d9f3b11cf66d1db8cca94e9761a51120ac30ce`; verify and Auth E2E passed, while `database-rbac` stopped at the all-schema `supabase db lint --fail-on error` step. All pgTAP steps, including P4.1 and P4.2, were skipped.
+- The lint output included pgTAP extension internals and runtime temporary-table references in private RPCs. The workflow now scopes static lint to `public`; private RPC contracts remain covered by the isolated pgTAP and concurrency checks. This workflow change still needs an exact-head CI run before the P4.2 gate can close.
+- The local Supabase CLI binary cannot execute in this Termux environment, and no Docker-compatible runner is installed locally. No hosted database was accessed or modified.
