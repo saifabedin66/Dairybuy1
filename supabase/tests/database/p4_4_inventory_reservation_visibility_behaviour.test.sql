@@ -64,17 +64,17 @@ FROM p44_context c;
 
 CREATE TEMP TABLE p44_order_fixtures ON COMMIT DROP AS
 SELECT v.order_id::uuid AS order_id,v.order_number,v.order_status::public.order_status_enum AS order_status,
-       v.order_type::public.order_type_enum AS order_type,v.quantity,
+       v.order_type::public.order_type_enum AS order_type,v.payment_method,v.quantity,
        CASE WHEN v.uses_milk THEN m.product_variant_id ELSE c.product_variant_id END AS product_variant_id,
        CASE WHEN v.uses_milk THEN mi.inventory_id ELSE c.inventory_id END AS inventory_id
 FROM (VALUES
-  ('c4440000-0000-4000-8000-000000000101','P44-A-001','confirmed','one_time',5,false),
-  ('c4440000-0000-4000-8000-000000000102','P44-A-002','pending_confirmation','one_time',4,false),
-  ('c4440000-0000-4000-8000-000000000103','P44-X-003','cancelled','one_time',3,false),
-  ('c4440000-0000-4000-8000-000000000104','P44-X-004','delivered','one_time',2,false),
-  ('c4440000-0000-4000-8000-000000000105','P44-X-005','confirmed','subscription',1,false),
-  ('c4440000-0000-4000-8000-000000000106','P44-X-006','confirmed','one_time',4,true)
-) AS v(order_id,order_number,order_status,order_type,quantity,uses_milk)
+  ('c4440000-0000-4000-8000-000000000101','P44-A-001','confirmed','one_time','cod',5,false),
+  ('c4440000-0000-4000-8000-000000000102','P44-A-002','pending_confirmation','one_time','cod',4,false),
+  ('c4440000-0000-4000-8000-000000000103','P44-X-003','cancelled','one_time','cod',3,false),
+  ('c4440000-0000-4000-8000-000000000104','P44-X-004','delivered','one_time','cod',2,false),
+  ('c4440000-0000-4000-8000-000000000105','P44-X-005','confirmed','one_time','online',1,false),
+  ('c4440000-0000-4000-8000-000000000106','P44-X-006','confirmed','one_time','cod',4,true)
+) AS v(order_id,order_number,order_status,order_type,payment_method,quantity,uses_milk)
 CROSS JOIN p44_context c
 CROSS JOIN p44_milk_variant m
 CROSS JOIN p44_milk_inventory mi;
@@ -86,7 +86,7 @@ INSERT INTO public.orders
    delivery_address_snapshot_at)
 SELECT f.order_id,f.order_number,'c4440000-0000-4000-8000-000000000002',
        'c4440000-0000-4000-8000-000000000010',c.service_area_id,s.delivery_slot_id,
-       f.order_type,f.order_status,f.quantity*100,0,f.quantity*100,'pending','cod',
+       f.order_type,f.order_status,f.quantity*100,0,f.quantity*100,'pending',f.payment_method,
        (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date+1,
        ('c4440000-0000-4000-8000-'||pg_catalog.lpad((200+row_number() OVER (ORDER BY f.order_number))::text,12,'0'))::uuid,
        '{}'::jsonb,'checkout',pg_catalog.now()
@@ -162,7 +162,7 @@ SELECT extensions.ok((SELECT delivery_date IS NOT NULL AND delivery_slot_label<>
   FROM p44_result WHERE order_number='P44-A-001'),
   'reservation result includes delivery, area and current order status');
 SELECT extensions.ok(NOT EXISTS (SELECT 1 FROM p44_result WHERE order_number LIKE 'P44-X-%'),
-  'cancelled, delivered, subscription and centrally supplied milk reservations are excluded');
+  'cancelled, delivered, non-COD and centrally supplied milk reservations are excluded');
 SELECT extensions.is((SELECT count(*)::integer FROM p44_status_filter),1,
   'order-status filter narrows reservation results');
 SELECT extensions.is((SELECT count(*)::integer FROM p44_area_filter),2,
