@@ -852,7 +852,7 @@ jobs:
             FROM public.subscription_deliveries d
             JOIN public.subscriptions s ON s.id=d.subscription_id
             WHERE s.subscription_number LIKE 'P5-ADMIN-QUEUE-%'
-              AND d.delivery_date=(pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date+1;
+              AND d.delivery_date=(pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date+365;
             SELECT count(*) INTO v_delivered
             FROM public.subscription_deliveries d
             JOIN public.subscriptions s ON s.id=d.subscription_id

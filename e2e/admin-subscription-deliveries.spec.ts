@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-function tomorrowKolkata() {
+function isolatedQueueDateKolkata() {
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
   }).format(new Date());
-  return new Date(Date.parse(`${today}T00:00:00.000Z`) + 86_400_000).toISOString().slice(0, 10);
+  return new Date(Date.parse(`${today}T00:00:00.000Z`) + 365 * 86_400_000).toISOString().slice(0, 10);
 }
 
 test.describe("Primary Admin subscription delivery queue", () => {
@@ -20,7 +20,7 @@ test.describe("Primary Admin subscription delivery queue", () => {
     await page.getByRole("button", { name: "Login" }).click();
     await expect(page).toHaveURL(/\/account$/);
 
-    const date = tomorrowKolkata();
+    const date = isolatedQueueDateKolkata();
     const queueUrl = `/admin/subscription-deliveries?date=${date}&status=scheduled`;
     await page.goto(queueUrl);
     await expect(page.getByRole("heading", { name: "Subscription deliveries", exact: true })).toBeVisible();

@@ -3,7 +3,7 @@
 BEGIN;
 
 CREATE TEMP TABLE p5_admin_delivery_queue_context ON COMMIT DROP AS
-SELECT (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 1 AS delivery_date;
+SELECT (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 365 AS delivery_date;
 
 INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
