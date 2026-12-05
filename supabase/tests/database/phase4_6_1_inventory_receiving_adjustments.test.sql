@@ -43,12 +43,13 @@ SELECT extensions.ok(
   'authenticated callers can reach the guarded public receipt wrapper'
 );
 SELECT extensions.ok(
-  NOT has_function_privilege('authenticated','private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE'),
-  'authenticated callers cannot bypass the private receipt implementation'
+  has_function_privilege('authenticated','private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)','EXECUTE'),
+  'only authenticated callers can reach the guarded private receipt implementation'
 );
 SELECT extensions.ok(
-  (SELECT prosecdef FROM pg_proc WHERE oid='public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)'::regprocedure),
-  'public receipt wrapper runs with its definer privileges'
+  NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)'::regprocedure),
+  'public receipt wrapper is SECURITY INVOKER and relies on the guarded private implementation'
 );
 
 SELECT extensions.ok(
@@ -73,12 +74,13 @@ SELECT extensions.ok(
   'authenticated callers can reach the guarded public adjustment wrapper'
 );
 SELECT extensions.ok(
-  NOT has_function_privilege('authenticated','private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE'),
-  'authenticated callers cannot bypass the private adjustment implementation'
+  has_function_privilege('authenticated','private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','private.adjust_inventory_stock(uuid,text,integer,text,text,uuid)','EXECUTE'),
+  'only authenticated callers can reach the guarded private adjustment implementation'
 );
 SELECT extensions.ok(
-  (SELECT prosecdef FROM pg_proc WHERE oid='public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)'::regprocedure),
-  'public adjustment wrapper runs with its definer privileges'
+  NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.adjust_inventory_stock(uuid,text,integer,text,text,uuid)'::regprocedure),
+  'public adjustment wrapper is SECURITY INVOKER and relies on the guarded private implementation'
 );
 
 SELECT extensions.ok(

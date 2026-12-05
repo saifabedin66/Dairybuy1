@@ -61,8 +61,18 @@ SELECT c.vendor_id,c.service_area_id,
        ) AS items
 FROM p42_context c CROSS JOIN p42_eligible e
 GROUP BY c.vendor_id,c.service_area_id;
+GRANT SELECT ON p42_payload,p42_eligible,p42_milk TO authenticated;
 
-CREATE TEMP TABLE p42_first ON COMMIT DROP AS
+CREATE TEMP TABLE p42_first (
+  receipt_id uuid,
+  receipt_number text,
+  total_units integer,
+  total_cost_paise bigint,
+  was_replayed boolean
+) ON COMMIT DROP;
+GRANT SELECT,INSERT ON p42_first TO authenticated;
+SET LOCAL ROLE authenticated;
+INSERT INTO p42_first
 SELECT * FROM public.receive_inventory_stock(
   (SELECT vendor_id FROM p42_payload),
   (SELECT service_area_id FROM p42_payload),
@@ -70,6 +80,7 @@ SELECT * FROM public.receive_inventory_stock(
   (SELECT items FROM p42_payload),
   'c4220000-0000-4000-8000-000000000010'
 );
+RESET ROLE;
 
 SELECT extensions.is((SELECT total_units FROM p42_first),5,
   'multi-SKU receipt returns the summed unit quantity');
@@ -91,7 +102,16 @@ SELECT
    FROM public.inventory i JOIN p42_eligible e ON e.product_variant_id=i.product_variant_id
    WHERE i.service_area_id=(SELECT service_area_id FROM p42_payload)) AS stock_total;
 
-CREATE TEMP TABLE p42_replay ON COMMIT DROP AS
+CREATE TEMP TABLE p42_replay (
+  receipt_id uuid,
+  receipt_number text,
+  total_units integer,
+  total_cost_paise bigint,
+  was_replayed boolean
+) ON COMMIT DROP;
+GRANT SELECT,INSERT ON p42_replay TO authenticated;
+SET LOCAL ROLE authenticated;
+INSERT INTO p42_replay
 SELECT * FROM public.receive_inventory_stock(
   (SELECT vendor_id FROM p42_payload),
   (SELECT service_area_id FROM p42_payload),
@@ -99,6 +119,7 @@ SELECT * FROM public.receive_inventory_stock(
   (SELECT items FROM p42_payload),
   'c4220000-0000-4000-8000-000000000010'
 );
+RESET ROLE;
 
 SELECT extensions.ok((SELECT was_replayed FROM p42_replay)
   AND (SELECT receipt_id FROM p42_replay)=(SELECT receipt_id FROM p42_first),

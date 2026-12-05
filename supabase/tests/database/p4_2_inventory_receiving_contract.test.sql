@@ -36,12 +36,17 @@ SELECT extensions.ok(
 );
 
 SELECT extensions.ok(
-  NOT has_function_privilege(
+  has_function_privilege(
     'authenticated',
     'private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)',
     'EXECUTE'
+  )
+  AND NOT has_function_privilege(
+    'anon',
+    'private.receive_inventory_stock(character varying,uuid,text,text,jsonb,uuid)',
+    'EXECUTE'
   ),
-  'authenticated users cannot invoke the private receipt implementation directly'
+  'authenticated invoker wrapper can call the guarded private receipt implementation; anon cannot'
 );
 
 SELECT * FROM extensions.finish();
