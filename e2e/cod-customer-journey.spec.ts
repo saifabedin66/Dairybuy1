@@ -537,6 +537,13 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         await expect(cashAdminPage.getByText("Collected at", { exact: true })).toBeVisible();
         await expect(cashAdminPage.getByText("Operator ID", { exact: true })).toBeVisible();
         await expect(cashAdminPage.getByText(adminUserId!, { exact: true })).toBeVisible();
+        // P6.3: the Admin closeout page reads the same persisted collection ledger.
+        const closeoutResponse = await cashAdminPage.goto("/admin/cod");
+        expect(closeoutResponse?.ok()).toBeTruthy();
+        await expect(cashAdminPage.getByRole("heading", { name: "Primary Admin closeout summary" })).toBeVisible();
+        await expect(cashAdminPage.getByText(deliveredOrder!.order_number, { exact: true })).toBeVisible();
+        await expect(cashAdminPage.getByText("Cash recorded", { exact: true })).toBeVisible();
+        expect(await cashAdminPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
         // Recording an exact amount must not itself settle the COD payment.
         const { data: pendingPayment } = await service
