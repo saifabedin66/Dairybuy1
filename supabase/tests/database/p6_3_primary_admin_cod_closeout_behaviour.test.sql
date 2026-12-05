@@ -1,6 +1,6 @@
 -- P6.3 behavior: reconcile authoritative delivered one-time COD records.
 BEGIN;
-SELECT extensions.plan(12);
+SELECT extensions.plan(13);
 
 INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
