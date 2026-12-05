@@ -65,3 +65,10 @@
 - [x] Verify all CI on implementation head `6b48e85`: [Auth PR checks](https://github.com/saifabedin66/Dairybuy1/actions/runs/47467465179) and [Storefront performance regression](https://github.com/saifabedin66/Dairybuy1/actions/runs/47467465190) both passed. The implementation and mobile-width corrections are committed on `feat/admin-p0-p8` (`10da284` through `6b48e85`).
 
 The initial mobile E2E run found horizontal overflow from long native inventory select options. The first min-width correction reduced but did not remove it; constraining the selects to their available width fixed the browser check on `6b48e85`.
+
+### Final review
+
+- Read-only review of `a5e2a93..715ff8b`: no Critical or Important findings.
+- Deferred minor: at more than 10,050 matching reservations, the capped page number can make the Next link repeat the final supported page. This affects only unusually large result sets; disable Next at the cap in a follow-up.
+- Deferred minor: behavior fixtures do not directly cover duplicate release movements or an active order with a zero/negative net reservation. The aggregation and positive-balance filter cover these paths; add explicit fixtures in a follow-up.
+- The reviewer scoped out pre-P4.4 branch work; review assessment was ready to merge with minor follow-up.
