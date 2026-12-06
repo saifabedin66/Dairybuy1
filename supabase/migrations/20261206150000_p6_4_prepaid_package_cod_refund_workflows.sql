@@ -781,4 +781,27 @@ CREATE TRIGGER p6_4_mark_cancelled_subscription_allocations
 AFTER UPDATE OF status ON public.subscriptions
 FOR EACH ROW EXECUTE FUNCTION private.p6_4_mark_cancelled_subscription_allocations();
 
+
+-- Owner-confirmed 30-day package discount is ₹80 (8,000 paise), applied once
+-- to the whole package, not once per delivery.
+DO $migration$
+DECLARE
+  v_definition text;
+  v_old text:='IF p_plan_type=''30_day'' THEN v_discount:=6000; END IF;';
+  v_new text:='IF p_plan_type=''30_day'' THEN v_discount:=8000; END IF;';
+BEGIN
+  SELECT pg_catalog.pg_get_functiondef(
+    'private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::pg_catalog.regprocedure
+  ) INTO v_definition;
+  IF pg_catalog.strpos(v_definition,v_new)>0 THEN
+    RETURN;
+  END IF;
+  IF pg_catalog.strpos(v_definition,v_old)=0 THEN
+    RAISE EXCEPTION 'P6.4 expected the existing 30-day subscription discount expression';
+  END IF;
+  v_definition:=pg_catalog.replace(v_definition,v_old,v_new);
+  EXECUTE v_definition;
+END;
+$migration$;
+
 COMMIT;
