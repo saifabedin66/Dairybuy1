@@ -1,6 +1,6 @@
 -- P6.4-A schema contract: package billing snapshots and wallet refund boundaries.
 BEGIN;
-SELECT extensions.plan(18);
+SELECT extensions.plan(19);
 
 SELECT extensions.ok(
   EXISTS (SELECT 1 FROM information_schema.columns
@@ -105,6 +105,13 @@ SELECT extensions.ok(
   NOT has_table_privilege('anon','public.customer_wallet_accounts','SELECT')
   AND NOT has_table_privilege('anon','public.subscription_refund_requests','SELECT'),
   'anonymous users cannot read private wallet or refund records'
+);
+
+SELECT extensions.ok(
+  pg_catalog.strpos(pg_catalog.pg_get_functiondef(
+    'private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::pg_catalog.regprocedure
+  ), 'v_discount:=8000')>0,
+  '30-day subscription package receives one ₹80 discount (8,000 paise)'
 );
 
 SELECT * FROM extensions.finish();
