@@ -110,7 +110,7 @@ VALUES
    current_setting('test.p6_4_first_delivery_date')::date+10,
    current_setting('test.p6_4_first_delivery_date')::date+39,
    current_setting('test.p6_4_first_delivery_date')::date+10,false,
-   10003,0,10003,0,30,'e6400000-0000-4000-8000-000000000031',
+   18003,8000,10003,0,30,'e6400000-0000-4000-8000-000000000031',
    NULL,pg_catalog.now(),
    (SELECT pg_catalog.to_jsonb(a) FROM public.customer_addresses a
     WHERE a.id='e6400000-0000-4000-8000-000000000011'));
