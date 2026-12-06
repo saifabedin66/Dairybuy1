@@ -492,7 +492,7 @@ jobs:
             echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
             echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000"
             echo "PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000"
-            echo "MAILPIT_API_URL=http://127.0.0.1:54324"
+            echo "MAILPIT_API_URL=${MAILPIT_API_URL}"
           } >> "$GITHUB_ENV"
 
       - name: Install locked dependencies
