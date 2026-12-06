@@ -906,6 +906,7 @@ export type Database = {
           subtotal_paise: number
           total_paise: number
           updated_at: string
+          wallet_applied_paise: number
         }
         Insert: {
           created_at?: string
@@ -929,6 +930,7 @@ export type Database = {
           subtotal_paise: number
           total_paise: number
           updated_at?: string
+          wallet_applied_paise?: number
         }
         Update: {
           created_at?: string
@@ -949,6 +951,7 @@ export type Database = {
           subtotal_paise?: number
           total_paise?: number
           updated_at?: string
+          wallet_applied_paise?: number
         }
         Relationships: [
           {
