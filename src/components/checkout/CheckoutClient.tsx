@@ -516,10 +516,16 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
                   {preview.deliveryFeePaise === 0 ? "FREE" : inr(preview.deliveryFeePaise)}
                 </dd>
               </div>
+              {useWallet && initialWalletBalance > 0 ? (
+                <div className="flex justify-between gap-4 border-t border-[#BAE6FD] pt-3">
+                  <dt className="text-[#4D596B]">Estimated wallet credit</dt>
+                  <dd className="font-semibold tabular-nums">− {inr(Math.min(initialWalletBalance, preview.totalPaise))}</dd>
+                </div>
+              ) : null}
               <div className="flex justify-between gap-4 border-t border-[#BAE6FD] pt-3 text-base">
-                <dt className="font-bold">Total</dt>
+                <dt className="font-bold">{useWallet ? "Estimated remaining COD" : "Total"}</dt>
                 <dd className="font-bold tabular-nums">
-                  {inr(preview.totalPaise)}
+                  {inr(Math.max(0, preview.totalPaise - (useWallet ? Math.min(initialWalletBalance, preview.totalPaise) : 0)))}
                 </dd>
               </div>
             </dl>
