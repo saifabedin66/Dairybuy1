@@ -421,6 +421,7 @@ jobs:
           python3 - <<'PY'
           import re
           import socket
+          import os
           from pathlib import Path
 
           config = Path("supabase/config.toml")
@@ -441,6 +442,9 @@ jobs:
           if count_port != 1 or count_shadow != 1:
               raise SystemExit("Could not safely update Supabase db and shadow ports")
           config.write_text(prefix + db_section + suffix)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"SUPABASE_DB_PORT={ports[0]}\n")
+              env_file.write(f"SUPABASE_SHADOW_DB_PORT={ports[1]}\n")
           print(f"Selected disposable Supabase DB ports: {ports[0]}, {ports[1]}")
           PY
 
@@ -578,7 +582,7 @@ jobs:
           # The auth.users trigger creates a customer role. Promote only the
           # canonical email inside this disposable local database. The P0
           # unique-Admin index remains enabled and is never bypassed.
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           DO $assertions$
           DECLARE
             v_admin_id uuid;
@@ -645,7 +649,7 @@ jobs:
       - name: Assert the customer COD lifecycle persisted exactly as expected
         shell: bash
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           DO $assertions$
           DECLARE
             order_count integer;
@@ -852,7 +856,7 @@ jobs:
 
       - name: Align disposable equal-price vendors for lifecycle E2E
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           UPDATE public.vendor_prices
           SET price_per_delivery_paise = CASE product_variant_id
                 WHEN 'milk-cow-500ml' THEN 4100
@@ -879,14 +883,14 @@ jobs:
         run: npx playwright test e2e/subscription-lifecycle.spec.ts
 
       - name: Seed 51 disposable subscription delivery queue rows
-        run: psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/p5_admin_subscription_delivery_queue_setup.sql
+        run: psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/p5_admin_subscription_delivery_queue_setup.sql
 
       - name: Run Primary Admin subscription delivery queue and operations journey
         run: npx playwright test e2e/admin-subscription-deliveries.spec.ts
 
       - name: Assert subscription queue paging and COD completion invariants
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           DO $assertions$
           DECLARE
             v_deliveries integer;
@@ -939,7 +943,7 @@ jobs:
 
       - name: Assert COD-only subscriptions and no premature delivery
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           DO $assertions$
           DECLARE
             cod_count integer;
