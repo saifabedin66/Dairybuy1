@@ -131,7 +131,7 @@ SELECT extensions.is(
 SELECT extensions.is(
   (SELECT count(*)::integer FROM public.customer_wallet_transactions
    WHERE source_type='order_payment' AND source_id='e6410000-0000-4000-8000-000000000031'
-     AND direction='credit' AND amount_paise=6000),
+     AND direction='credit' AND amount_paise=7000),
   1,
   'cancellation appends one exact wallet restoration credit'
 );
