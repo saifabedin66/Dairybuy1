@@ -1,9 +1,11 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/brand/Container";
 import { isValidSubscriptionDeliveryId } from "@/lib/services/admin-subscription-deliveries";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 import { DeliveryActions } from "./DeliveryActions";
+import { recordSubscriptionPackageCollection } from "./package-actions";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -58,14 +60,14 @@ export default async function AdminSubscriptionDeliveryDetailPage({
   const { data: subscription, error: subscriptionError } = await supabase
     .from("subscriptions")
     .select(
-      "id,subscription_number,status,plan_type,start_date,end_date,next_delivery_date,customer_id,customer_address_id,service_area_id,delivery_slot_id",
+      "id,subscription_number,status,plan_type,billing_model,start_date,end_date,next_delivery_date,total_paise,customer_id,customer_address_id,service_area_id,delivery_slot_id",
     )
     .eq("id", delivery.subscription_id)
     .maybeSingle();
 
   if (subscriptionError || !subscription) notFound();
 
-  const [itemsResult, addressResult, slotResult, areaResult] = await Promise.all([
+  const [itemsResult, addressResult, slotResult, areaResult, packageCollectionResult] = await Promise.all([
     supabase
       .from("subscription_items")
       .select("product_variant_id,quantity,quantity_litres,milk_type,vendor_id,price_per_delivery_paise")
@@ -86,9 +88,14 @@ export default async function AdminSubscriptionDeliveryDetailPage({
       .select("name")
       .eq("id", subscription.service_area_id)
       .maybeSingle(),
+    subscription.billing_model === "prepaid_package_cod"
+      ? supabase.from("subscription_package_cash_collections")
+          .select("id,amount_collected_paise,collected_at,receipt_reference")
+          .eq("subscription_id", subscription.id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
-  if (itemsResult.error || addressResult.error || slotResult.error || areaResult.error) {
+  if (itemsResult.error || addressResult.error || slotResult.error || areaResult.error || packageCollectionResult.error) {
     throw new Error("Unable to load subscription delivery detail records.");
   }
 
@@ -251,6 +258,32 @@ export default async function AdminSubscriptionDeliveryDetailPage({
           </section>
         ) : null}
 
+        {subscription.billing_model === "prepaid_package_cod" ? (
+          <section className="mt-4 rounded-2xl border border-[#BAE6FD] bg-white p-5">
+            <h2 className="font-bold text-[#141923]">Full-package COD collection</h2>
+            <p className="mt-2 text-sm text-[#4D596B]">Package total: {formatInr(subscription.total_paise)}. Collect the full package amount once at the first actual delivery. This is separate from daily delivery completion.</p>
+            {packageCollectionResult.data ? (
+              <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
+                Full package collected: {formatInr(packageCollectionResult.data.amount_collected_paise)} · {formatTimestamp(packageCollectionResult.data.collected_at)}
+                {packageCollectionResult.data.receipt_reference ? " · Receipt " + packageCollectionResult.data.receipt_reference : ""}
+              </p>
+            ) : delivery.status === "out_for_delivery" || delivery.status === "delivered" ? (
+              <form action={recordSubscriptionPackageCollection} className="mt-4 grid gap-3">
+                <input type="hidden" name="subscription_id" value={subscription.id} />
+                <input type="hidden" name="idempotency_key" value={randomUUID()} />
+                <input type="hidden" name="return_to" value={"/admin/subscription-deliveries/" + delivery.id} />
+                <label className="grid gap-1 text-sm font-semibold text-[#141923]">Receipt reference (optional)
+                  <input name="receipt_reference" maxLength={120} className="min-h-11 rounded-xl border border-[#CBD5E1] px-3 font-normal" />
+                </label>
+                <label className="grid gap-1 text-sm font-semibold text-[#141923]">Collection notes (optional)
+                  <textarea name="collection_notes" maxLength={500} rows={2} className="rounded-xl border border-[#CBD5E1] p-3 font-normal" />
+                </label>
+                <p className="text-xs text-[#64748B]">The database derives the amount from the locked package payment. Only the Primary Admin can record this once.</p>
+                <button type="submit" className="min-h-11 rounded-xl bg-[#0284C7] px-4 text-sm font-semibold text-white">Record full package cash collection</button>
+              </form>
+            ) : <p className="mt-3 text-sm text-[#64748B]">Collection becomes available when the first delivery is out for delivery or delivered.</p>}
+          </section>
+        ) : null}
         <DeliveryActions deliveryId={delivery.id} status={delivery.status} />
       </Container>
     </main>
