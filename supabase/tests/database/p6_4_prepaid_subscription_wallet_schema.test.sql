@@ -1,6 +1,6 @@
 -- P6.4-A schema contract: package billing snapshots and wallet refund boundaries.
 BEGIN;
-SELECT extensions.plan(19);
+SELECT extensions.plan(20);
 
 SELECT extensions.ok(
   EXISTS (SELECT 1 FROM information_schema.columns
@@ -112,6 +112,25 @@ SELECT extensions.ok(
     'private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::pg_catalog.regprocedure
   ), 'v_discount:=8000')>0,
   '30-day subscription package receives one ₹80 discount (8,000 paise)'
+);
+
+SELECT extensions.ok(
+  pg_catalog.pg_get_constraintdef(
+    (SELECT oid FROM pg_catalog.pg_constraint
+     WHERE conrelid='public.subscriptions'::regclass
+       AND conname='chk_subscription_discount_policy')
+  ) LIKE '%6000%' AND
+  pg_catalog.pg_get_constraintdef(
+    (SELECT oid FROM pg_catalog.pg_constraint
+     WHERE conrelid='public.subscriptions'::regclass
+       AND conname='chk_subscription_discount_policy')
+  ) LIKE '%8000%' AND
+  pg_catalog.pg_get_constraintdef(
+    (SELECT oid FROM pg_catalog.pg_constraint
+     WHERE conrelid='public.subscriptions'::regclass
+       AND conname='chk_subscription_discount_policy')
+  ) LIKE '%prepaid_package_cod%',
+  'legacy 30-day discount remains supported while prepaid packages enforce the ₹80 discount'
 );
 
 SELECT * FROM extensions.finish();
