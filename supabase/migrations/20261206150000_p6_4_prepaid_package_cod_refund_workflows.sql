@@ -103,7 +103,7 @@ RETURNS TABLE(order_id uuid,order_number varchar,total_paise integer,wallet_appl
 LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path=''
 AS $ SELECT * FROM private.create_cod_order_with_wallet(
   p_address_id,p_delivery_slot_id,p_delivery_date,p_idempotency_key,p_delivery_notes,p_use_wallet
-); $;
+); $wallet_wrapper$;
 REVOKE ALL ON FUNCTION public.create_cod_order_with_wallet(uuid,uuid,date,uuid,text,boolean)
   FROM PUBLIC,anon,service_role;
 GRANT EXECUTE ON FUNCTION public.create_cod_order_with_wallet(uuid,uuid,date,uuid,text,boolean) TO authenticated;
