@@ -231,7 +231,7 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
           ) : <p className="mt-2 text-sm text-[#4D596B]">No delivery history has been recorded.</p>}
         </section>
         {subscription.billing_model === "prepaid_package_cod" ? (() => {
-          const refundableAllocations = (allocationsResult.data ?? []).filter((day) => day.status === "cancelled");
+          const refundableAllocations = (allocationsResult.data ?? []).filter((day) => (day.status === "cancelled" || day.status === "partially_refunded"));
           const cancelledUnusedPaise = refundableAllocations.reduce((sum, day) =>
             sum + Math.max(0, day.allocated_amount_paise - day.refunded_amount_paise), 0);
           const pendingReservedPaise = (refundRequestsResult.data ?? [])
