@@ -142,6 +142,8 @@ SELECT extensions.ok(
   AND position('s.billing_model=''prepaid_package_cod''' IN pg_get_functiondef(
     'private.generate_subscription_deliveries(date)'::regprocedure))>0
   AND position('s.billing_model <> ''prepaid_package_cod''' IN pg_get_functiondef(
+    'private.generate_subscription_deliveries(date)'::regprocedure))>0
+  AND position('d.status IN (''scheduled'',''out_for_delivery'',''delivered'')' IN pg_get_functiondef(
     'private.generate_subscription_deliveries(date)'::regprocedure))>0,
   'scheduler preserves legacy COD generation and gates later prepaid days on verified full-package collection');
 
