@@ -253,9 +253,9 @@ SELECT extensions.is(
   'replaying the same refund request key returns the original pending request'
 );
 SELECT extensions.throws_ok(
-  $SELECT * FROM public.request_subscription_refund(
+  $$SELECT * FROM public.request_subscription_refund(
     'e6400000-0000-4000-8000-000000000020',7000,'Conflicting refund amount',
-    'e6400000-0000-4000-8000-000000000062')$,
+    'e6400000-0000-4000-8000-000000000062')$$,
   '23505',NULL,
   'reusing a refund idempotency key with a different amount is rejected'
 );
@@ -298,8 +298,8 @@ SELECT extensions.is(
   'replaying an approved refund decision does not create a second wallet credit'
 );
 SELECT extensions.throws_ok(
-  $SELECT * FROM public.review_subscription_refund(
-    (SELECT refund_request_id FROM p6_4_refund_request),'reject','Conflicting decision')$,
+  $$SELECT * FROM public.review_subscription_refund(
+    (SELECT refund_request_id FROM p6_4_refund_request),'reject','Conflicting decision')$$,
   '23514',NULL,
   'an approved refund cannot be changed to rejected'
 );
@@ -361,8 +361,8 @@ SELECT extensions.is(
   'replaying a rejected refund decision does not create another audit decision'
 );
 SELECT extensions.throws_ok(
-  $SELECT * FROM public.review_subscription_refund(
-    (SELECT refund_request_id FROM p6_4_rejected_refund_request),'approve','Conflicting decision')$,
+  $$SELECT * FROM public.review_subscription_refund(
+    (SELECT refund_request_id FROM p6_4_rejected_refund_request),'approve','Conflicting decision')$$,
   '23514',NULL,
   'a rejected refund cannot later be approved'
 );
