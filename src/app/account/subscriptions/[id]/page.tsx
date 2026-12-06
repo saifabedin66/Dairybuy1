@@ -33,7 +33,7 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
     .maybeSingle();
   if (error || !subscription) notFound();
 
-  const [itemsResult, deliveriesResult, slotResult, addressResult, allocationsResult, refundRequestsResult] = await Promise.all([
+  const [itemsResult, deliveriesResult, slotResult, addressResult, allocationsResult, refundRequestsResult, packagePaymentResult] = await Promise.all([
     supabase.from("subscription_items")
       .select("id,product_variant_id,quantity,quantity_litres,milk_type,vendor_id,price_per_delivery_paise,line_total_paise")
       .eq("subscription_id", subscription.id),
@@ -63,9 +63,18 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
           .eq("subscription_id", subscription.id)
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
+    subscription.billing_model === "prepaid_package_cod"
+      ? supabase.from("payments")
+          .select("amount_paise,status")
+          .eq("subscription_id", subscription.id)
+          .is("order_id", null)
+          .eq("gateway", "cod")
+          .eq("method", "cod")
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
   if (itemsResult.error || deliveriesResult.error || slotResult.error || addressResult.error ||
-      allocationsResult.error || refundRequestsResult.error) {
+      allocationsResult.error || refundRequestsResult.error || packagePaymentResult.error) {
     throw new Error("Unable to load subscription detail records.");
   }
   const variantIds = [...new Set((itemsResult.data ?? []).map((item) => item.product_variant_id))];
@@ -126,7 +135,9 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
             ) : null}
             {subscription.status === "active" ? (
               <p className="mt-4 w-full rounded-xl border border-[#BAE6FD] bg-white px-4 py-3 text-sm text-[#0369A1]">
-                Your subscription is active. Delivery generation and payment collection follow the selected subscription payment agreement.
+                {subscription.billing_model === "prepaid_package_cod"
+                  ? "Your subscription is active. Pay the full package amount in cash at your first delivery; later delivery days do not require separate COD payments."
+                  : "Your subscription is active. Delivery generation and payment collection follow your existing subscription agreement."}
               </p>
             ) : null}
           </div>
@@ -255,6 +266,17 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
                 <div className="rounded-xl bg-[#F0F9FF] p-3">
                   <p className="text-xs text-[#64748B]">Cancelled-day allocation not yet refunded</p>
                   <p className="mt-1 font-bold text-[#141923]">{money(unusedPaise)}</p>
+                </div>
+                <div className="rounded-xl bg-[#F0F9FF] p-3 sm:col-span-2">
+                  <p className="text-xs text-[#64748B]">Full-package COD collection</p>
+                  <p className="mt-1 font-bold text-[#141923]">
+                    {packagePaymentResult.data?.status === "captured"
+                      ? "Collected and verified · " + money(packagePaymentResult.data.amount_paise)
+                      : packagePaymentResult.data?.status === "pending"
+                        ? "Due in cash at first delivery · " + money(packagePaymentResult.data.amount_paise)
+                        : "Collection status unavailable"}
+                  </p>
+                  <p className="mt-1 text-xs text-[#64748B]">The package is marked collected only after the Primary Admin records the received cash.</p>
                 </div>
               </div>
               <ul className="mt-4 divide-y divide-[#E2E8F0]">
