@@ -755,12 +755,12 @@ BEGIN
           a.delivery_date=v_today
           AND v_cutoff IS NOT NULL
           AND v_local_time<v_cutoff
-          AND NOT EXISTS (
-            SELECT 1 FROM public.subscription_deliveries d
-            WHERE d.subscription_id=NEW.id AND d.delivery_date=v_today
-              AND d.status IN ('assigned','out_for_delivery','delivered')
-          )
         )
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.subscription_deliveries d
+        WHERE d.subscription_id=NEW.id AND d.delivery_date=a.delivery_date
+          AND d.status IN ('assigned','out_for_delivery','delivered')
       );
   END IF;
   RETURN NEW;
