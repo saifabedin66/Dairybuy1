@@ -1,7 +1,7 @@
 -- P6.4 behavior regression: prepaid package COD, cancelled-day refund and wallet credit.
 -- All synthetic Auth/database rows are rolled back at the end.
 BEGIN;
-SELECT extensions.plan(26);
+SELECT extensions.plan(31);
 
 CREATE TEMP TABLE p6_4_context ON COMMIT DROP AS
 SELECT (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 1 AS first_delivery_date;
@@ -186,6 +186,20 @@ SELECT extensions.is(
   8000,
   'refund eligibility is capped at the exact unused day allocation'
 );
+SELECT extensions.is(
+  (SELECT was_replayed FROM public.request_subscription_refund(
+    'e6400000-0000-4000-8000-000000000020',8000,'Skipped day refund',
+    'e6400000-0000-4000-8000-000000000062')),
+  true,
+  'replaying the same refund request key returns the original pending request'
+);
+SELECT extensions.throws_ok(
+  $SELECT * FROM public.request_subscription_refund(
+    'e6400000-0000-4000-8000-000000000020',7000,'Conflicting refund amount',
+    'e6400000-0000-4000-8000-000000000062')$,
+  '23505',NULL,
+  'reusing a refund idempotency key with a different amount is rejected'
+);
 RESET ROLE;
 
 SELECT pg_catalog.set_config('request.jwt.claim.sub','e6400000-0000-4000-8000-000000000002',true);
@@ -217,6 +231,18 @@ SELECT extensions.is(
      AND direction='credit' AND source_type='subscription_refund'),
   1,
   'one immutable wallet credit ledger entry is created for the approved refund'
+);
+SELECT extensions.is(
+  (SELECT was_replayed FROM public.review_subscription_refund(
+    (SELECT refund_request_id FROM p6_4_refund_request),'approve','Repeat approval')),
+  true,
+  'replaying an approved refund decision does not create a second wallet credit'
+);
+SELECT extensions.throws_ok(
+  $SELECT * FROM public.review_subscription_refund(
+    (SELECT refund_request_id FROM p6_4_refund_request),'reject','Conflicting decision')$,
+  '23514',NULL,
+  'an approved refund cannot be changed to rejected'
 );
 SELECT extensions.is(
   (SELECT count(*)::integer FROM public.payments
@@ -268,6 +294,18 @@ SELECT extensions.is(
      AND record_id=(SELECT refund_request_id::text FROM p6_4_rejected_refund_request)),
   1,
   'Primary Admin refund rejection is recorded in the audit log'
+);
+SELECT extensions.is(
+  (SELECT was_replayed FROM public.review_subscription_refund(
+    (SELECT refund_request_id FROM p6_4_rejected_refund_request),'reject','Repeat rejection')),
+  true,
+  'replaying a rejected refund decision does not create another audit decision'
+);
+SELECT extensions.throws_ok(
+  $SELECT * FROM public.review_subscription_refund(
+    (SELECT refund_request_id FROM p6_4_rejected_refund_request),'approve','Conflicting decision')$,
+  '23514',NULL,
+  'a rejected refund cannot later be approved'
 );
 RESET ROLE;
 
