@@ -1,7 +1,7 @@
 -- P6.4 behavior regression: prepaid package COD, cancelled-day refund and wallet credit.
 -- All synthetic Auth/database rows are rolled back at the end.
 BEGIN;
-SELECT extensions.plan(27);
+SELECT extensions.plan(26);
 
 CREATE TEMP TABLE p6_4_context ON COMMIT DROP AS
 SELECT (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 1 AS first_delivery_date;
