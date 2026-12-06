@@ -617,7 +617,7 @@ RETURNS TABLE(order_id uuid,resulting_status public.order_status_enum,was_alread
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=''
 AS $$
 DECLARE v_customer uuid:=auth.uid(); v_order public.orders%ROWTYPE; v_slot public.delivery_slots%ROWTYPE;
-  v_local timestamp without time zone; v_deadline timestamp without time zone; v_inventory record; v_reserved integer;
+  v_local timestamp without time zone; v_inventory record; v_reserved integer;
 BEGIN
   IF v_customer IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
   IF p_order_id IS NULL THEN RAISE EXCEPTION 'Order ID is required' USING ERRCODE='22023'; END IF;
@@ -641,8 +641,11 @@ BEGIN
     RAISE EXCEPTION 'Order cancellation deadline is not configured' USING ERRCODE='23514';
   END IF;
   v_local:=now() AT TIME ZONE 'Asia/Kolkata';
-  v_deadline:=v_order.delivery_date+v_slot.cancellation_deadline_time;
-  IF v_local>v_deadline THEN RAISE EXCEPTION 'The cancellation deadline for this delivery slot has passed' USING ERRCODE='23514'; END IF;
+  IF NOT private.is_customer_cod_cancellation_open(
+    v_order.delivery_date,v_slot.cancellation_deadline_time,v_local
+  ) THEN
+    RAISE EXCEPTION 'The cancellation deadline for this delivery slot has passed' USING ERRCODE='23514';
+  END IF;
   FOR v_inventory IN
     SELECT i.id,i.reserved_stock FROM public.inventory i
     WHERE i.id IN (SELECT DISTINCT im.inventory_id FROM public.inventory_movements im
