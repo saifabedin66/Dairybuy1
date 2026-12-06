@@ -17,7 +17,7 @@ ALTER TABLE public.orders ADD CONSTRAINT chk_order_total_match CHECK (
 CREATE OR REPLACE FUNCTION private.apply_customer_wallet_to_cod_order(p_order_id uuid)
 RETURNS TABLE(order_id uuid,wallet_applied_paise integer,remaining_cod_paise integer,was_replayed boolean)
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=''
-AS $
+AS $wallet_apply$
 DECLARE v_actor uuid:=auth.uid(); v_order public.orders%ROWTYPE; v_wallet public.customer_wallet_accounts%ROWTYPE;
   v_existing public.customer_wallet_transactions%ROWTYPE; v_apply integer; v_remaining integer; v_payment public.payments%ROWTYPE;
 BEGIN
@@ -70,7 +70,7 @@ BEGIN
     jsonb_build_object('total_paise',v_remaining,'wallet_applied_paise',v_apply));
   RETURN QUERY SELECT v_order.id,v_apply,v_remaining,false;
 END;
-$;
+$wallet_apply$;
 REVOKE ALL ON FUNCTION private.apply_customer_wallet_to_cod_order(uuid) FROM PUBLIC,anon,authenticated,service_role;
 
 CREATE OR REPLACE FUNCTION private.create_cod_order_with_wallet(
@@ -79,7 +79,7 @@ CREATE OR REPLACE FUNCTION private.create_cod_order_with_wallet(
 )
 RETURNS TABLE(order_id uuid,order_number varchar,total_paise integer,wallet_applied_paise integer,was_replayed boolean)
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=''
-AS $
+AS $wallet_create$
 DECLARE v_order record; v_wallet record;
 BEGIN
   SELECT * INTO v_order FROM private.create_cod_order(
@@ -92,9 +92,7 @@ BEGIN
   END IF;
   RETURN QUERY SELECT v_order.order_id,v_order.order_number,v_wallet.remaining_cod_paise,
     v_wallet.wallet_applied_paise,(v_order.was_replayed OR v_wallet.was_replayed);
-END;
-$;
-REVOKE ALL ON FUNCTION private.create_cod_order_with_wallet(uuid,uuid,date,uuid,text,boolean)
+END;REVOKE ALL ON FUNCTION private.create_cod_order_with_wallet(uuid,uuid,date,uuid,text,boolean)
   FROM PUBLIC,anon,authenticated,service_role;
 
 CREATE OR REPLACE FUNCTION public.create_cod_order_with_wallet(
