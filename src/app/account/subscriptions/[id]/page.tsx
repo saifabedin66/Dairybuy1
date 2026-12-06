@@ -232,8 +232,12 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
         </section>
         {subscription.billing_model === "prepaid_package_cod" ? (() => {
           const refundableAllocations = (allocationsResult.data ?? []).filter((day) => day.status === "cancelled");
-          const unusedPaise = refundableAllocations.reduce((sum, day) =>
+          const cancelledUnusedPaise = refundableAllocations.reduce((sum, day) =>
             sum + Math.max(0, day.allocated_amount_paise - day.refunded_amount_paise), 0);
+          const pendingReservedPaise = (refundRequestsResult.data ?? [])
+            .filter((request) => request.status === "pending")
+            .reduce((sum, request) => sum + request.requested_amount_paise, 0);
+          const unusedPaise = Math.max(0, cancelledUnusedPaise - pendingReservedPaise);
           return (
             <section className="mt-5 rounded-2xl border border-[#BAE6FD] bg-white p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
