@@ -1,7 +1,7 @@
 -- P6.4 behavior regression: prepaid package COD, cancelled-day refund and wallet credit.
 -- All synthetic Auth/database rows are rolled back at the end.
 BEGIN;
-SELECT extensions.plan(19);
+SELECT extensions.plan(22);
 
 CREATE TEMP TABLE p6_4_context ON COMMIT DROP AS
 SELECT (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 1 AS first_delivery_date;
@@ -223,6 +223,33 @@ SELECT extensions.is(
    WHERE subscription_id='e6400000-0000-4000-8000-000000000020' AND order_id IS NOT NULL),
   0,
   'package settlement does not create per-delivery COD receivables'
+);
+RESET ROLE;
+
+SELECT pg_catalog.set_config('request.jwt.claim.sub','e6400000-0000-4000-8000-000000000001',true);
+SELECT pg_catalog.set_config('request.jwt.claims',
+  '{"sub":"e6400000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+SELECT extensions.is(
+  (SELECT subscription_status::text FROM public.cancel_subscription(
+    'e6400000-0000-4000-8000-000000000020','Cancel remaining package days')),
+  'cancelled',
+  'customer can cancel remaining subscription days'
+);
+SELECT extensions.is(
+  (SELECT status FROM public.subscription_day_allocations
+   WHERE subscription_id='e6400000-0000-4000-8000-000000000020'
+     AND delivery_date=current_setting('test.p6_4_first_delivery_date')::date),
+  'scheduled',
+  'an already out-for-delivery package day is not marked refundable by full cancellation'
+);
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.subscription_day_allocations
+   WHERE subscription_id='e6400000-0000-4000-8000-000000000020'
+     AND delivery_date>=current_setting('test.p6_4_first_delivery_date')::date+2
+     AND status='cancelled'),
+  5,
+  'all remaining undelivered package days become eligible after full cancellation'
 );
 
 RESET ROLE;
