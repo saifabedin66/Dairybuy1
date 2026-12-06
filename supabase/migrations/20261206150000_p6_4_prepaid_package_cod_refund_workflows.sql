@@ -90,7 +90,7 @@ CREATE OR REPLACE FUNCTION private.p6_4_apply_day_allocation_to_order()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
-DECLARE v_allocation integer; v_model text; v_payment_captured boolean;
+DECLARE v_allocation integer; v_model text; v_payment_captured boolean; v_daily_subtotal bigint;
 BEGIN
   IF NEW.order_type<>'subscription' OR NEW.subscription_id IS NULL THEN RETURN NEW; END IF;
   SELECT s.billing_model INTO v_model FROM public.subscriptions s WHERE s.id=NEW.subscription_id;
@@ -101,10 +101,15 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Prepaid subscription day allocation is missing' USING ERRCODE='23514'; END IF;
   SELECT EXISTS (SELECT 1 FROM public.subscription_package_cash_collections c WHERE c.subscription_id=NEW.subscription_id)
     INTO v_payment_captured;
-  NEW.subtotal_paise:=v_allocation;
+  SELECT COALESCE(SUM(si.price_per_delivery_paise::bigint*si.quantity),0)
+    INTO v_daily_subtotal FROM public.subscription_items si WHERE si.subscription_id=NEW.subscription_id;
+  IF v_daily_subtotal<v_allocation OR v_daily_subtotal>2147483647 THEN
+    RAISE EXCEPTION 'Prepaid day allocation is inconsistent with the frozen daily item price' USING ERRCODE='23514';
+  END IF;
+  NEW.subtotal_paise:=v_daily_subtotal::integer;
   NEW.delivery_fee_paise:=0;
   NEW.total_paise:=v_allocation;
-  NEW.subscription_discount_paise:=0;
+  NEW.subscription_discount_paise:=(v_daily_subtotal-v_allocation)::integer;
   NEW.payment_method:='cod';
   NEW.payment_status:=CASE WHEN v_payment_captured THEN 'captured'::public.payment_status_enum
                            ELSE 'pending'::public.payment_status_enum END;
