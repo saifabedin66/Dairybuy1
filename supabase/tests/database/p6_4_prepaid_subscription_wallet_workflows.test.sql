@@ -1,6 +1,6 @@
 -- P6.4 workflow contract: package collection, frozen day allocations and wallet refund boundary.
 BEGIN;
-SELECT extensions.plan(23);
+SELECT extensions.plan(31);
 
 SELECT extensions.ok(to_regprocedure('public.record_primary_admin_subscription_package_collection(uuid,uuid,text,text)') IS NOT NULL,
   'Primary Admin package COD collection RPC exists');
@@ -98,6 +98,40 @@ SELECT extensions.ok(
   AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.customer_wallet_transactions'::regclass
     AND pg_get_constraintdef(oid) ILIKE '%withdraw%'),
   'wallet ledger has no withdrawal source');
+
+SELECT extensions.ok(to_regprocedure('public.create_cod_order_with_wallet(uuid,uuid,date,uuid,text,boolean)') IS NOT NULL,
+  'one-time COD checkout has an opt-in wallet-aware RPC');
+SELECT extensions.ok(has_function_privilege('authenticated',
+  'public.create_cod_order_with_wallet(uuid,uuid,date,uuid,text,boolean)','EXECUTE')
+  AND NOT has_function_privilege('anon',
+  'public.create_cod_order_with_wallet(uuid,uuid,date,uuid,text,boolean)','EXECUTE'),
+  'wallet-aware COD checkout is authenticated-only');
+SELECT extensions.ok(EXISTS (SELECT 1 FROM information_schema.columns
+  WHERE table_schema='public' AND table_name='orders' AND column_name='wallet_applied_paise'),
+  'orders persist the wallet amount separately from the remaining COD payable');
+SELECT extensions.ok(EXISTS (SELECT 1 FROM pg_trigger
+  WHERE tgname='p6_4_restore_wallet_on_cancelled_order' AND NOT tgisinternal),
+  'cancelling a wallet-assisted unpaid order restores the wallet debit');
+SELECT extensions.ok(
+  position('least(v_wallet.balance_paise,v_order.total_paise)' IN pg_get_functiondef(
+    'private.apply_customer_wallet_to_cod_order(uuid)'::regprocedure))>0
+  AND position('source_type' IN pg_get_functiondef(
+    'private.apply_customer_wallet_to_cod_order(uuid)'::regprocedure))>0,
+  'wallet redemption is capped by the order payable and written to the wallet ledger');
+SELECT extensions.ok(
+  position('v_order.wallet_applied_paise>0' IN pg_get_functiondef(
+    'private.cancel_customer_cod_order(uuid)'::regprocedure))>0
+  AND position('v_order.total_paise=0' IN pg_get_functiondef(
+    'private.cancel_customer_cod_order(uuid)'::regprocedure))>0,
+  'fully wallet-paid COD orders retain safe pre-delivery cancellation eligibility');
+SELECT extensions.ok(
+  position('gateway=CASE WHEN v_remaining=0 THEN ''wallet'' ELSE ''cod'' END' IN pg_get_functiondef(
+    'private.apply_customer_wallet_to_cod_order(uuid)'::regprocedure))>0,
+  'fully wallet-paid orders are recorded as wallet payment, not a zero-value cash collection');
+SELECT extensions.ok(
+  position('balance_paise=balance_paise+NEW.wallet_applied_paise' IN pg_get_functiondef(
+    'private.p6_4_restore_wallet_on_cancelled_order()'::regprocedure))>0,
+  'cancelled wallet-paid orders credit the wallet back exactly once');
 
 SELECT * FROM extensions.finish();
 ROLLBACK;
