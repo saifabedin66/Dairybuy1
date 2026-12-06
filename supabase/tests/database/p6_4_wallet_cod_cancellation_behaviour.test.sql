@@ -57,8 +57,8 @@ WITH chosen AS (
   RETURNING i.id
 )
 INSERT INTO public.inventory_movements(inventory_id,change_amount,movement_type,reference_id,notes,created_by)
-SELECT r.id,1,'order_reservation',v.order_id,
-       'P6.4 wallet cancellation fixture reservation',v.customer_id
+SELECT r.id,1,'order_reservation',v.order_id::uuid,
+       'P6.4 wallet cancellation fixture reservation',v.customer_id::uuid
 FROM reserved r
 CROSS JOIN (VALUES
   ('e6410000-0000-4000-8000-000000000031','e6410000-0000-4000-8000-000000000001'),
