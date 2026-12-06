@@ -1,6 +1,6 @@
 -- P6.3 Primary Admin COD closeout summary contract.
 BEGIN;
-SELECT extensions.plan(10);
+SELECT extensions.plan(11);
 
 SELECT extensions.ok(
   to_regprocedure('public.get_admin_cod_closeout_summary(date,date,uuid,uuid)') IS NOT NULL,
@@ -73,6 +73,12 @@ SELECT extensions.ok(
   AND position('p_to_date - p_from_date > 366' IN
     pg_get_functiondef('private.get_admin_cod_closeout_summary(date,date,uuid,uuid)'::regprocedure)) > 0,
   'summary groups by delivery date, area and slot and bounds the requested date range'
+);
+
+SELECT extensions.ok(
+  position('o.total_paise > 0' IN pg_get_functiondef(
+    'private.get_admin_cod_closeout_summary(date,date,uuid,uuid)'::regprocedure)) > 0,
+  'closeout excludes fully wallet-settled orders with zero COD payable while retaining positive remaining COD totals'
 );
 
 SELECT * FROM extensions.finish();
