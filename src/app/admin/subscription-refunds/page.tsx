@@ -38,8 +38,8 @@ export default async function AdminSubscriptionRefundsPage({ searchParams }: Pag
           </div>
           <Link href="/admin/subscription-deliveries" className="text-sm font-semibold text-[#0284C7] underline">Subscription deliveries</Link>
         </div>
-        {query.result === "success" ? <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Refund decision saved.</p> : null}
-        {query.result && query.result !== "success" ? <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">Could not save this decision. Refresh and verify the request state.</p> : null}
+        {query["result"] === "success" ? <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">Refund decision saved.</p> : null}
+        {query["result"] && query["result"] !== "success" ? <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">Could not save this decision. Refresh and verify the request state.</p> : null}
         <div className="mt-6 space-y-4">
           {rows.length ? rows.map((request) => {
             const subscription = subById.get(request.subscription_id);
