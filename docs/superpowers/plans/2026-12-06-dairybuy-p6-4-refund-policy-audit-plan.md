@@ -181,3 +181,19 @@ The current repository implementation does **not** match this owner-approved mod
 - Do not change production/hosted Supabase or deploy. Keep all P6 work on `feat/p5-closeout`; no P6 merge until all P6 tasks are complete and final CI is green.
 
 **Current disposition:** P6.4 implementation is authorized to proceed on the working branch, beginning with database contract/schema design and tests. The earlier P6.4 notes that prohibit wallet refund implementation or assume per-delivery unpaid COD are superseded by this owner-approved contract. No production migration/deployment or merge is authorized.
+
+
+## P6.4 implementation status update — 2026-12-06
+
+**Implementation:** completed on `feat/p5-closeout` pending final exact-head CI verification and owner review. PR #3 remains open and unmerged. No hosted Supabase migration or production deployment was performed.
+
+- Added additive schema for billing-model coexistence, immutable day allocations, full-package COD collection, wallet accounts/transactions, refund requests and exact day reservations.
+- New COD checkout records are tagged `prepaid_package_cod` only from the trusted `subscription.cod.activated` audit event. Existing/historical subscriptions keep `legacy_per_delivery`.
+- Full package COD is recorded once by Primary Admin on the first actual delivery. Subsequent delivery generation remains blocked until that package collection is recorded; after capture, later deliveries generate without per-day payment rows.
+- Day allocation uses integer division and deterministic remainder distribution; delivery and order snapshots retain item subtotal, delivery fee, discount and allocated total.
+- Customer skip/full-cancel events mark eligible future days. Customer may request full or partial refunds against cancelled/partially-refunded allocations; pending requests reserve exact paise to prevent over-refund.
+- Primary Admin approval atomically creates a non-withdrawable wallet credit. Rejection releases the reservation. Approval requires the linked full-package COD payment and collection record to be captured.
+- Customer wallet balance/activity and subscription refund-request UI added. Primary Admin refund queue and first-delivery package collection UI added.
+- Wallet credits can be opted into at future one-time COD checkout. The COD amount due is reduced by wallet value; a pre-delivery cancellation restores the wallet debit. Fully wallet-paid orders are excluded from COD cash closeout.
+- Existing legacy subscription generator and COD-per-delivery behavior remain supported. No Razorpay, online gateway, cash/bank/UPI payout, or withdrawal path was added.
+- CI includes P6.4 schema/workflow pgTAP contracts and checkout E2E assertions; final exact-head green CI is still the completion gate.
