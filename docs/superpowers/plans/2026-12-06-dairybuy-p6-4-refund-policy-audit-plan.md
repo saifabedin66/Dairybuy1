@@ -1,6 +1,6 @@
 # Dairybuy P6.4 — COD Refund / Return Policy Audit & Plan
 
-**Status:** Audit complete; implementation blocked on explicit owner policy decisions  
+**Status:** Owner policy partially approved; implementation design in progress; timeline/eligibility copy remains gated  
 **Repository:** `saifabedin66/Dairybuy1`  
 **Branch:** `feat/p5-closeout`  
 **Scope:** COD only. No Razorpay or online payment gateway integration.
@@ -100,3 +100,35 @@ Only after the policy is approved, test:
 - Do not merge any P6 commit or independently mergeable task before the complete P6 phase is finished and reviewed together.
 - Run relevant tests and CI after each logical task; final P6 CI must pass on the exact final head SHA.
 - No hosted Supabase migration or production deployment without separate explicit approval.
+
+## Owner-approved policy update — 2026-12-06
+
+The owner has confirmed the following P6.4 business rules:
+
+- Refund destination is the customer's internal Dairybuy wallet. Wallet funds are non-withdrawable and may only be applied to future Dairybuy product orders.
+- A customer cancellation/refund request is persisted and surfaced in the Primary Admin panel. Only the Primary Admin may approve or reject it.
+- Wallet credit is created only after approval and must be an atomic, idempotent ledger credit. Approval is not a completed wallet credit until the ledger transaction commits.
+- Full and partial refund requests are supported. The approved amount must not exceed eligible cancelled subscription-day value and must never exceed money already paid/collected for the relevant subscription/order. Unpaid future COD deliveries produce no refund credit.
+- Subscription-day value must use immutable checkout-time price snapshots, not current catalogue prices or client input. Any 30-day plan discount must be allocated deterministically across delivery days; daily allocations must sum exactly to the frozen plan total.
+- No cash withdrawal, manual bank/UPI payout, Razorpay, online gateway refund, provider SDK, webhook, or source-account refund is in current scope. A later online/source-account flow requires separate approval.
+
+### Important implementation boundary discovered during follow-up audit
+
+The current subscription checkout is COD-per-delivery: each generated delivery owns a separate pending COD receivable, and COD is captured only after that delivery's cash is verified. Therefore, future cancelled COD delivery days are ordinarily unpaid and cannot generate wallet credit under the approved paid-amount cap. A wallet refund is possible only where a corresponding payment was already captured. Do not invent a prepaid subscription balance or refund unpaid future COD days.
+
+The repository tree has no existing wallet/credit ledger implementation. The generic public.refunds table is not a wallet ledger and must not be repurposed. Design a separate append-only wallet ledger with balance derived from immutable credit/debit entries. Credit must reference the approved refund and source paid payment/order. Wallet redemption against future COD orders must be a separate atomic debit plus order-total allocation, protected against concurrency and replay.
+
+### Remaining policy gates
+
+The earlier 7-working-day note is not reconfirmed. Do not publish a processing SLA until its duration and start event (request submission vs Primary Admin approval) are confirmed. Do not extend eligibility to delivered quality/shortage/return cases without a separately recorded rule. Implement only cancellation scenarios where a positive paid amount exists.
+
+### Revised P6.4 delivery sequence
+
+1. Freeze this policy and document the exact subscription-day proration/discount rounding algorithm with SQL-level examples.
+2. Audit every order/payment writer and the subscription daily COD settlement path; prove which subscription days can have captured money before cancellation.
+3. Design the append-only wallet ledger, refund request/decision records, and wallet redemption transaction; preserve one Primary Admin only.
+4. Add database constraints/RPCs and pgTAP coverage for paid-amount caps, per-day allocation, approval-only credit, idempotency, concurrency, customer isolation, no withdrawal, and no online provider states.
+5. Add customer request UI, Primary Admin review UI, wallet balance/history, and COD checkout redemption with E2E coverage.
+6. Update customer policy copy only after the timeline and eligibility text are finalized.
+
+No production migration/deployment. All work remains on feat/p5-closeout; do not merge until all P6 tasks are complete and final CI is green.
