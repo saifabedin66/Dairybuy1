@@ -167,3 +167,18 @@ Each task is a separate review/CI gate. If an audit reveals a missing business-p
 - No existing wallet ledger was found in the branch tree. Do not repurpose public.refunds; design a separate append-only wallet ledger and atomic future-order debit path.
 - Seven-working-day SLA and broader delivered-quality/shortage/return eligibility remain unconfirmed; do not publish guarantees or expand scope without confirmation.
 - Detailed revised sequence is recorded in 2026-12-06-dairybuy-p6-4-refund-policy-audit-plan.md.
+
+## Owner-approved P6.4 subscription prepayment and wallet-refund scope — 2026-12-06
+
+P6.4 is expanded to include the subscription payment lifecycle changes required by the owner's clarified business model. This section supersedes any earlier statement that subscription COD is collected per delivery or that P6.4 only documents/defers refunds.
+
+- New 7-day and 30-day subscriptions are full-package prepaid agreements. With current COD, the full package amount is collected by the delivery agent at the first delivery and is verified/recorded as one subscription-level payment. No later delivery creates a separate COD receivable.
+- Freeze checkout-time package subtotal, discount, total and deterministic per-day integer-paise allocations. The daily allocations must sum exactly to the package total.
+- A delivery cancelled/skipped before its own cutoff is not delivered; its allocated day amount becomes eligible for a customer refund request. Day 5 remains scheduled when only Day 4 is cancelled.
+- Full subscription cancellation makes all eligible remaining undelivered day allocations available for refund request. Delivered days are not refundable under this cancellation rule.
+- Customer may request full or partial refund up to the eligible unused-day total. Only the Primary Admin may approve/reject. Approval atomically credits a non-withdrawable internal wallet. Wallet funds apply only to future Dairybuy orders.
+- Actual verified package collection is required before wallet credit. Cap refunds at the amount collected and the remaining refundable day allocations. No cash withdrawal, manual payout, Razorpay, gateway refund, provider SDK, webhook or online payment integration in P6.
+- Future online payment collection can later reuse the same package/day/refund rules but needs separate authorization and provider integration work.
+- Current repository uses COD-per-delivery payment receivables; P6.4 must safely migrate the *new-subscription* contract without rewriting historical migrations or silently converting existing subscriptions. Audit legacy subscriptions and keep their old payment behavior intact.
+- Customer-facing subscription details, skip/cancel request flow, wallet display/history and public refund policy must change alongside the Primary Admin refund queue and decision UI.
+- P6.4 must add database-level tests for upfront collection, day allocations, cancellation cutoffs, paid amount cap, approval-only wallet credit, partial/full requests, idempotency, concurrency, RLS/customer isolation and no withdrawal. No production migration/deployment.
