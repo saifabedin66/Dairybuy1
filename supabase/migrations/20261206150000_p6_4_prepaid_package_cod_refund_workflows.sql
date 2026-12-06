@@ -362,9 +362,9 @@ BEGIN
   ) VALUES(v_sub.id,v_payment.id,v_payment.amount_paise,v_actor,p_idempotency_key,p_receipt_reference,p_collection_notes)
   RETURNING id INTO v_collection;
   UPDATE public.payments SET status='captured',updated_at=now() WHERE id=v_payment.id;
-  UPDATE public.orders SET payment_status='captured'::public.payment_status_enum,updated_at=now()
-  WHERE subscription_id=v_sub.id AND order_type='subscription' AND payment_method='cod'
-    AND payment_status='pending'::public.payment_status_enum;
+  UPDATE public.orders AS o SET payment_status='captured'::public.payment_status_enum,updated_at=now()
+  WHERE o.subscription_id=v_sub.id AND o.order_type='subscription' AND o.payment_method='cod'
+    AND o.payment_status='pending'::public.payment_status_enum;
   INSERT INTO public.audit_logs(user_id,action,table_name,record_id,old_values,new_values)
   VALUES(v_actor,'subscription.package_cod.collected','subscriptions',v_sub.id::text,
     jsonb_build_object('payment_status','pending'),
