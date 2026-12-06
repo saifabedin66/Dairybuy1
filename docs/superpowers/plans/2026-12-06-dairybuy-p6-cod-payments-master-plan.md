@@ -155,3 +155,15 @@ Each task is a separate review/CI gate. If an audit reveals a missing business-p
 - Prior project notes mentioned a 7-working-day refund timeline, but current repository policy does not publish or define when that period starts. Re-confirm before any customer-facing promise.
 - **Disposition:** Audit and planning only. No refund RPC, migration, payout, refund/payment-status mutation or policy guarantee is authorized until the owner approves eligibility, amount rules, payout channel, Primary Admin approval flow, evidence, timeline and subscription/return handling.
 - All P6 work remains on `feat/p5-closeout`; no P6 merge to `main` before the entire P6 phase is complete and reviewed together. No hosted database migration or production deployment.
+
+### P6.4 owner policy confirmation — 2026-12-06
+
+- Refund destination: internal Dairybuy wallet only; non-withdrawable; usable for future Dairybuy product orders.
+- Customer submits cancellation/refund request; Primary Admin reviews and approves/rejects. Wallet credit occurs only after approval and successful atomic ledger commit.
+- Full and partial requests are supported. Amount is capped by eligible subscription-day value and money already paid/collected for the linked subscription/order. Unpaid future COD deliveries cannot generate wallet credit.
+- Day-level amount uses immutable checkout price snapshots and deterministic allocation of the 30-day plan discount; daily allocations must equal the frozen plan total.
+- No cash/bank/UPI payout, Razorpay, online gateway refund, provider webhook/SDK, or source-account refund in P6.
+- Current subscription model is COD-per-delivery: future deliveries are pending COD receivables and payment is captured only after verified cash collection. Ordinary future cancelled COD days are unpaid and yield no credit under the paid-money cap.
+- No existing wallet ledger was found in the branch tree. Do not repurpose public.refunds; design a separate append-only wallet ledger and atomic future-order debit path.
+- Seven-working-day SLA and broader delivered-quality/shortage/return eligibility remain unconfirmed; do not publish guarantees or expand scope without confirmation.
+- Detailed revised sequence is recorded in 2026-12-06-dairybuy-p6-4-refund-policy-audit-plan.md.
