@@ -1,7 +1,7 @@
 -- P6.4 behavior regression: prepaid package COD, cancelled-day refund and wallet credit.
 -- All synthetic Auth/database rows are rolled back at the end.
 BEGIN;
-SELECT extensions.plan(32);
+SELECT extensions.plan(36);
 
 CREATE TEMP TABLE p6_4_context ON COMMIT DROP AS
 SELECT (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 1 AS first_delivery_date;
@@ -16,7 +16,10 @@ VALUES
    '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"P6.4 Customer"}'::jsonb),
   ('e6400000-0000-4000-8000-000000000002','authenticated','authenticated',
    'Dairybuy@gmail.com','',pg_catalog.now(),
-   '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"P6.4 Primary Admin"}'::jsonb);
+   '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"P6.4 Primary Admin"}'::jsonb),
+  ('e6400000-0000-4000-8000-000000000003','authenticated','authenticated',
+   'p6-4-30day-customer@test.invalid','',pg_catalog.now(),
+   '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"P6.4 30-day Customer"}'::jsonb);
 
 UPDATE public.user_roles SET role='admin'::public.user_role_enum
 WHERE user_id='e6400000-0000-4000-8000-000000000002';
@@ -26,7 +29,10 @@ INSERT INTO public.customer_addresses
 VALUES
   ('e6400000-0000-4000-8000-000000000010','e6400000-0000-4000-8000-000000000001',
    '00000000-0000-0000-0000-000000000001','home','P6.4 Customer','9000000640',
-   'P6.4 Refund Test Road','Kolkata','West Bengal','700046',true);
+   'P6.4 Refund Test Road','Kolkata','West Bengal','700046',true),
+  ('e6400000-0000-4000-8000-000000000011','e6400000-0000-4000-8000-000000000003',
+   '00000000-0000-0000-0000-000000000001','home','P6.4 30-day Customer','9000000643',
+   'P6.4 30-day Allocation Road','Kolkata','West Bengal','700046',true);
 
 INSERT INTO public.subscriptions
   (id,subscription_number,customer_id,customer_address_id,service_area_id,delivery_slot_id,
@@ -88,6 +94,59 @@ SELECT extensions.is(
    WHERE subscription_id='e6400000-0000-4000-8000-000000000020' AND order_id IS NOT NULL),
   0,
   'prepaid subscription starts with one package receivable and no daily payment rows'
+);
+
+-- A second new subscription proves deterministic 30-day discount remainder handling.
+INSERT INTO public.subscriptions
+  (id,subscription_number,customer_id,customer_address_id,service_area_id,delivery_slot_id,
+   plan_type,status,start_date,end_date,next_delivery_date,auto_renew,subtotal_paise,
+   discount_paise,total_paise,delivery_fee_paise,duration_days,idempotency_key,
+   payment_verified_at,cod_activated_at,address_snapshot)
+VALUES
+  ('e6400000-0000-4000-8000-000000000021','P6-4-30DAY-ALLOCATION',
+   'e6400000-0000-4000-8000-000000000003','e6400000-0000-4000-8000-000000000011',
+   '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000011',
+   '30_day','active',
+   current_setting('test.p6_4_first_delivery_date')::date+10,
+   current_setting('test.p6_4_first_delivery_date')::date+39,
+   current_setting('test.p6_4_first_delivery_date')::date+10,false,
+   10003,0,10003,0,30,'e6400000-0000-4000-8000-000000000031',
+   NULL,pg_catalog.now(),
+   (SELECT pg_catalog.to_jsonb(a) FROM public.customer_addresses a
+    WHERE a.id='e6400000-0000-4000-8000-000000000011'));
+INSERT INTO public.payments
+  (subscription_id,amount_paise,currency,gateway,gateway_payment_id,status,method)
+VALUES
+  ('e6400000-0000-4000-8000-000000000021',10003,'INR','cod',NULL,'pending','cod');
+INSERT INTO public.audit_logs(user_id,action,table_name,record_id,old_values,new_values)
+VALUES
+  ('e6400000-0000-4000-8000-000000000003','subscription.cod.activated','subscriptions',
+   'e6400000-0000-4000-8000-000000000021','{}'::jsonb,'{"payment_mode":"cod"}'::jsonb);
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.subscription_day_allocations
+   WHERE subscription_id='e6400000-0000-4000-8000-000000000021'),
+  30,
+  '30-day prepaid package freezes exactly 30 daily allocations'
+);
+SELECT extensions.is(
+  (SELECT sum(allocated_amount_paise)::integer FROM public.subscription_day_allocations
+   WHERE subscription_id='e6400000-0000-4000-8000-000000000021'),
+  10003,
+  '30-day daily allocation sum exactly matches the frozen package total'
+);
+SELECT extensions.is(
+  (SELECT allocated_amount_paise FROM public.subscription_day_allocations
+   WHERE subscription_id='e6400000-0000-4000-8000-000000000021'
+   ORDER BY delivery_date LIMIT 1),
+  334,
+  '30-day remainder paise are deterministically assigned to the earliest days'
+);
+SELECT extensions.is(
+  (SELECT allocated_amount_paise FROM public.subscription_day_allocations
+   WHERE subscription_id='e6400000-0000-4000-8000-000000000021'
+   ORDER BY delivery_date OFFSET 13 LIMIT 1),
+  333,
+  '30-day allocation stops adding remainder after the first 13 days'
 );
 
 -- First actual delivery is out for delivery; package cash may now be collected.
