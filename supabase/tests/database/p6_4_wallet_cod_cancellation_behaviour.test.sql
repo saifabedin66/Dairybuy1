@@ -44,23 +44,26 @@ VALUES
   ('e6410000-0000-4000-8000-000000000031',10000,'INR','cod','pending','cod'),
   ('e6410000-0000-4000-8000-000000000032',5000,'INR','cod','pending','cod');
 
--- The full-wallet cancellation RPC requires the same reservation-ledger evidence
--- as an ordinary COD order. Seed one disposable reserved unit for this fixture.
+-- Both cancellation paths require the same reservation-ledger evidence as
+-- ordinary COD orders. Seed two disposable reserved units for these fixtures.
 WITH chosen AS (
   SELECT id FROM public.inventory
   WHERE service_area_id='00000000-0000-0000-0000-000000000001'
   ORDER BY id LIMIT 1
 ), reserved AS (
   UPDATE public.inventory i
-  SET reserved_stock=i.reserved_stock+1,updated_at=now()
+  SET reserved_stock=i.reserved_stock+2,updated_at=now()
   FROM chosen c WHERE i.id=c.id
   RETURNING i.id
 )
 INSERT INTO public.inventory_movements(inventory_id,change_amount,movement_type,reference_id,notes,created_by)
-SELECT id,1,'order_reservation','e6410000-0000-4000-8000-000000000032',
-       'P6.4 full-wallet cancellation fixture reservation',
-       'e6410000-0000-4000-8000-000000000002'
-FROM reserved;
+SELECT r.id,1,'order_reservation',v.order_id,
+       'P6.4 wallet cancellation fixture reservation',v.customer_id
+FROM reserved r
+CROSS JOIN (VALUES
+  ('e6410000-0000-4000-8000-000000000031','e6410000-0000-4000-8000-000000000001'),
+  ('e6410000-0000-4000-8000-000000000032','e6410000-0000-4000-8000-000000000002')
+) AS v(order_id,customer_id);
 
 -- Partial wallet use: the full available 7,000 paise leaves exactly 3,000 COD.
 SELECT set_config('request.jwt.claim.sub','e6410000-0000-4000-8000-000000000001',true);
@@ -115,13 +118,17 @@ SELECT extensions.is(
   'wallet debit replay does not duplicate the debit ledger'
 );
 
-UPDATE public.orders SET status='cancelled',updated_at=now()
-WHERE id='e6410000-0000-4000-8000-000000000031';
+SELECT set_config('request.jwt.claim.sub','e6410000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims',
+  '{"sub":"e6410000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
 SELECT extensions.is(
-  (SELECT status::text FROM public.orders WHERE id='e6410000-0000-4000-8000-000000000031'),
+  (SELECT resulting_status::text FROM public.cancel_customer_cod_order(
+    'e6410000-0000-4000-8000-000000000031')),
   'cancelled',
-  'cancellation transition fires for a partially wallet-paid COD order'
+  'customer cancellation RPC accepts an eligible partially wallet-paid COD order'
 );
+RESET ROLE;
 SELECT extensions.is(
   (SELECT balance_paise FROM public.customer_wallet_accounts
    WHERE customer_id='e6410000-0000-4000-8000-000000000001'),
