@@ -536,6 +536,10 @@ BEGIN
     UPDATE public.subscription_refund_requests SET status='rejected',reviewed_by_admin_id=v_actor,
       reviewed_at=now(),decision_reason=btrim(p_decision_reason),updated_at=now()
     WHERE id=v_req.id;
+    INSERT INTO public.audit_logs(user_id,action,table_name,record_id,old_values,new_values)
+    VALUES(v_actor,'subscription.refund.rejected','subscription_refund_requests',v_req.id::text,
+      jsonb_build_object('status','pending'),
+      jsonb_build_object('status','rejected','reason',btrim(p_decision_reason)));
     RETURN QUERY SELECT v_req.id,'rejected'::text,0::bigint,false; RETURN;
   END IF;
   SELECT p.* INTO v_payment FROM public.payments p
