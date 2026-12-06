@@ -1,7 +1,7 @@
 -- P6.4 behavior regression: wallet-assisted one-time COD debit, replay and cancellation restoration.
 -- Uses isolated synthetic customers and rolls back every row at the end.
 BEGIN;
-SELECT extensions.plan(17);
+SELECT extensions.plan(18);
 
 INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
