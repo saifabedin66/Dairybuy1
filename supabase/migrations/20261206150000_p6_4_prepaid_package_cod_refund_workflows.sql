@@ -704,7 +704,7 @@ $migration$;
 DO $migration$
 DECLARE
   v_definition text;
-  v_pattern text:='AND p\\.gateway=''cod''[[:space:]]+AND p\\.method=''cod''[[:space:]]+AND p\\.status=''pending''';
+  v_pattern text:='AND p\.gateway=''cod''[[:space:]]+AND p\.method=''cod''[[:space:]]+AND p\.status=''pending''';
   v_new text:='AND p.gateway=''cod'' AND p.method=''cod'' AND ('||
     '(s.billing_model <> ''prepaid_package_cod'' AND p.status=''pending'') OR '||
     '(s.billing_model=''prepaid_package_cod'' AND ('||
