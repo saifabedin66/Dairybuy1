@@ -44,7 +44,25 @@ VALUES
   ('e6410000-0000-4000-8000-000000000031',10000,'INR','cod','pending','cod'),
   ('e6410000-0000-4000-8000-000000000032',5000,'INR','cod','pending','cod');
 
--- Partial wallet use: 6,000 paise of 10,000 leaves exactly 4,000 COD.
+-- The full-wallet cancellation RPC requires the same reservation-ledger evidence
+-- as an ordinary COD order. Seed one disposable reserved unit for this fixture.
+WITH chosen AS (
+  SELECT id FROM public.inventory
+  WHERE service_area_id='00000000-0000-0000-0000-000000000001'
+  ORDER BY id LIMIT 1
+), reserved AS (
+  UPDATE public.inventory i
+  SET reserved_stock=i.reserved_stock+1,updated_at=now()
+  FROM chosen c WHERE i.id=c.id
+  RETURNING i.id
+)
+INSERT INTO public.inventory_movements(inventory_id,change_amount,movement_type,reference_id,notes,created_by)
+SELECT id,1,'order_reservation','e6410000-0000-4000-8000-000000000032',
+       'P6.4 full-wallet cancellation fixture reservation',
+       'e6410000-0000-4000-8000-000000000002'
+FROM reserved;
+
+-- Partial wallet use: the full available 7,000 paise leaves exactly 3,000 COD.
 SELECT set_config('request.jwt.claim.sub','e6410000-0000-4000-8000-000000000001',true);
 SELECT set_config('request.jwt.claims',
   '{"sub":"e6410000-0000-4000-8000-000000000001","role":"authenticated"}',true);
@@ -54,25 +72,25 @@ RESET ROLE;
 SELECT extensions.is(
   (SELECT wallet_applied_paise FROM private.apply_customer_wallet_to_cod_order(
     'e6410000-0000-4000-8000-000000000031')),
-  6000,
-  'partial wallet debit applies only the available balance portion'
+  7000,
+  'partial wallet debit applies the full available wallet balance'
 );
 SELECT extensions.is(
   (SELECT remaining_cod_paise FROM private.apply_customer_wallet_to_cod_order(
     'e6410000-0000-4000-8000-000000000031')),
-  4000,
+  3000,
   'remaining COD payable is the exact order remainder'
 );
 SELECT extensions.is(
   (SELECT balance_paise FROM public.customer_wallet_accounts
    WHERE customer_id='e6410000-0000-4000-8000-000000000001'),
-  1000::bigint,
+  0::bigint,
   'wallet balance decreases by the exact applied amount'
 );
 SELECT extensions.is(
   (SELECT count(*)::integer FROM public.customer_wallet_transactions
    WHERE source_type='order_payment' AND source_id='e6410000-0000-4000-8000-000000000031'
-     AND direction='debit' AND amount_paise=6000),
+     AND direction='debit' AND amount_paise=7000),
   1,
   'partial wallet application creates one exact debit ledger entry'
 );
@@ -80,7 +98,7 @@ SELECT extensions.is(
   (SELECT amount_paise FROM public.payments
    WHERE order_id='e6410000-0000-4000-8000-000000000031'
      AND gateway='cod' AND method='cod' AND status='pending'),
-  4000,
+  3000,
   'partial wallet application leaves a pending COD payment for the remainder'
 );
 SELECT extensions.is(
@@ -120,7 +138,7 @@ SELECT extensions.is(
 SELECT extensions.is(
   (SELECT count(*)::integer FROM public.payments
    WHERE order_id='e6410000-0000-4000-8000-000000000031'
-     AND gateway='cod' AND method='cod' AND status='pending' AND amount_paise=4000),
+     AND gateway='cod' AND method='cod' AND status='pending' AND amount_paise=3000),
   1,
   'partial-wallet cancellation leaves the unpaid COD payment pending and unchanged'
 );
