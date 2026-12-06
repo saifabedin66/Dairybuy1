@@ -422,7 +422,7 @@ BEGIN
   FOR v_day IN
     SELECT a.* FROM public.subscription_day_allocations a
     WHERE a.subscription_id=v_sub.id
-      AND (a.status='cancelled' OR EXISTS (SELECT 1 FROM public.subscription_skip_records sr
+      AND (a.status IN ('cancelled','partially_refunded') OR EXISTS (SELECT 1 FROM public.subscription_skip_records sr
         WHERE sr.subscription_id=a.subscription_id AND sr.skip_date=a.delivery_date))
     ORDER BY a.delivery_date,a.id
     FOR UPDATE
@@ -449,7 +449,7 @@ BEGIN
   FOR v_day IN
     SELECT a.* FROM public.subscription_day_allocations a
     WHERE a.subscription_id=v_sub.id
-      AND (a.status='cancelled' OR EXISTS (SELECT 1 FROM public.subscription_skip_records sr
+      AND (a.status IN ('cancelled','partially_refunded') OR EXISTS (SELECT 1 FROM public.subscription_skip_records sr
         WHERE sr.subscription_id=a.subscription_id AND sr.skip_date=a.delivery_date))
     ORDER BY a.delivery_date,a.id
     FOR UPDATE
