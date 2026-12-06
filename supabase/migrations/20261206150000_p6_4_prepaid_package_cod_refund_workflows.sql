@@ -377,7 +377,7 @@ CREATE OR REPLACE FUNCTION public.record_primary_admin_subscription_package_coll
   p_subscription_id uuid,p_idempotency_key uuid,p_receipt_reference text DEFAULT NULL,p_collection_notes text DEFAULT NULL
 )
 RETURNS TABLE(collection_id uuid,subscription_id uuid,amount_collected_paise integer,was_replayed boolean)
-LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path=''
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=''
 AS $$ SELECT * FROM private.record_primary_admin_subscription_package_collection(
   p_subscription_id,p_idempotency_key,p_receipt_reference,p_collection_notes
 ); $$;
@@ -476,7 +476,7 @@ CREATE OR REPLACE FUNCTION public.request_subscription_refund(
   p_subscription_id uuid,p_amount_paise integer,p_customer_reason text,p_idempotency_key uuid
 )
 RETURNS TABLE(refund_request_id uuid,status text,eligible_amount_paise integer,requested_amount_paise integer,was_replayed boolean)
-LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path=''
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=''
 AS $$ SELECT * FROM private.request_subscription_refund(p_subscription_id,p_amount_paise,p_customer_reason,p_idempotency_key); $$;
 REVOKE ALL ON FUNCTION public.request_subscription_refund(uuid,integer,text,uuid) FROM PUBLIC,anon,service_role;
 GRANT EXECUTE ON FUNCTION public.request_subscription_refund(uuid,integer,text,uuid) TO authenticated;
@@ -559,7 +559,7 @@ CREATE OR REPLACE FUNCTION public.review_subscription_refund(
   p_refund_request_id uuid,p_decision text,p_decision_reason text
 )
 RETURNS TABLE(refund_request_id uuid,status text,wallet_balance_paise bigint,was_replayed boolean)
-LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path=''
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=''
 AS $$ SELECT * FROM private.review_subscription_refund(p_refund_request_id,p_decision,p_decision_reason); $$;
 REVOKE ALL ON FUNCTION public.review_subscription_refund(uuid,text,text) FROM PUBLIC,anon,service_role;
 GRANT EXECUTE ON FUNCTION public.review_subscription_refund(uuid,text,text) TO authenticated;
