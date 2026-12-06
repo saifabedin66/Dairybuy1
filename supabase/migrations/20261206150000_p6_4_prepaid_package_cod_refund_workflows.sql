@@ -92,7 +92,9 @@ BEGIN
   END IF;
   RETURN QUERY SELECT v_order.order_id,v_order.order_number,v_wallet.remaining_cod_paise,
     v_wallet.wallet_applied_paise,(v_order.was_replayed OR v_wallet.was_replayed);
-END;REVOKE ALL ON FUNCTION private.create_cod_order_with_wallet(uuid,uuid,date,uuid,text,boolean)
+END;
+$wallet_create$;
+REVOKE ALL ON FUNCTION private.create_cod_order_with_wallet(uuid,uuid,date,uuid,text,boolean)
   FROM PUBLIC,anon,authenticated,service_role;
 
 CREATE OR REPLACE FUNCTION public.create_cod_order_with_wallet(
