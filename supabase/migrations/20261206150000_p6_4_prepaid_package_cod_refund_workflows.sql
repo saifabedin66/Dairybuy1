@@ -85,7 +85,7 @@ BEGIN
   IF p_use_wallet THEN
     SELECT * INTO v_wallet FROM private.apply_customer_wallet_to_cod_order(v_order.order_id);
   ELSE
-    SELECT v_order.order_id,0::integer,v_order.total_paise,false INTO v_wallet;
+    SELECT v_order.order_id AS order_id,0::integer AS wallet_applied_paise,v_order.total_paise AS remaining_cod_paise,false AS was_replayed INTO v_wallet;
   END IF;
   RETURN QUERY SELECT v_order.order_id,v_order.order_number,v_wallet.remaining_cod_paise,
     v_wallet.wallet_applied_paise,(v_order.was_replayed OR v_wallet.was_replayed);
