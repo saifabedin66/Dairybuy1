@@ -60,16 +60,18 @@ export async function POST(request: Request) {
         typeof body["deliveryDate"] !== "string" || !datePattern.test(body["deliveryDate"]) ||
         typeof body["idempotencyKey"] !== "string" || !idempotencyKeyPattern.test(body["idempotencyKey"]) ||
         (body["deliveryNotes"] !== undefined && body["deliveryNotes"] !== null &&
-          (typeof body["deliveryNotes"] !== "string" || body["deliveryNotes"].length > 500))) {
+          (typeof body["deliveryNotes"] !== "string" || body["deliveryNotes"].length > 500)) ||
+        (body["useWallet"] !== undefined && typeof body["useWallet"] !== "boolean")) {
       return NextResponse.json({ success: false, error: "Address, delivery slot, delivery date and a valid idempotency key are required." }, { status: 400, headers });
     }
 
-    const { data, error } = await supabase.rpc("create_cod_order", {
+    const { data, error } = await (supabase.rpc as unknown as (name: string, args: Record<string, unknown>) => Promise<{ data: Array<{ order_id: string; order_number: string; total_paise: number; wallet_applied_paise: number; was_replayed: boolean }> | null; error: { code?: string; message?: string } | null }>).call(supabase, "create_cod_order_with_wallet", {
       p_address_id: body["addressId"],
       p_delivery_slot_id: body["deliverySlotId"],
       p_delivery_date: body["deliveryDate"],
       p_idempotency_key: body["idempotencyKey"],
       p_delivery_notes: typeof body["deliveryNotes"] === "string" ? body["deliveryNotes"] : null,
+      p_use_wallet: body["useWallet"] === true,
     });
     if (error) {
       console.error("[api/orders] COD order RPC rejected:", error.code, error.message);
@@ -90,7 +92,8 @@ export async function POST(request: Request) {
         orderNumber: order.order_number,
         totalPaise: order.total_paise,
         paymentMethod: "cod",
-        paymentStatus: "pending",
+        paymentStatus: order.total_paise === 0 ? "captured" : "pending",
+        walletAppliedPaise: order.wallet_applied_paise,
         status: "pending_confirmation",
         replayed: Boolean(order.was_replayed),
       },
