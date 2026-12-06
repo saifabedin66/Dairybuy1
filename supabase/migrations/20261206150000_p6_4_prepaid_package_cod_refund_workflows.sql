@@ -298,19 +298,32 @@ FOR EACH ROW EXECUTE FUNCTION private.p6_4_mark_skipped_allocation();
 CREATE OR REPLACE FUNCTION private.p6_4_cancel_remaining_allocations()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
-AS $$
+AS $
+DECLARE
+  v_today date := (now() AT TIME ZONE 'Asia/Kolkata')::date;
+  v_local_time time := (now() AT TIME ZONE 'Asia/Kolkata')::time;
+  v_cutoff time;
 BEGIN
-  IF NEW.status='cancelled' AND OLD.status IS DISTINCT FROM NEW.status THEN
+  IF NEW.status='cancelled' AND OLD.status IS DISTINCT FROM NEW.status
+     AND NEW.billing_model='prepaid_package_cod' THEN
+    SELECT ds.cancellation_deadline_time INTO v_cutoff
+    FROM public.delivery_slots ds WHERE ds.id=NEW.delivery_slot_id;
     UPDATE public.subscription_day_allocations a
     SET status='cancelled',updated_at=now()
     WHERE a.subscription_id=NEW.id AND a.status='scheduled'
-      AND NOT EXISTS (SELECT 1 FROM public.subscription_deliveries d
-        WHERE d.subscription_id=a.subscription_id AND d.delivery_date=a.delivery_date
-          AND d.status='delivered');
+      AND (
+        a.delivery_date>v_today
+        OR (a.delivery_date=v_today AND v_cutoff IS NOT NULL AND v_local_time<v_cutoff)
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.subscription_deliveries d
+        WHERE d.subscription_id=NEW.id AND d.delivery_date=a.delivery_date
+          AND d.status IN ('assigned','out_for_delivery','delivered')
+      );
   END IF;
   RETURN NEW;
 END;
-$$;
+$;
 REVOKE ALL ON FUNCTION private.p6_4_cancel_remaining_allocations() FROM PUBLIC,anon,authenticated,service_role;
 DROP TRIGGER IF EXISTS p6_4_cancel_remaining_allocations ON public.subscriptions;
 CREATE TRIGGER p6_4_cancel_remaining_allocations
