@@ -99,6 +99,7 @@ test.describe("Customer subscription checkout",()=>{
     await expect(page.getByText("Active",{exact:true})).toBeVisible();
     await expect(page.getByRole("heading",{name:"Prepaid package & refund requests"})).toBeVisible();
     await expect(page.getByText("Your package is paid once at the first delivery.",{exact:false})).toBeVisible();
+    await expect(page.getByText(/Due in cash at first delivery/)).toBeVisible();
   });
 
   test("customer can configure and submit a 30-day milk subscription from the customer UI",async({page,request})=>{
