@@ -537,7 +537,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         await expect(cashAdminPage.getByText("Operator ID", { exact: true })).toBeVisible();
         await expect(cashAdminPage.getByText(adminUserId!, { exact: true })).toBeVisible();
         // P6.3: the Admin closeout page reads the same persisted collection ledger.
-        const closeoutResponse = await cashAdminPage.goto("/admin/cod");
+        const closeoutResponse = await cashAdminPage.goto(`/admin/cod?from=${deliveredOrder!.delivery_date}&to=${deliveredOrder!.delivery_date}`);
         expect(closeoutResponse?.ok()).toBeTruthy();
         await expect(cashAdminPage.getByRole("heading", { name: "Primary Admin closeout summary" })).toBeVisible();
         // The closeout view is intentionally aggregated by business date, area and slot;
