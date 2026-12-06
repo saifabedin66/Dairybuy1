@@ -305,7 +305,6 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.subscription_package_cash_collections c WHERE c.subscription_id=v_sub.id) THEN
     RAISE EXCEPTION 'No verified package cash collection exists; unpaid subscriptions are not refundable' USING ERRCODE='23514';
   END IF;
-  SELECT p.* INTO v_payment_dummy FROM public.payments p WHERE false;
   FOR v_day IN
     SELECT a.* FROM public.subscription_day_allocations a
     WHERE a.subscription_id=v_sub.id
