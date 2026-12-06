@@ -198,3 +198,56 @@ P6.4 code is implemented on `feat/p5-closeout` and remains unmerged pending fina
 - P6.4 pgTAP contracts and checkout E2E coverage are wired into CI. No production database, deployment or merge change.
 
 **Release gate:** all CI checks must pass on the exact reviewed PR head; then review the complete P6 diff and migration plan. Keep PR #3 open until the owner separately approves merge. No production migration/deployment is authorized.
+
+
+---
+
+## P6 Remaining Implementation Master Checklist — 2026-12-06
+
+**Execution branch:** `feat/p5-closeout`  
+**PR:** #3 — keep open and unmerged until owner review  
+**Current reviewed head at planning time:** `671f86af1e119ff97b8bfc3cb9c767c0d1743cae`  
+**Current exact-head CI:** `database-rbac` success; `verify` success; `auth-e2e` failed during disposable Supabase startup because host port `54322` was already allocated. Browser tests were skipped. Storefront performance passed. This is an infrastructure/configuration failure, not yet an application test result.
+
+### Completion matrix
+
+| Workstream | Existing implementation | Remaining work / acceptance gate |
+|---|---|---|
+| P6.0 Baseline and scope | Existing P6 plan, migrations, PR diff and COD contracts inspected | Complete a fresh full-diff/state-machine audit; confirm base branch parity, migration ordering and no hidden online-payment changes |
+| P6.1 COD collection | Primary Admin-only DB boundary, server-derived order amount, collection ledger reuse, audit path and pgTAP contract | Validate full behavior and authorization matrix; verify replay/conflict/concurrency and delivery-vs-payment independence; add missing regression/E2E evidence if absent |
+| P6.2 Admin collection UX | Admin action/detail UI changed to avoid client amount | Complete browser journey, mobile rendering, stale/replay/error states, and customer/anonymous denial |
+| P6.3 COD closeout | Primary Admin aggregate RPC and date/area/slot summary with contract + behavior tests | Verify timezone boundaries, filtering/pagination, pending/unverified/disputed/variance arithmetic and independent SQL totals; complete UI journey |
+| P6.4-A Package contract | Owner-approved prepaid COD contract recorded | Verify only new subscriptions use prepaid model and legacy rows remain untouched |
+| P6.4-B Package collection | Package-level COD record and first-delivery collection action | Verify amount, collector, idempotency, replay, concurrent collection, first delivery only, and no daily receivables |
+| P6.4-C Day allocation/scheduler | Integer-paise frozen allocations and subsequent-delivery gate | Verify 7/30-day allocation sums, deterministic remainder, timezone/cutoff behavior, skipped day isolation, scheduler replay/concurrency and no early next-day delivery |
+| P6.4-D Refund requests/wallet | Full/partial requests, reservations, Primary Admin decision, wallet ledger credit | Verify collected-payment cap, exact remaining allocation, pending reservation release, duplicate/concurrent approvals, rejection, atomicity, no withdrawal, RLS and customer isolation |
+| P6.4-E Customer UI | Subscription/wallet/refund status surfaces added | Verify all lifecycle states, clear pending-vs-approved distinction, no false "refunded" claim, mobile behavior, ownership and wallet history |
+| P6.4-F Admin UI | Refund queue/evidence and approve/reject actions added | Verify immutable evidence, eligible maximum, reason validation, stale decisions, replay, permission denial and success only after DB commit |
+| P6.4-G Wallet redemption | One-time COD wallet application and pre-delivery cancellation restoration added | Verify balance locking, partial/full wallet use, no negative balance, exact COD remainder, cancellation restoration exactly once, and closeout exclusion when cash due is zero |
+| P6.5 Regression/security/release | pgTAP contracts wired into database job; unit/type/lint/build CI green on latest attempt | Fix CI startup collision; run full exact-head database, verify, E2E, mobile, performance and build gates; review every migration/grant/RLS/search_path and prohibited gateway diff; publish final evidence |
+
+### Ordered implementation sequence
+
+1. **P6-A — Restore trustworthy CI first.** Diagnose why the disposable Supabase database cannot bind `54322` in `auth-e2e`. Inspect `supabase/config.toml`, workflow concurrency and startup helper. Use a deterministic isolated port/project configuration or remove the actual port collision without weakening isolation. Keep bounded startup retries and ensure cleanup. Re-run exact-head CI.
+2. **P6-B — Freeze the P6 state-transition and data contract.** Build a source-backed matrix for one-time COD, subscription package COD, delivery state, cash collection, verification, refund request/reservation, wallet credit/debit/reversal and legacy subscription billing. Record actor, preconditions, mutations, replay result and audit event for every transition.
+3. **P6-C — Finish P6.1/P6.2.** Complete collection security and Admin UI tests; delivery completion must never capture COD; only the Primary Admin can record/verify collection; browser never supplies financial amount.
+4. **P6-D — Finish P6.3.** Reconcile the aggregate closeout against independent SQL for Kolkata date/area/slot and all collection states. Do not create a staff custody workflow or infer handover.
+5. **P6-E — Finish P6.4 package lifecycle.** Validate new-vs-legacy coexistence, package first-delivery collection, day allocation, scheduler gate, skip/cancel refund eligibility, refund request reservation, Primary Admin decision and atomic wallet credit.
+6. **P6-F — Finish wallet redemption/reversal.** Validate wallet debit at one-time COD checkout, payment amount due, exact-once restore on eligible cancellation and no phantom cash collection.
+7. **P6-G — Customer/Admin end-to-end review.** Verify responsive UI and every status/error path against database state; customer isolation and Primary Admin authorization are mandatory.
+8. **P6-H — Security and regression closeout.** Review migrations and functions for transaction boundaries, row locks, idempotency, actor derivation, grants, RLS, SECURITY DEFINER search_path, audit atomicity and historical data safety. Run all relevant P3/P4/P5/P6 database suites, unit tests, lint, typecheck, build, Playwright and performance checks.
+9. **P6-I — Final report.** Record exact final SHA, all workflow/job IDs and conclusions, changed files, migration list, tested behaviors, known limitations and explicit exclusions. Keep PR #3 open pending separate owner approval.
+
+### Explicitly excluded / release boundaries
+
+- No Razorpay, online gateway, provider SDK, webhook, gateway refund or gateway credentials.
+- No cash/bank/UPI refund payout; approved refunds are internal non-withdrawable wallet credits only.
+- No new staff roles, second Admin identity or invented cash-custody/handover model.
+- No production/hosted Supabase migration, production deployment, production scheduler/configuration change or merge to `main` without separate explicit owner approval.
+- Do not rewrite migration history, force-push, or silently convert legacy subscriptions.
+
+### Current execution checkpoint
+
+- P6.1–P6.4 implementation exists in the branch, but implementation presence is not equivalent to phase completion.
+- Latest CI database-RBAC and verify jobs succeeded. Auth E2E failed before application build/tests because Docker could not bind `0.0.0.0:54322` (`address already in use`); a prior container image pull also hit registry rate limiting. Performance job succeeded.
+- **Next action:** resolve and verify the disposable Supabase port conflict, then resume P6-C in order. No application code should be changed solely to mask this runner failure.
