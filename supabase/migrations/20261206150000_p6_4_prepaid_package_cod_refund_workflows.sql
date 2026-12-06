@@ -353,8 +353,16 @@ BEGIN
   IF NOT FOUND OR v_payment.status<>'pending' OR v_payment.amount_paise<>v_sub.total_paise THEN
     RAISE EXCEPTION 'A matching unpaid full-package COD payment is required' USING ERRCODE='23514';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.subscription_deliveries d
-    WHERE d.subscription_id=v_sub.id AND d.status IN ('out_for_delivery','delivered')) THEN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.subscription_deliveries d
+    WHERE d.subscription_id=v_sub.id AND d.status IN ('out_for_delivery','delivered')
+      AND NOT EXISTS (
+        SELECT 1 FROM public.subscription_deliveries prior
+        WHERE prior.subscription_id=d.subscription_id
+          AND prior.delivery_date<d.delivery_date
+          AND prior.status IN ('out_for_delivery','delivered')
+      )
+  ) THEN
     RAISE EXCEPTION 'Package cash can be recorded only at the first actual delivery' USING ERRCODE='23514';
   END IF;
   INSERT INTO public.subscription_package_cash_collections(
