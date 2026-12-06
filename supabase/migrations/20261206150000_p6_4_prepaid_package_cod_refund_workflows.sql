@@ -2,6 +2,111 @@
 -- Additive only. Existing subscription rows remain legacy_per_delivery.
 BEGIN;
 
+-- One-time COD orders may optionally consume wallet credits. The persisted order total
+-- becomes the remaining COD payable; the gross subtotal/fee and wallet debit remain auditable.
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS wallet_applied_paise integer NOT NULL DEFAULT 0
+  CHECK (wallet_applied_paise >= 0);
+
+ALTER TABLE public.orders DROP CONSTRAINT IF EXISTS chk_order_total_match;
+ALTER TABLE public.orders ADD CONSTRAINT chk_order_total_match CHECK (
+  total_paise = subtotal_paise + delivery_fee_paise
+    - COALESCE(subscription_discount_paise,0) - wallet_applied_paise
+);
+
+CREATE OR REPLACE FUNCTION private.apply_customer_wallet_to_cod_order(p_order_id uuid)
+RETURNS TABLE(order_id uuid,wallet_applied_paise integer,remaining_cod_paise integer,was_replayed boolean)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=''
+AS $
+DECLARE v_actor uuid:=auth.uid(); v_order public.orders%ROWTYPE; v_wallet public.customer_wallet_accounts%ROWTYPE;
+  v_existing public.customer_wallet_transactions%ROWTYPE; v_apply integer; v_remaining integer; v_payment public.payments%ROWTYPE;
+BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+  SELECT o.* INTO v_order FROM public.orders o
+  WHERE o.id=p_order_id AND o.customer_id=v_actor FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Order not found' USING ERRCODE='P0002'; END IF;
+  IF v_order.order_type<>'one_time' OR v_order.payment_method<>'cod' THEN
+    RAISE EXCEPTION 'Wallet can currently be used only on one-time COD orders' USING ERRCODE='23514';
+  END IF;
+  SELECT t.* INTO v_existing FROM public.customer_wallet_transactions t
+  WHERE t.source_type='order_payment' AND t.source_id=v_order.id AND t.direction='debit' FOR UPDATE;
+  IF FOUND THEN
+    RETURN QUERY SELECT v_order.id,v_order.wallet_applied_paise,v_order.total_paise,true; RETURN;
+  END IF;
+  IF v_order.status NOT IN ('pending_confirmation','confirmed') OR v_order.payment_status<>'pending'::public.payment_status_enum
+     OR v_order.wallet_applied_paise<>0 THEN
+    RAISE EXCEPTION 'This order is no longer eligible for wallet application' USING ERRCODE='23514';
+  END IF;
+  SELECT p.* INTO v_payment FROM public.payments p
+  WHERE p.order_id=v_order.id AND p.gateway='cod' AND p.method='cod' AND p.status='pending' FOR UPDATE;
+  IF NOT FOUND OR v_payment.amount_paise<>v_order.total_paise THEN
+    RAISE EXCEPTION 'Matching unpaid COD payment is required before wallet application' USING ERRCODE='23514';
+  END IF;
+  SELECT w.* INTO v_wallet FROM public.customer_wallet_accounts w WHERE w.customer_id=v_actor FOR UPDATE;
+  IF NOT FOUND OR v_wallet.balance_paise<=0 THEN
+    RETURN QUERY SELECT v_order.id,0,v_order.total_paise,false; RETURN;
+  END IF;
+  v_apply:=least(v_wallet.balance_paise,v_order.total_paise)::integer;
+  v_remaining:=v_order.total_paise-v_apply;
+  INSERT INTO public.customer_wallet_transactions(
+    wallet_account_id,customer_id,direction,amount_paise,source_type,source_id,idempotency_key,description
+  ) VALUES(v_wallet.id,v_actor,'debit',v_apply,'order_payment',v_order.id,v_order.id,
+    'Wallet applied to Dairybuy order '||v_order.order_number);
+  UPDATE public.customer_wallet_accounts SET balance_paise=balance_paise-v_apply,updated_at=now()
+  WHERE id=v_wallet.id;
+  UPDATE public.orders SET wallet_applied_paise=v_apply,total_paise=v_remaining,
+    payment_status=CASE WHEN v_remaining=0 THEN 'captured'::public.payment_status_enum ELSE 'pending'::public.payment_status_enum END,
+    updated_at=now()
+  WHERE id=v_order.id;
+  UPDATE public.payments SET amount_paise=v_remaining,
+    status=CASE WHEN v_remaining=0 THEN 'captured' ELSE 'pending' END,updated_at=now()
+  WHERE id=v_payment.id;
+  INSERT INTO public.audit_logs(user_id,action,table_name,record_id,old_values,new_values)
+  VALUES(v_actor,'wallet.applied_to_order','orders',v_order.id::text,
+    jsonb_build_object('total_paise',v_order.total_paise,'wallet_applied_paise',0),
+    jsonb_build_object('total_paise',v_remaining,'wallet_applied_paise',v_apply));
+  RETURN QUERY SELECT v_order.id,v_apply,v_remaining,false;
+END;
+$;
+REVOKE ALL ON FUNCTION private.apply_customer_wallet_to_cod_order(uuid) FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION private.create_cod_order_with_wallet(
+  p_address_id uuid,p_delivery_slot_id uuid,p_delivery_date date,p_idempotency_key uuid,
+  p_delivery_notes text DEFAULT NULL,p_use_wallet boolean DEFAULT false
+)
+RETURNS TABLE(order_id uuid,order_number varchar,total_paise integer,wallet_applied_paise integer,was_replayed boolean)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=''
+AS $
+DECLARE v_order record; v_wallet record;
+BEGIN
+  SELECT * INTO v_order FROM private.create_cod_order(
+    p_address_id,p_delivery_slot_id,p_delivery_date,p_idempotency_key,p_delivery_notes
+  );
+  IF p_use_wallet THEN
+    SELECT * INTO v_wallet FROM private.apply_customer_wallet_to_cod_order(v_order.order_id);
+  ELSE
+    SELECT v_order.order_id,0::integer,v_order.total_paise,false INTO v_wallet;
+  END IF;
+  RETURN QUERY SELECT v_order.order_id,v_order.order_number,v_wallet.remaining_cod_paise,
+    v_wallet.wallet_applied_paise,(v_order.was_replayed OR v_wallet.was_replayed);
+END;
+$;
+REVOKE ALL ON FUNCTION private.create_cod_order_with_wallet(uuid,uuid,date,uuid,text,boolean)
+  FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION public.create_cod_order_with_wallet(
+  p_address_id uuid,p_delivery_slot_id uuid,p_delivery_date date,p_idempotency_key uuid,
+  p_delivery_notes text DEFAULT NULL,p_use_wallet boolean DEFAULT false
+)
+RETURNS TABLE(order_id uuid,order_number varchar,total_paise integer,wallet_applied_paise integer,was_replayed boolean)
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path=''
+AS $ SELECT * FROM private.create_cod_order_with_wallet(
+  p_address_id,p_delivery_slot_id,p_delivery_date,p_idempotency_key,p_delivery_notes,p_use_wallet
+); $;
+REVOKE ALL ON FUNCTION public.create_cod_order_with_wallet(uuid,uuid,date,uuid,text,boolean)
+  FROM PUBLIC,anon,service_role;
+GRANT EXECUTE ON FUNCTION public.create_cod_order_with_wallet(uuid,uuid,date,uuid,text,boolean) TO authenticated;
+
 -- Only subscriptions created after this migration enter the new prepaid COD model.
 CREATE OR REPLACE FUNCTION private.p6_4_mark_new_subscription_billing_model()
 RETURNS trigger
@@ -90,7 +195,7 @@ CREATE OR REPLACE FUNCTION private.p6_4_apply_day_allocation_to_order()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
-DECLARE v_allocation integer; v_model text; v_payment_captured boolean; v_daily_subtotal bigint;
+DECLARE v_allocation integer; v_model text; v_payment_captured boolean; v_daily_subtotal bigint; v_daily_fee integer;
 BEGIN
   IF NEW.order_type<>'subscription' OR NEW.subscription_id IS NULL THEN RETURN NEW; END IF;
   SELECT s.billing_model INTO v_model FROM public.subscriptions s WHERE s.id=NEW.subscription_id;
@@ -101,15 +206,16 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Prepaid subscription day allocation is missing' USING ERRCODE='23514'; END IF;
   SELECT EXISTS (SELECT 1 FROM public.subscription_package_cash_collections c WHERE c.subscription_id=NEW.subscription_id)
     INTO v_payment_captured;
-  SELECT COALESCE(SUM(si.price_per_delivery_paise::bigint*si.quantity),0)
-    INTO v_daily_subtotal FROM public.subscription_items si WHERE si.subscription_id=NEW.subscription_id;
-  IF v_daily_subtotal<v_allocation OR v_daily_subtotal>2147483647 THEN
+  SELECT COALESCE(SUM(si.price_per_delivery_paise::bigint*si.quantity),0),
+         COALESCE(MAX(si.delivery_fee_per_delivery_paise),0)
+    INTO v_daily_subtotal,v_daily_fee FROM public.subscription_items si WHERE si.subscription_id=NEW.subscription_id;
+  IF v_daily_subtotal+v_daily_fee<v_allocation OR v_daily_subtotal+v_daily_fee>2147483647 THEN
     RAISE EXCEPTION 'Prepaid day allocation is inconsistent with the frozen daily item price' USING ERRCODE='23514';
   END IF;
   NEW.subtotal_paise:=v_daily_subtotal::integer;
-  NEW.delivery_fee_paise:=0;
+  NEW.delivery_fee_paise:=v_daily_fee;
   NEW.total_paise:=v_allocation;
-  NEW.subscription_discount_paise:=(v_daily_subtotal-v_allocation)::integer;
+  NEW.subscription_discount_paise:=(v_daily_subtotal+v_daily_fee-v_allocation)::integer;
   NEW.payment_method:='cod';
   NEW.payment_status:=CASE WHEN v_payment_captured THEN 'captured'::public.payment_status_enum
                            ELSE 'pending'::public.payment_status_enum END;
