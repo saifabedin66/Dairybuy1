@@ -100,8 +100,8 @@ CREATE OR REPLACE FUNCTION public.create_cod_order_with_wallet(
   p_delivery_notes text DEFAULT NULL,p_use_wallet boolean DEFAULT false
 )
 RETURNS TABLE(order_id uuid,order_number varchar,total_paise integer,wallet_applied_paise integer,was_replayed boolean)
-LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path=''
-AS $ SELECT * FROM private.create_cod_order_with_wallet(
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=''
+AS $wallet_wrapper$ SELECT * FROM private.create_cod_order_with_wallet(
   p_address_id,p_delivery_slot_id,p_delivery_date,p_idempotency_key,p_delivery_notes,p_use_wallet
 ); $wallet_wrapper$;
 REVOKE ALL ON FUNCTION public.create_cod_order_with_wallet(uuid,uuid,date,uuid,text,boolean)
