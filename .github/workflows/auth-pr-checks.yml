@@ -412,11 +412,37 @@ jobs:
         with:
           version: 3.5.0
 
-      # Keep this job's local Postgres port distinct from runner-level services.
-      # Only the disposable auth-e2e stack is changed; no hosted DB is addressed.
-      - name: Select isolated local database port
+      # Choose free high ports at runtime instead of relying on a fixed port that
+      # can already be occupied by runner services or another Supabase process.
+      # This only changes the disposable local stack; no hosted DB is addressed.
+      - name: Select isolated local database ports
+        shell: bash
         run: |
-          sed -i '/^\[db\]/,/^\[/ s/^port = 54322$/port = 55432/' supabase/config.toml
+          python3 - <<'PY'
+          import re
+          import socket
+          from pathlib import Path
+
+          config = Path("supabase/config.toml")
+          source = config.read_text()
+          ports = []
+          for _ in range(2):
+              with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                  sock.bind(("0.0.0.0", 0))
+                  ports.append(sock.getsockname()[1])
+
+          db_start = source.index("[db]")
+          next_section = source.find("\\n[", db_start + 1)
+          if next_section == -1:
+              next_section = len(source)
+          prefix, db_section, suffix = source[:db_start], source[db_start:next_section], source[next_section:]
+          db_section, count_port = re.subn(r"(?m)^port\\s*=\\s*\\d+\\s*$", f"port = {ports[0]}", db_section, count=1)
+          db_section, count_shadow = re.subn(r"(?m)^shadow_port\\s*=\\s*\\d+\\s*$", f"shadow_port = {ports[1]}", db_section, count=1)
+          if count_port != 1 or count_shadow != 1:
+              raise SystemExit("Could not safely update Supabase db and shadow ports")
+          config.write_text(prefix + db_section + suffix)
+          print(f"Selected disposable Supabase DB ports: {ports[0]}, {ports[1]}")
+          PY
 
       # No project ref, hosted token, DB password, or remote flag is supplied.
       - name: Start isolated local Supabase + Mailpit
