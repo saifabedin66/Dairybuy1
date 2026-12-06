@@ -429,7 +429,7 @@ jobs:
           config = Path("supabase/config.toml")
           source = config.read_text()
           ports = []
-          for _ in range(2):
+          for _ in range(4):
               with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
                   sock.bind(("0.0.0.0", 0))
                   ports.append(sock.getsockname()[1])
@@ -443,11 +443,20 @@ jobs:
           db_section, count_shadow = re.subn(r"(?m)^shadow_port\s*=\s*\d+\s*$", f"shadow_port = {ports[1]}", db_section, count=1)
           if count_port != 1 or count_shadow != 1:
               raise SystemExit("Could not safely update Supabase db and shadow ports")
+
+          smtp_start = suffix.index("[local_smtp]")
+          smtp_section = suffix[smtp_start:]
+          smtp_section, count_http = re.subn(r"(?m)^port\s*=\s*\d+\s*$", f"port = {ports[2]}", smtp_section, count=1)
+          smtp_section, count_smtp = re.subn(r"(?m)^smtp_port\s*=\s*\d+\s*$", f"smtp_port = {ports[3]}", smtp_section, count=1)
+          if count_http != 1 or count_smtp != 1:
+              raise SystemExit("Could not safely update Supabase local SMTP ports")
+          suffix = suffix[:smtp_start] + smtp_section
           config.write_text(prefix + db_section + suffix)
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
               env_file.write(f"SUPABASE_DB_PORT={ports[0]}\n")
               env_file.write(f"SUPABASE_SHADOW_DB_PORT={ports[1]}\n")
-          print(f"Selected disposable Supabase DB ports: {ports[0]}, {ports[1]}")
+              env_file.write(f"MAILPIT_API_URL=http://127.0.0.1:{ports[2]}\n")
+          print(f"Selected disposable Supabase DB/SMTP ports: {ports}")
           PY
 
       # No project ref, hosted token, DB password, or remote flag is supplied.
