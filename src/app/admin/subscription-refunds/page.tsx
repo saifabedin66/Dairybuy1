@@ -63,6 +63,15 @@ export default async function AdminSubscriptionRefundsPage({ searchParams }: Pag
             const customer = profileById.get(request.customer_id);
             const collection = collectionBySubscriptionId.get(request.subscription_id);
             const payment = paymentById.get(request.payment_id);
+            const canApprove = Boolean(
+              collection &&
+              payment &&
+              collection.payment_id === payment.id &&
+              collection.amount_collected_paise === payment.amount_paise &&
+              payment.status === "captured" &&
+              payment.gateway === "cod" &&
+              payment.method === "cod"
+            );
             const reservedDays = (requestDaysResult.data ?? [])
               .filter((row) => row.refund_request_id === request.id)
               .map((row) => ({ ...row, allocation: allocationById.get(row.day_allocation_id) }));
@@ -115,8 +124,11 @@ export default async function AdminSubscriptionRefundsPage({ searchParams }: Pag
                     <label className="grid gap-1 text-sm font-semibold text-[#141923]">Decision note
                       <textarea name="decision_reason" required maxLength={500} rows={2} className="rounded-xl border border-[#CBD5E1] p-3 font-normal" placeholder="Reason for approving or rejecting this request" />
                     </label>
+                    {!canApprove ? (
+                      <p className="text-xs text-rose-700">Approval is disabled until the matching full-package COD payment and Primary Admin collection are both recorded as captured.</p>
+                    ) : null}
                     <div className="flex flex-wrap gap-2">
-                      <button name="decision" value="approve" type="submit" className="min-h-11 rounded-xl bg-[#0284C7] px-4 text-sm font-semibold text-white">Approve & credit wallet</button>
+                      <button name="decision" value="approve" type="submit" disabled={!canApprove} className="min-h-11 rounded-xl bg-[#0284C7] px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">Approve & credit wallet</button>
                       <button name="decision" value="reject" type="submit" className="min-h-11 rounded-xl border border-rose-200 bg-rose-50 px-4 text-sm font-semibold text-rose-800">Reject request</button>
                     </div>
                   </form>
