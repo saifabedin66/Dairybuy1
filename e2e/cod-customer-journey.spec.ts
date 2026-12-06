@@ -267,7 +267,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       await page.getByRole("button", { name: "Confirm cancellation" }).click();
       await expect(page.getByText("Order cancelled successfully.", { exact: true })).toBeVisible();
       await expect(page.getByText("Order status", { exact: true }).locator("..").getByText("cancelled", { exact: true })).toBeVisible();
-      await expect(page.getByText("Cash on delivery · no payment due", { exact: true })).toBeVisible();
+      await expect(page.getByText("No payment due", { exact: true })).toBeVisible();
       await expect(page.getByText("This order was cancelled. No payment is due.", { exact: true })).toBeVisible();
 
       // Verify persisted records with a local-only service role client.
