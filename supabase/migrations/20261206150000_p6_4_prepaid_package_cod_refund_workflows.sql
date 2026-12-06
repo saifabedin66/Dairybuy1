@@ -58,7 +58,10 @@ BEGIN
     payment_status=CASE WHEN v_remaining=0 THEN 'captured'::public.payment_status_enum ELSE 'pending'::public.payment_status_enum END,
     updated_at=now()
   WHERE id=v_order.id;
-  UPDATE public.payments SET amount_paise=v_remaining,
+  UPDATE public.payments SET
+    amount_paise=CASE WHEN v_remaining=0 THEN v_apply ELSE v_remaining END,
+    gateway=CASE WHEN v_remaining=0 THEN 'wallet' ELSE 'cod' END,
+    method=CASE WHEN v_remaining=0 THEN 'wallet' ELSE 'cod' END,
     status=CASE WHEN v_remaining=0 THEN 'captured' ELSE 'pending' END,updated_at=now()
   WHERE id=v_payment.id;
   INSERT INTO public.audit_logs(user_id,action,table_name,record_id,old_values,new_values)
