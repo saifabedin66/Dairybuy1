@@ -1,6 +1,6 @@
 -- P6.3 behavior: reconcile authoritative delivered one-time COD records.
 BEGIN;
-SELECT extensions.plan(13);
+SELECT extensions.plan(14);
 
 INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
@@ -35,20 +35,26 @@ VALUES
   ('d3222222-0000-4000-8000-000000000004','d3222222-2222-4222-8222-222222222222',
    'd3222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
    '00000000-0000-0000-0000-000000000011',(now() AT TIME ZONE 'Asia/Kolkata')::date,
-   'd3222222-aaaa-4aaa-8aaa-000000000004','one_time','delivered',8000,0,8000,0,'pending','cod');
+   'd3222222-aaaa-4aaa-8aaa-000000000004','one_time','delivered',8000,0,8000,0,'pending','cod'),
+  ('d3222222-0000-4000-8000-000000000005','d3222222-2222-4222-8222-222222222222',
+   'd3222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
+   '00000000-0000-0000-0000-000000000011',(now() AT TIME ZONE 'Asia/Kolkata')::date,
+   'd3222222-aaaa-4aaa-8aaa-000000000005','one_time','delivered',8000,0,0,8000,'captured','cod');
 
 INSERT INTO public.order_items
   (order_id,product_variant_id,quantity,unit_price_paise,total_price_paise)
 VALUES
   ('d3222222-0000-4000-8000-000000000002','milk-cow-500ml',1,10000,10000),
   ('d3222222-0000-4000-8000-000000000003','milk-cow-500ml',1,12000,12000),
-  ('d3222222-0000-4000-8000-000000000004','milk-cow-500ml',1,8000,8000);
+  ('d3222222-0000-4000-8000-000000000004','milk-cow-500ml',1,8000,8000),
+  ('d3222222-0000-4000-8000-000000000005','milk-cow-500ml',1,8000,8000);
 
 INSERT INTO public.payments(order_id,amount_paise,currency,gateway,status,method)
 VALUES
   ('d3222222-0000-4000-8000-000000000002',10000,'INR','cod','pending','cod'),
   ('d3222222-0000-4000-8000-000000000003',12000,'INR','cod','pending','cod'),
-  ('d3222222-0000-4000-8000-000000000004',8000,'INR','cod','pending','cod');
+  ('d3222222-0000-4000-8000-000000000004',8000,'INR','cod','pending','cod'),
+  ('d3222222-0000-4000-8000-000000000005',8000,'INR','wallet','captured','wallet');
 
 SELECT set_config('request.jwt.claim.sub','d3111111-1111-4111-8111-111111111111',true);
 SELECT set_config('request.jwt.claims',
@@ -72,6 +78,14 @@ SELECT extensions.is(
     'd3222222-0000-4000-8000-000000000002','verify','P6.3 exact cash verified')),
   'captured',
   'one collection is verified through the established payment boundary'
+);
+
+SELECT extensions.is(
+  (SELECT count(*)::bigint FROM public.orders
+   WHERE id='d3222222-0000-4000-8000-000000000005' AND total_paise=0
+     AND wallet_applied_paise=8000 AND payment_status='captured'),
+  1::bigint,
+  'fixture represents a delivered order fully settled by wallet with zero COD payable'
 );
 
 SELECT extensions.is(
