@@ -22,20 +22,20 @@ VALUES
 
 INSERT INTO public.orders
   (id,customer_id,customer_address_id,service_area_id,delivery_slot_id,delivery_date,idempotency_key,
-   order_type,status,subtotal_paise,delivery_fee_paise,total_paise,payment_status,payment_method)
+   order_type,status,subtotal_paise,delivery_fee_paise,total_paise,wallet_applied_paise,payment_status,payment_method)
 VALUES
   ('d3222222-0000-4000-8000-000000000002','d3222222-2222-4222-8222-222222222222',
    'd3222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
    '00000000-0000-0000-0000-000000000011',(now() AT TIME ZONE 'Asia/Kolkata')::date,
-   'd3222222-aaaa-4aaa-8aaa-000000000002','one_time','delivered',10000,0,10000,'pending','cod'),
+   'd3222222-aaaa-4aaa-8aaa-000000000002','one_time','delivered',10000,0,10000,0,'pending','cod'),
   ('d3222222-0000-4000-8000-000000000003','d3222222-2222-4222-8222-222222222222',
    'd3222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
    '00000000-0000-0000-0000-000000000011',(now() AT TIME ZONE 'Asia/Kolkata')::date,
-   'd3222222-aaaa-4aaa-8aaa-000000000003','one_time','delivered',12000,0,12000,'pending','cod'),
+   'd3222222-aaaa-4aaa-8aaa-000000000003','one_time','delivered',12000,0,12000,0,'pending','cod'),
   ('d3222222-0000-4000-8000-000000000004','d3222222-2222-4222-8222-222222222222',
    'd3222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
    '00000000-0000-0000-0000-000000000011',(now() AT TIME ZONE 'Asia/Kolkata')::date,
-   'd3222222-aaaa-4aaa-8aaa-000000000004','one_time','delivered',8000,0,8000,'pending','cod');
+   'd3222222-aaaa-4aaa-8aaa-000000000004','one_time','delivered',8000,0,8000,0,'pending','cod');
 
 INSERT INTO public.order_items
   (order_id,product_variant_id,quantity,unit_price_paise,total_price_paise)
