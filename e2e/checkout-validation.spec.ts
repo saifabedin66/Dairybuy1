@@ -268,7 +268,7 @@ test.describe('Dairybuy customer checkout screen', () => {
     await expect(page.getByRole('link', { name: 'Add an address in your account' })).toHaveAttribute('href', '/account');
     await expect(page.getByRole('heading', { name: '2. Delivery date and slot' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Order summary' })).toBeVisible();
-    await expect(page.getByText(/Pay cash to the delivery agent/)).toBeVisible();
+    await expect(page.getByText(/Pay any remaining cash to the delivery agent/)).toBeVisible();
     await expect(page.getByText(/Razorpay|UPI|card payment/i)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Place COD order' })).toBeDisabled();
   });
