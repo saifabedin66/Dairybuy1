@@ -342,6 +342,8 @@ jobs:
         run: supabase test db supabase/tests/database/p6_4_prepaid_subscription_wallet_schema.test.sql
       - name: Run P6.4 prepaid package and wallet workflow contract regression
         run: supabase test db supabase/tests/database/p6_4_prepaid_subscription_wallet_workflows.test.sql
+      - name: Run P6.4 prepaid package collection and wallet refund behavior regression
+        run: supabase test db supabase/tests/database/p6_4_prepaid_subscription_wallet_behaviour.test.sql
       - name: Run Admin vendor pricing and primary product image security regression
         run: supabase test db supabase/tests/database/admin_vendor_price_write.test.sql
       - name: Run P4.2 physical receipt eligibility contract regression
