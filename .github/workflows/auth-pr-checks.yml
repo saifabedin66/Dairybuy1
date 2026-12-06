@@ -412,6 +412,12 @@ jobs:
         with:
           version: 3.5.0
 
+      # Keep this job's local Postgres port distinct from runner-level services.
+      # Only the disposable auth-e2e stack is changed; no hosted DB is addressed.
+      - name: Select isolated local database port
+        run: |
+          sed -i '/^\[db\]/,/^\[/ s/^port = 54322$/port = 55432/' supabase/config.toml
+
       # No project ref, hosted token, DB password, or remote flag is supplied.
       - name: Start isolated local Supabase + Mailpit
         run: bash .github/scripts/start-supabase-with-retry.sh --exclude imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
@@ -546,7 +552,7 @@ jobs:
           # The auth.users trigger creates a customer role. Promote only the
           # canonical email inside this disposable local database. The P0
           # unique-Admin index remains enabled and is never bypassed.
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           DO $assertions$
           DECLARE
             v_admin_id uuid;
@@ -613,7 +619,7 @@ jobs:
       - name: Assert the customer COD lifecycle persisted exactly as expected
         shell: bash
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           DO $assertions$
           DECLARE
             order_count integer;
@@ -820,7 +826,7 @@ jobs:
 
       - name: Align disposable equal-price vendors for lifecycle E2E
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           UPDATE public.vendor_prices
           SET price_per_delivery_paise = CASE product_variant_id
                 WHEN 'milk-cow-500ml' THEN 4100
@@ -847,14 +853,14 @@ jobs:
         run: npx playwright test e2e/subscription-lifecycle.spec.ts
 
       - name: Seed 51 disposable subscription delivery queue rows
-        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/p5_admin_subscription_delivery_queue_setup.sql
+        run: psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/p5_admin_subscription_delivery_queue_setup.sql
 
       - name: Run Primary Admin subscription delivery queue and operations journey
         run: npx playwright test e2e/admin-subscription-deliveries.spec.ts
 
       - name: Assert subscription queue paging and COD completion invariants
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           DO $assertions$
           DECLARE
             v_deliveries integer;
@@ -907,7 +913,7 @@ jobs:
 
       - name: Assert COD-only subscriptions and no premature delivery
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           DO $assertions$
           DECLARE
             cod_count integer;
