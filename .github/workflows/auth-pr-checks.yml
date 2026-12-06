@@ -432,12 +432,12 @@ jobs:
                   ports.append(sock.getsockname()[1])
 
           db_start = source.index("[db]")
-          next_section = source.find("\\n[", db_start + 1)
+          next_section = source.find("\n[", db_start + 1)
           if next_section == -1:
               next_section = len(source)
           prefix, db_section, suffix = source[:db_start], source[db_start:next_section], source[next_section:]
-          db_section, count_port = re.subn(r"(?m)^port\\s*=\\s*\\d+\\s*$", f"port = {ports[0]}", db_section, count=1)
-          db_section, count_shadow = re.subn(r"(?m)^shadow_port\\s*=\\s*\\d+\\s*$", f"shadow_port = {ports[1]}", db_section, count=1)
+          db_section, count_port = re.subn(r"(?m)^port\s*=\s*\d+\s*$", f"port = {ports[0]}", db_section, count=1)
+          db_section, count_shadow = re.subn(r"(?m)^shadow_port\s*=\s*\d+\s*$", f"shadow_port = {ports[1]}", db_section, count=1)
           if count_port != 1 or count_shadow != 1:
               raise SystemExit("Could not safely update Supabase db and shadow ports")
           config.write_text(prefix + db_section + suffix)
