@@ -132,3 +132,52 @@ The earlier 7-working-day note is not reconfirmed. Do not publish a processing S
 6. Update customer policy copy only after the timeline and eligibility text are finalized.
 
 No production migration/deployment. All work remains on feat/p5-closeout; do not merge until all P6 tasks are complete and final CI is green.
+
+## Owner correction — subscription prepayment model (2026-12-06)
+
+This section supersedes the earlier interim statement that the approved model is COD-per-delivery and that future cancelled days are unpaid. That interpretation was incorrect.
+
+### Confirmed business contract
+
+- Subscription checkout is a **full-package prepayment agreement**, even though the current collection channel is COD.
+- For a 7-day plan, the complete 7-day package amount is due and collected by the delivery agent at the **first delivery**, not separately on each delivery.
+- For a 30-day plan, the customer pays the discounted full-package total at the first delivery. Example: ₹80/day × 30 = ₹2,400 less ₹80 discount = ₹2,320 paid upfront.
+- No later delivery generates another subscription payment receivable. The first-delivery collection settles the package payment.
+- The subscription's checkout-time prices, discount and total are frozen. Per-day allocations must be integer paise and sum exactly to the package total. No floating-point arithmetic.
+- If the customer cancels a specific future delivery before that delivery's configured cutoff, that delivery is skipped and its frozen per-day allocation becomes eligible for a refund request. Example: cancelling Day 4 before its cutoff means Day 4 is not delivered and its Day 4 allocation is refundable; Day 5 remains scheduled.
+- Full subscription cancellation makes all remaining eligible, undelivered days refundable. Already delivered days are consumed and cannot be refunded under this cancellation rule.
+- Customer may request a full or partial amount up to the sum of eligible unused-day allocations. Primary Admin approval is mandatory before wallet credit.
+- Wallet credit is non-withdrawable and may be used only on future Dairybuy orders. No cash/bank/UPI payout or online gateway refund in this phase.
+- The refund must be capped by the actual full-package amount already collected and verified. A payment request, COD activation, delivery completion, or admin approval alone is not proof of collection.
+- Future online payment support may use the same immutable package/day allocation and approval/wallet rules, but provider collection/refund integration is out of scope and requires its own approval.
+
+### Critical code mismatch found
+
+The current repository implementation does **not** match this owner-approved model:
+
+- `20261115131358_phase5_6_subscription_per_delivery_cod.sql` explicitly describes each generated subscription delivery as a separate pending COD receivable.
+- `20261121103107_stage_b_dual_mode_subscription_checkout.sql` creates a subscription-level COD agreement marker with a pending payment row, while delivery generation creates a separate pending COD order/payment for every delivery.
+- `20261122121809_20261122160000_cod_only_subscription_checkout_guard.sql` restricts the payment mode to COD; it does not convert COD into full-package upfront collection.
+- Customer subscription detail currently displays a generic plan total and describes payment collection as following the selected agreement; customer actions currently call skip/cancel RPCs without creating a refund request.
+- Therefore, this is not just an Admin refund screen task. The subscription billing and payment lifecycle, daily delivery amount allocation, cancellation/skip behavior, wallet ledger, customer UI, and Primary Admin review UI must be changed together.
+
+### Revised P6.4 implementation sequence
+
+1. **P6.4-A — Freeze the prepaid COD contract:** record package total, discounts, deterministic per-day paise allocations, first-delivery collection rule, cancellation cutoff semantics, partial/full refund request limits and state transitions.
+2. **P6.4-B — Payment lifecycle redesign:** replace per-delivery COD receivables for new subscriptions with one subscription-level package receivable due at first delivery. The first delivery remains a delivery event; package cash collection must be separately verified and recorded. Do not mark a package paid merely because checkout/activation or first delivery completed.
+3. **P6.4-C — Immutable day allocations:** persist checkout-time per-day package allocation snapshots. Allocation sum must equal the frozen package total exactly; discount remainder distribution must be deterministic. Delivery skips/cancellations must reference these rows, not recalculate from current prices.
+4. **P6.4-D — Refund request and wallet ledger:** create customer refund requests for eligible undelivered days; Primary Admin alone approves/rejects. Approval atomically creates an idempotent wallet credit. Enforce paid-package cap, remaining eligible amount, customer ownership, concurrency safety and no withdrawal.
+5. **P6.4-E — Customer experience:** show total prepaid amount, collection/verification state, delivered/remaining days, per-day allocation, cutoff eligibility, refund request history and non-withdrawable wallet balance/history. A skipped delivery must not be shown as refunded until approval and wallet ledger commit.
+6. **P6.4-F — Primary Admin experience:** request queue, immutable package/payment/day evidence, eligible maximum, requested amount, decision reason, approve/reject actions, audit trail and wallet-credit confirmation. No staff roles or second privileged login.
+7. **P6.4-G — Policy and regression:** update customer refund/cancellation copy with confirmed rules; add pgTAP, server-action, unit and Playwright coverage for billing, cutoff, per-day allocation, refund cap, partial/full request, approval, replay, concurrency, customer isolation and no-withdrawal/no-provider behavior.
+
+### Migration and rollout safeguards
+
+- Use forward-only additive migrations; do not rewrite historical migrations or reinterpret already-created per-delivery payment rows as package payments.
+- New behavior must be versioned or gated so existing subscriptions retain their original payment contract. Audit active/legacy subscriptions and their payment records before migration; do not silently convert them.
+- For new subscriptions, the authoritative package payment must be one subscription-linked payment record. First-delivery COD collection must settle that exact package amount using a dedicated Primary Admin-only, idempotent transaction; delivery status remains independent.
+- Daily generated delivery orders must not create additional COD payment receivables for the new prepaid contract. They may retain their fulfilment/order totals for inventory and operational reporting, but must not double-count subscription revenue or COD due.
+- Do not reuse `public.refunds` as a wallet ledger. Use append-only wallet entries and a refund-request/decision record linked to the exact subscription payment and eligible day allocations.
+- Do not change production/hosted Supabase or deploy. Keep all P6 work on `feat/p5-closeout`; no P6 merge until all P6 tasks are complete and final CI is green.
+
+**Current disposition:** P6.4 implementation is authorized to proceed on the working branch, beginning with database contract/schema design and tests. The earlier P6.4 notes that prohibit wallet refund implementation or assume per-delivery unpaid COD are superseded by this owner-approved contract. No production migration/deployment or merge is authorized.
