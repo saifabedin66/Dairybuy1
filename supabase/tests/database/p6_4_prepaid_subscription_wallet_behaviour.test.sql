@@ -229,10 +229,15 @@ RESET ROLE;
 SELECT pg_catalog.set_config('request.jwt.claim.sub','e6400000-0000-4000-8000-000000000001',true);
 SELECT pg_catalog.set_config('request.jwt.claims',
   '{"sub":"e6400000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-SET LOCAL ROLE authenticated;
+SET LOCAL ROLE service_role;
 UPDATE public.subscription_deliveries
 SET status='delivered',delivered_at=now()
 WHERE id='e6400000-0000-4000-8000-000000000040';
+RESET ROLE;
+SELECT pg_catalog.set_config('request.jwt.claim.sub','e6400000-0000-4000-8000-000000000001',true);
+SELECT pg_catalog.set_config('request.jwt.claims',
+  '{"sub":"e6400000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
 SELECT extensions.is(
   (SELECT subscription_status::text FROM public.cancel_subscription(
     'e6400000-0000-4000-8000-000000000020','Cancel remaining package days')),
