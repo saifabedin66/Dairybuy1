@@ -1,6 +1,6 @@
 -- P6.4 workflow contract: package collection, frozen day allocations and wallet refund boundary.
 BEGIN;
-SELECT extensions.plan(31);
+SELECT extensions.plan(32);
 
 SELECT extensions.ok(to_regprocedure('public.record_primary_admin_subscription_package_collection(uuid,uuid,text,text)') IS NOT NULL,
   'Primary Admin package COD collection RPC exists');
@@ -135,6 +135,15 @@ SELECT extensions.ok(
   position('balance_paise=balance_paise+NEW.wallet_applied_paise' IN pg_get_functiondef(
     'private.p6_4_restore_wallet_on_cancelled_order()'::regprocedure))>0,
   'cancelled wallet-paid orders credit the wallet back exactly once');
+
+SELECT extensions.ok(
+  position('subscription_package_cash_collections' IN pg_get_functiondef(
+    'private.generate_subscription_deliveries(date)'::regprocedure))>0
+  AND position('s.billing_model=''prepaid_package_cod''' IN pg_get_functiondef(
+    'private.generate_subscription_deliveries(date)'::regprocedure))>0
+  AND position('s.billing_model <> ''prepaid_package_cod''' IN pg_get_functiondef(
+    'private.generate_subscription_deliveries(date)'::regprocedure))>0,
+  'scheduler preserves legacy COD generation and gates later prepaid days on verified full-package collection');
 
 SELECT * FROM extensions.finish();
 ROLLBACK;
