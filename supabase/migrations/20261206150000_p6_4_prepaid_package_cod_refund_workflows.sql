@@ -704,7 +704,7 @@ $migration$;
 DO $migration$
 DECLARE
   v_definition text;
-  v_old text:='AND p.gateway=''cod'' AND p.method=''cod'' AND p.status=''pending''';
+  v_pattern text:='AND p\\.gateway=''cod''[[:space:]]+AND p\\.method=''cod''[[:space:]]+AND p\\.status=''pending''';
   v_new text:='AND p.gateway=''cod'' AND p.method=''cod'' AND ('||
     '(s.billing_model <> ''prepaid_package_cod'' AND p.status=''pending'') OR '||
     '(s.billing_model=''prepaid_package_cod'' AND ('||
@@ -718,12 +718,11 @@ BEGIN
   SELECT pg_catalog.pg_get_functiondef(
     'private.generate_subscription_deliveries(date)'::pg_catalog.regprocedure
   ) INTO v_definition;
-  v_count:=(pg_catalog.length(v_definition)-pg_catalog.length(pg_catalog.replace(v_definition,v_old,''))) /
-    pg_catalog.length(v_old);
+  SELECT count(*) INTO v_count FROM pg_catalog.regexp_matches(v_definition,v_pattern,'g');
   IF v_count<>2 THEN
     RAISE EXCEPTION 'Expected two COD payment eligibility predicates in subscription scheduler; found %',v_count;
   END IF;
-  v_definition:=pg_catalog.replace(v_definition,v_old,v_new);
+  v_definition:=pg_catalog.regexp_replace(v_definition,v_pattern,v_new,'g');
   EXECUTE v_definition;
 END;
 $migration$;
