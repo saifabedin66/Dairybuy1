@@ -50,14 +50,15 @@ SELECT set_config('request.jwt.claims',
   '{"sub":"e6410000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
 
+RESET ROLE;
 SELECT extensions.is(
-  (SELECT wallet_applied_paise FROM public.apply_customer_wallet_to_cod_order(
+  (SELECT wallet_applied_paise FROM private.apply_customer_wallet_to_cod_order(
     'e6410000-0000-4000-8000-000000000031')),
   6000,
   'partial wallet debit applies only the available balance portion'
 );
 SELECT extensions.is(
-  (SELECT remaining_cod_paise FROM public.apply_customer_wallet_to_cod_order(
+  (SELECT remaining_cod_paise FROM private.apply_customer_wallet_to_cod_order(
     'e6410000-0000-4000-8000-000000000031')),
   4000,
   'remaining COD payable is the exact order remainder'
@@ -83,7 +84,7 @@ SELECT extensions.is(
   'partial wallet application leaves a pending COD payment for the remainder'
 );
 SELECT extensions.is(
-  (SELECT was_replayed FROM public.apply_customer_wallet_to_cod_order(
+  (SELECT was_replayed FROM private.apply_customer_wallet_to_cod_order(
     'e6410000-0000-4000-8000-000000000031')),
   true,
   'repeating wallet application replays without a second debit'
@@ -96,6 +97,7 @@ SELECT extensions.is(
   'wallet debit replay does not duplicate the debit ledger'
 );
 
+SET LOCAL ROLE authenticated;
 SELECT extensions.is(
   (SELECT resulting_status::text FROM public.cancel_customer_cod_order(
     'e6410000-0000-4000-8000-000000000031')),
@@ -143,8 +145,9 @@ SELECT set_config('request.jwt.claims',
   '{"sub":"e6410000-0000-4000-8000-000000000002","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
 
+RESET ROLE;
 SELECT extensions.is(
-  (SELECT remaining_cod_paise FROM public.apply_customer_wallet_to_cod_order(
+  (SELECT remaining_cod_paise FROM private.apply_customer_wallet_to_cod_order(
     'e6410000-0000-4000-8000-000000000032')),
   0,
   'wallet covering the full order leaves zero COD payable'
