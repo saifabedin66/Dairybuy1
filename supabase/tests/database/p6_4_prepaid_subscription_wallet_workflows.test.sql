@@ -41,9 +41,12 @@ SELECT extensions.ok(
 SELECT extensions.ok(EXISTS (
   SELECT 1 FROM pg_trigger WHERE tgname='p6_4_activate_prepaid_subscription' AND NOT tgisinternal),
   'trusted COD checkout audit events tag only new subscriptions as prepaid');
-SELECT extensions.ok(EXISTS (
-  SELECT 1 FROM pg_trigger WHERE tgname='p6_4_activate_prepaid_subscription' AND NOT tgisinternal),
-  'checkout audit event freezes deterministic daily package allocations');
+SELECT extensions.ok(
+  position('v_payment.amount_paise/v_days' IN pg_get_functiondef(
+    'private.p6_4_activate_prepaid_subscription()'::regprocedure))>0
+  AND position('v_payment.amount_paise%v_days' IN pg_get_functiondef(
+    'private.p6_4_activate_prepaid_subscription()'::regprocedure))>0,
+  'package allocations use integer division and distribute the paise remainder deterministically');
 SELECT extensions.ok(EXISTS (
   SELECT 1 FROM pg_trigger WHERE tgname='p6_4_apply_day_allocation_to_delivery' AND NOT tgisinternal),
   'generated delivery rows use frozen per-day allocations');
