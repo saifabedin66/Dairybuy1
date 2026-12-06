@@ -92,13 +92,14 @@ SELECT extensions.is(
 
 -- First actual delivery is out for delivery; package cash may now be collected.
 INSERT INTO public.subscription_deliveries
-  (id,subscription_id,delivery_date,delivery_slot_id,status,subtotal_paise,
+  (id,subscription_id,delivery_date,delivery_slot_id,status,assigned_staff_id,subtotal_paise,
    delivery_fee_paise,discount_paise,total_paise)
 VALUES
   ('e6400000-0000-4000-8000-000000000040',
    'e6400000-0000-4000-8000-000000000020',
    current_setting('test.p6_4_first_delivery_date')::date,
-   '00000000-0000-0000-0000-000000000011','out_for_delivery',8000,0,0,8000);
+   '00000000-0000-0000-0000-000000000011','out_for_delivery',
+   'e6400000-0000-4000-8000-000000000001',8000,0,0,8000);
 
 SELECT pg_catalog.set_config('request.jwt.claim.sub','e6400000-0000-4000-8000-000000000001',true);
 SELECT pg_catalog.set_config('request.jwt.claims',
