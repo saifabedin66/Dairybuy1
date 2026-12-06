@@ -139,6 +139,13 @@ SELECT extensions.ok(
   'cancelled wallet-paid orders credit the wallet back exactly once');
 
 SELECT extensions.ok(
+  position('gateway=''wallet'' AND method=''wallet''' IN pg_get_functiondef(
+    'private.p6_4_restore_wallet_on_cancelled_order()'::regprocedure))>0
+  AND position('amount_paise=NEW.wallet_applied_paise' IN pg_get_functiondef(
+    'private.p6_4_restore_wallet_on_cancelled_order()'::regprocedure))>0,
+  'cancelling a fully wallet-paid COD order reverses the matching captured wallet payment as well as restoring the wallet balance');
+
+SELECT extensions.ok(
   position('subscription_package_cash_collections' IN pg_get_functiondef(
     'private.generate_subscription_deliveries(date)'::regprocedure))>0
   AND position('s.billing_model=''prepaid_package_cod''' IN pg_get_functiondef(
