@@ -182,3 +182,19 @@ P6.4 is expanded to include the subscription payment lifecycle changes required 
 - Current repository uses COD-per-delivery payment receivables; P6.4 must safely migrate the *new-subscription* contract without rewriting historical migrations or silently converting existing subscriptions. Audit legacy subscriptions and keep their old payment behavior intact.
 - Customer-facing subscription details, skip/cancel request flow, wallet display/history and public refund policy must change alongside the Primary Admin refund queue and decision UI.
 - P6.4 must add database-level tests for upfront collection, day allocations, cancellation cutoffs, paid amount cap, approval-only wallet credit, partial/full requests, idempotency, concurrency, RLS/customer isolation and no withdrawal. No production migration/deployment.
+
+
+## P6.4 implementation progress — 2026-12-06
+
+P6.4 code is implemented on `feat/p5-closeout` and remains unmerged pending final CI/owner review:
+
+- Full-package COD payment and Primary Admin first-delivery collection; no daily COD receivables for new prepaid subscriptions.
+- Deterministic day allocations; scheduler permits the first actual delivery but gates subsequent days until verified package collection.
+- Skip/full cancellation to eligible day allocations; customer full/partial refund requests with exact reservations.
+- Primary Admin approve/reject; approval atomically credits the internal non-withdrawable wallet.
+- Customer wallet history, refund request form, Admin refund queue and collection action.
+- Opt-in wallet redemption at future one-time COD checkout, with pre-delivery cancellation restoration.
+- Legacy subscriptions remain on their existing per-delivery billing model. COD closeout excludes fully wallet-paid orders with no cash due.
+- P6.4 pgTAP contracts and checkout E2E coverage are wired into CI. No production database, deployment or merge change.
+
+**Release gate:** all CI checks must pass on the exact reviewed PR head; then review the complete P6 diff and migration plan. Keep PR #3 open until the owner separately approves merge. No production migration/deployment is authorized.
