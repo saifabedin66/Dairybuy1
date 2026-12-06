@@ -142,3 +142,16 @@ Each task is a separate review/CI gate. If an audit reveals a missing business-p
 - Added pgTAP contract test `p6_3_primary_admin_cod_closeout_contract.test.sql` plus fixture-backed `p6_3_primary_admin_cod_closeout_behaviour.test.sql`. The behavior fixture checks expected/recorded/verified/unverified totals, unrecorded count/value, variance, date filtering, and customer denial.
 - Wired both P6.3 pgTAP tests into the disposable Supabase database CI workflow.
 - Current P6.3 status: implementation committed on `feat/p5-closeout`; pending fresh CI and SQL behavior verification. No hosted database, production deployment, or merge has been performed.
+
+
+### P6.4 audit — refund/return policy boundary (2026-12-06)
+
+- Added detailed audit and gated implementation plan: `docs/superpowers/plans/2026-12-06-dairybuy-p6-4-refund-policy-audit-plan.md`.
+- The customer refund/cancellation page currently defines no refund eligibility, amount calculation, payout method, approval authority, evidence requirements or timeline; it explicitly requires approved operational policy and owner review before publishing guarantees.
+- The base schema has a generic `public.refunds` table linked to `payments`, with amount, reason, gateway refund ID, status and timestamps only. It does not encode COD cash payout approval, payout method/reference/proof, paid timestamp or idempotency identity.
+- The generic payment status enum includes refunded/partially-refunded labels, but those labels do not prove cash was paid back. RLS/customer read visibility exists; no purpose-built refund mutation workflow was identified in the inspected migration and route paths.
+- Customer one-time COD cancellation is restricted to eligible pending orders before the Kolkata slot deadline, releases inventory and explicitly creates no refund/payment mutation. Subscription cancellation also records `refund_created=false`.
+- P6.1 verified COD collection and P6.3 closeout remain separate from any refund payout. Only a verified collection captures COD payment.
+- Prior project notes mentioned a 7-working-day refund timeline, but current repository policy does not publish or define when that period starts. Re-confirm before any customer-facing promise.
+- **Disposition:** Audit and planning only. No refund RPC, migration, payout, refund/payment-status mutation or policy guarantee is authorized until the owner approves eligibility, amount rules, payout channel, Primary Admin approval flow, evidence, timeline and subscription/return handling.
+- All P6 work remains on `feat/p5-closeout`; no P6 merge to `main` before the entire P6 phase is complete and reviewed together. No hosted database migration or production deployment.
