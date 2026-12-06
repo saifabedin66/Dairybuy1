@@ -123,8 +123,8 @@ SELECT extensions.is(
    WHERE n.nspname='public'
      AND p.prosecdef
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  17,
-  'all seventeen authenticated-callable public SECURITY DEFINER entry points remain present, including Primary Admin COD collection, restored COD cash wrappers, Primary Admin assignment and atomic one-time/subscription dispatch'
+  18,
+  'all eighteen authenticated-callable public SECURITY DEFINER entry points remain present, including Primary Admin COD collection, COD cash wrappers, closeout summary, Primary Admin assignment and atomic one-time/subscription dispatch'
 );
 
 
