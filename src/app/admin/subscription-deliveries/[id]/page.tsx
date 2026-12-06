@@ -39,10 +39,10 @@ function formatInr(paise: number) {
 
 export default async function AdminSubscriptionDeliveryDetailPage({
   params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+  searchParams,
+}: PageProps<"/admin/subscription-deliveries/[id]">) {
   const { id } = await params;
+  const query = await searchParams;
   if (!isValidSubscriptionDeliveryId(id)) notFound();
 
   const { supabase } = await requireAdmin();
@@ -261,6 +261,8 @@ export default async function AdminSubscriptionDeliveryDetailPage({
         {subscription.billing_model === "prepaid_package_cod" ? (
           <section className="mt-4 rounded-2xl border border-[#BAE6FD] bg-white p-5">
             <h2 className="font-bold text-[#141923]">Full-package COD collection</h2>
+            {query.package_collection === "success" ? <p role="status" className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Full package cash collection recorded.</p> : null}
+            {query.package_collection === "failed" ? <p role="alert" className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">Collection could not be recorded. Refresh and verify the payment and delivery status.</p> : null}
             <p className="mt-2 text-sm text-[#4D596B]">Package total: {formatInr(subscription.total_paise)}. Collect the full package amount once at the first actual delivery. This is separate from daily delivery completion.</p>
             {packageCollectionResult.data ? (
               <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
