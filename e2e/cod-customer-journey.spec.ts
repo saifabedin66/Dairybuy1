@@ -171,7 +171,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === "/checkout");
       await expect(page.getByRole("heading", { name: "Complete your order" })).toBeVisible();
       await expect(page.getByText("COD E2E Recipient", { exact: false })).toBeVisible();
-      await expect(page.getByText(/Cash on delivery|Pay cash to the delivery agent/i)).toBeVisible();
+      await expect(page.getByText(/Cash on delivery|Pay any remaining cash to the delivery agent/i)).toBeVisible();
 
       await page.getByRole("button", { name: "Review latest total" }).click();
       await expect(page.getByText("Delivering to")).toBeVisible();
