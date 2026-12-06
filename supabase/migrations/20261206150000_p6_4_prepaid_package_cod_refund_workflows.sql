@@ -569,4 +569,106 @@ CREATE POLICY p6_4_subscription_package_cash_admin_select
 ON public.subscription_package_cash_collections FOR SELECT TO authenticated
 USING ((SELECT private.is_admin_or_owner()));
 
+
+-- Restore wallet value if a wallet-assisted one-time COD order is cancelled before delivery.
+CREATE OR REPLACE FUNCTION private.p6_4_restore_wallet_on_cancelled_order()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_wallet public.customer_wallet_accounts%ROWTYPE;
+BEGIN
+  IF NEW.status<>'cancelled' OR OLD.status IS NOT DISTINCT FROM NEW.status
+     OR NEW.wallet_applied_paise<=0 THEN RETURN NEW; END IF;
+  IF EXISTS (SELECT 1 FROM public.customer_wallet_transactions t
+    WHERE t.source_type='order_payment' AND t.source_id=NEW.id AND t.direction='credit') THEN
+    RETURN NEW;
+  END IF;
+  SELECT w.* INTO v_wallet FROM public.customer_wallet_accounts w
+  WHERE w.customer_id=NEW.customer_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Wallet account is missing for cancelled wallet-paid order' USING ERRCODE='23514'; END IF;
+  INSERT INTO public.customer_wallet_transactions(
+    wallet_account_id,customer_id,direction,amount_paise,source_type,source_id,idempotency_key,description
+  ) VALUES(v_wallet.id,NEW.customer_id,'credit',NEW.wallet_applied_paise,'order_payment',NEW.id,
+    gen_random_uuid(),'Wallet restored after cancellation of Dairybuy order '||NEW.order_number);
+  UPDATE public.customer_wallet_accounts SET balance_paise=balance_paise+NEW.wallet_applied_paise,updated_at=now()
+  WHERE id=v_wallet.id;
+  IF NEW.payment_status='captured' AND NEW.total_paise=0 THEN
+    UPDATE public.payments SET status='refunded',updated_at=now()
+    WHERE order_id=NEW.id AND status='captured' AND amount_paise=0;
+    UPDATE public.orders SET payment_status='refunded'::public.payment_status_enum
+    WHERE id=NEW.id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.p6_4_restore_wallet_on_cancelled_order() FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS p6_4_restore_wallet_on_cancelled_order ON public.orders;
+CREATE TRIGGER p6_4_restore_wallet_on_cancelled_order
+AFTER UPDATE OF status ON public.orders
+FOR EACH ROW EXECUTE FUNCTION private.p6_4_restore_wallet_on_cancelled_order();
+
+-- Permit cancellation of fully wallet-paid orders through the existing safe COD
+-- cancellation path; any wallet portion is restored by the trigger above.
+CREATE OR REPLACE FUNCTION private.cancel_customer_cod_order(p_order_id uuid)
+RETURNS TABLE(order_id uuid,resulting_status public.order_status_enum,was_already_cancelled boolean)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_customer uuid:=auth.uid(); v_order public.orders%ROWTYPE; v_slot public.delivery_slots%ROWTYPE;
+  v_local timestamp without time zone; v_deadline timestamp without time zone; v_inventory record; v_reserved integer;
+BEGIN
+  IF v_customer IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+  IF p_order_id IS NULL THEN RAISE EXCEPTION 'Order ID is required' USING ERRCODE='22023'; END IF;
+  SELECT o.* INTO v_order FROM public.orders o WHERE o.id=p_order_id AND o.customer_id=v_customer FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Order not found' USING ERRCODE='P0002'; END IF;
+  IF v_order.status='cancelled' THEN RETURN QUERY SELECT v_order.id,v_order.status,true; RETURN; END IF;
+  IF v_order.order_type<>'one_time' OR v_order.payment_method<>'cod'
+     OR NOT (
+       v_order.payment_status='pending'::public.payment_status_enum
+       OR (v_order.payment_status='captured'::public.payment_status_enum
+           AND v_order.wallet_applied_paise>0 AND v_order.total_paise=0)
+     ) THEN
+    RAISE EXCEPTION 'Only unpaid COD orders or fully wallet-paid COD orders can be cancelled here' USING ERRCODE='23514';
+  END IF;
+  IF v_order.status NOT IN ('pending_confirmation','confirmed','processing') THEN
+    RAISE EXCEPTION 'This order can no longer be cancelled' USING ERRCODE='23514';
+  END IF;
+  IF v_order.delivery_date IS NULL THEN RAISE EXCEPTION 'Order delivery date is unavailable' USING ERRCODE='23514'; END IF;
+  SELECT ds.* INTO v_slot FROM public.delivery_slots ds WHERE ds.id=v_order.delivery_slot_id;
+  IF NOT FOUND OR v_slot.cancellation_deadline_time IS NULL THEN
+    RAISE EXCEPTION 'Order cancellation deadline is not configured' USING ERRCODE='23514';
+  END IF;
+  v_local:=now() AT TIME ZONE 'Asia/Kolkata';
+  v_deadline:=v_order.delivery_date+v_slot.cancellation_deadline_time;
+  IF v_local>v_deadline THEN RAISE EXCEPTION 'The cancellation deadline for this delivery slot has passed' USING ERRCODE='23514'; END IF;
+  FOR v_inventory IN
+    SELECT i.id,i.reserved_stock FROM public.inventory i
+    WHERE i.id IN (SELECT DISTINCT im.inventory_id FROM public.inventory_movements im
+      WHERE im.reference_id=p_order_id::text AND im.movement_type IN ('order_reservation','order_reservation_release'))
+    ORDER BY i.id FOR UPDATE
+  LOOP
+    SELECT COALESCE(SUM(im.change_amount),0)::integer INTO v_reserved
+    FROM public.inventory_movements im WHERE im.inventory_id=v_inventory.id AND im.reference_id=p_order_id::text
+      AND im.movement_type IN ('order_reservation','order_reservation_release');
+    IF v_reserved<0 OR v_inventory.reserved_stock<v_reserved THEN
+      RAISE EXCEPTION 'Order inventory reservation is inconsistent; cancellation was not applied' USING ERRCODE='23514';
+    END IF;
+    IF v_reserved>0 THEN
+      UPDATE public.inventory SET reserved_stock=reserved_stock-v_reserved,updated_at=now() WHERE id=v_inventory.id;
+      INSERT INTO public.inventory_movements(inventory_id,change_amount,movement_type,reference_id,notes,created_by)
+      VALUES(v_inventory.id,-v_reserved,'order_reservation_release',p_order_id::text,
+        'Customer cancellation: release reserved stock',v_customer);
+    END IF;
+  END LOOP;
+  IF NOT EXISTS (SELECT 1 FROM public.inventory_movements im
+    WHERE im.reference_id=p_order_id::text AND im.movement_type='order_reservation') THEN
+    RAISE EXCEPTION 'Order inventory reservation is missing; cancellation was not applied' USING ERRCODE='23514';
+  END IF;
+  UPDATE public.orders SET status='cancelled',updated_at=now() WHERE id=p_order_id AND customer_id=v_customer;
+  INSERT INTO public.order_status_history(order_id,from_status,to_status,changed_by,note)
+  VALUES(p_order_id,v_order.status,'cancelled',v_customer,'Customer cancelled before delivery-slot deadline');
+  RETURN QUERY SELECT p_order_id,'cancelled'::public.order_status_enum,false;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.cancel_customer_cod_order(uuid) FROM PUBLIC,anon,authenticated,service_role;
+
 COMMIT;
