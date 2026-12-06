@@ -40,7 +40,7 @@ export default async function OrderConfirmationPage({
   const { data: order, error } = await supabase
     .from("orders")
     .select(
-      "id,order_number,status,payment_status,payment_method,subtotal_paise,delivery_fee_paise,total_paise,delivery_date,delivery_slot_id,delivery_address_snapshot,delivery_address_snapshot_source,delivery_address_snapshot_at,delivery_notes,created_at",
+      "id,order_number,status,payment_status,payment_method,subtotal_paise,delivery_fee_paise,total_paise,wallet_applied_paise,delivery_date,delivery_slot_id,delivery_address_snapshot,delivery_address_snapshot_source,delivery_address_snapshot_at,delivery_notes,created_at",
     )
     .eq("id", id)
     .eq("customer_id", user.id)
@@ -84,7 +84,7 @@ export default async function OrderConfirmationPage({
     Boolean(order.delivery_date) &&
     isDeliveryCancellationAllowed(order.delivery_date!, slotResult.data.cancellation_deadline_time) &&
     order.payment_method === "cod" &&
-    order.payment_status === "pending" &&
+    (order.payment_status === "pending" || (order.payment_status === "captured" && order.wallet_applied_paise > 0 && order.total_paise === 0)) &&
     ["pending_confirmation", "confirmed", "processing"].includes(order.status);
 
   return (
@@ -120,7 +120,7 @@ export default async function OrderConfirmationPage({
               <div>
                 <p className="text-[#4D596B]">Payment</p>
                 <p className="font-semibold text-[#141923]">
-                  {order.status === "cancelled" ? "Cash on delivery · no payment due" : `Cash on delivery · ${order.payment_status}`}
+                  {order.status === "cancelled" ? "No payment due" : order.total_paise === 0 && order.wallet_applied_paise > 0 ? "Paid from Dairybuy wallet" : `Cash on delivery · ${order.payment_status}`}
                 </p>
               </div>
               <div>
@@ -183,8 +183,14 @@ export default async function OrderConfirmationPage({
                   {order.delivery_fee_paise === 0 ? "FREE" : formatInr(order.delivery_fee_paise)}
                 </dd>
               </div>
+              {order.wallet_applied_paise > 0 ? (
+                <div className="flex justify-between">
+                  <dt className="text-[#4D596B]">Dairybuy wallet applied</dt>
+                  <dd className="font-semibold tabular-nums">− {formatInr(order.wallet_applied_paise)}</dd>
+                </div>
+              ) : null}
               <div className="flex justify-between text-base font-bold">
-                <dt>Total to pay on delivery</dt>
+                <dt>{order.wallet_applied_paise > 0 ? "Remaining COD payable" : "Total to pay on delivery"}</dt>
                 <dd className="tabular-nums">{formatInr(order.total_paise)}</dd>
               </div>
             </dl>
