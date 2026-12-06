@@ -697,4 +697,35 @@ BEGIN
 END;
 $migration$;
 
+
+-- Once the first real prepaid delivery has started, the scheduler must not
+-- generate another day until Primary Admin has recorded the full package cash.
+-- After that verified collection, captured package payments remain eligible.
+DO $migration$
+DECLARE
+  v_definition text;
+  v_old text:='AND p.gateway=''cod'' AND p.method=''cod'' AND p.status=''pending''';
+  v_new text:='AND p.gateway=''cod'' AND p.method=''cod'' AND ('||
+    '(s.billing_model <> ''prepaid_package_cod'' AND p.status=''pending'') OR '||
+    '(s.billing_model=''prepaid_package_cod'' AND ('||
+      '(p.status=''pending'' AND NOT EXISTS (SELECT 1 FROM public.subscription_deliveries d '||
+        'WHERE d.subscription_id=s.id AND d.status IN (''out_for_delivery'',''delivered''))) OR '||
+      '(p.status=''captured'' AND EXISTS (SELECT 1 FROM public.subscription_package_cash_collections c '||
+        'WHERE c.subscription_id=s.id AND c.payment_id=p.id))'||
+    ')))';
+  v_count integer;
+BEGIN
+  SELECT pg_catalog.pg_get_functiondef(
+    'private.generate_subscription_deliveries(date)'::pg_catalog.regprocedure
+  ) INTO v_definition;
+  v_count:=(pg_catalog.length(v_definition)-pg_catalog.length(pg_catalog.replace(v_definition,v_old,''))) /
+    pg_catalog.length(v_old);
+  IF v_count<>2 THEN
+    RAISE EXCEPTION 'Expected two COD payment eligibility predicates in subscription scheduler; found %',v_count;
+  END IF;
+  v_definition:=pg_catalog.replace(v_definition,v_old,v_new);
+  EXECUTE v_definition;
+END;
+$migration$;
+
 COMMIT;
