@@ -540,8 +540,12 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         const closeoutResponse = await cashAdminPage.goto("/admin/cod");
         expect(closeoutResponse?.ok()).toBeTruthy();
         await expect(cashAdminPage.getByRole("heading", { name: "Primary Admin closeout summary" })).toBeVisible();
-        await expect(cashAdminPage.getByText(deliveredOrder!.order_number, { exact: true })).toBeVisible();
-        await expect(cashAdminPage.getByText("Cash recorded", { exact: true })).toBeVisible();
+        // The closeout view is intentionally aggregated by business date, area and slot;
+        // order numbers belong to the paginated detail report, not this summary table.
+        const closeoutTable = cashAdminPage.getByRole("table");
+        await expect(closeoutTable).toBeVisible();
+        await expect(closeoutTable.getByText(deliveredOrder!.delivery_date, { exact: true })).toBeVisible();
+        await expect(closeoutTable.getByText("Cash recorded", { exact: true })).toBeVisible();
         await expect(cashAdminPage.getByRole("button", { name: "Submit handover" })).toHaveCount(0);
         expect(await cashAdminPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
         await cashAdminPage.goto(`/admin/cod/${deliveryOrderId}`);
