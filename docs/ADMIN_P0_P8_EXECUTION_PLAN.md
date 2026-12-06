@@ -1,8 +1,8 @@
 # Dairybuy Admin P0–P8 Execution Plan
 
-Status: P0–P6 AUTHORIZED; P7–P8 ROADMAP ONLY
+Status: P0–P7 AUTHORIZED; P8 ROADMAP ONLY
 Long-term roadmap: P0 through P8, subject to phase-specific owner approval.
-Currently authorized implementation scope: P0–P6. P7–P8 remain roadmap-only and each requires separate explicit owner approval.
+Currently authorized implementation scope: P0–P7. P8 remains roadmap-only and requires separate explicit owner approval.
 Repository: saifabedin66/Dairybuy1
 Production branch: main
 Long-lived P5 closeout branch: feat/p5-closeout (created from merged main because the former pre-squash branch diverged)
@@ -12,8 +12,9 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 1. Locked Git workflow
 
-- Continue on `feat/p5-closeout` for the authorized P6 implementation, as requested by the owner. The former `feat/admin-p0-p8` branch diverged after PR #1 was squash-merged; do not force-reset or reuse that history.
-- Do not create separate feature branches for individual phases.
+- Continue P6 implementation only on `feat/p5-closeout`; do not mix P7 changes into P6 PR #3.
+- P7 planning/audit is isolated on `feat/p7-reports-settings`, branched from the exact P6 PR head. P7 implementation is gated on P6 PR #3 merging; refresh from `main` after merge before coding.
+- The former `feat/admin-p0-p8` branch diverged after PR #1 was squash-merged; do not force-reset or reuse that history.
 - Commit each completed logical phase to the current authorized branch.
 - After every phase, run and record relevant lint, typecheck, unit, database/RLS, integration and regression tests.
 - Review the phase results with the project owner before moving to the next phase.
@@ -39,7 +40,7 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 3. Phase roadmap and exit criteria
 
-**Scope control (2026-12-06):** P0–P5 implementation is complete and merged. The owner explicitly authorized P6 on 2026-12-06. P7–P8 remain roadmap-only and must not be implemented without separate explicit owner approval.
+**Scope control (2026-12-07):** P0–P5 implementation is complete and merged. P6 was explicitly authorized on 2026-12-06; P7 was explicitly authorized on 2026-12-07. P8 remains roadmap-only and must not be implemented without separate explicit owner approval.
 
 ### P0 — Security and database readiness
 - Reconcile migration files and migration ledgers across GitHub, Supabase Dev and Supabase Production.
@@ -96,7 +97,10 @@ Exit: lifecycle and scheduler regressions pass; customer/admin isolation verifie
 - No cash/bank/UPI refund payout, Razorpay, online gateway, provider webhook, SDK or provider refund integration in P6.
 Exit: COD collection/closeout, package settlement, allocation, cancellation, refund approval, wallet redemption/reversal, RLS, idempotency and reconciliation tests pass; no production migration/deployment is implied.
 
-### P7 — Reports and settings
+### P7 — Reports and settings (AUTHORIZED 2026-12-07)
+- Master plan: `docs/superpowers/plans/2026-12-07-dairybuy-p7-reports-settings-master-plan.md`.
+- Repository audit: `docs/P7_REPORTS_SETTINGS_AUDIT.md`.
+- Planning/audit only at authorization start; implementation is gated on P6 PR #3 merging and a refreshed schema baseline.
 - Sales, orders, subscriptions, product, delivery, COD, inventory and refund reporting.
 - Admin settings with validation, authorization and audit trail.
 Exit: report totals reconcile to source records; exports enforce Admin access; settings changes are audited.
@@ -138,7 +142,7 @@ No production deployment or migration is part of routine phase completion. The f
 - PR #2 is merged and closed; PR #1 is also merged and closed. P0–P5 are now on `main`.
 - Both completion and failure RPCs reject stale physical reservation movements on centrally supplied milk before inventory mutation; disposable database behavioral regression passes.
 - No production deployment, hosted Supabase migration, scheduler configuration, or production setting was changed. The former `feat/admin-p0-p8` branch remains untouched.
-- P6 COD-only implementation is authorized; Razorpay/online payments are explicitly excluded. P7–P8 remain roadmap-only.
+- P6 COD-only implementation is authorized; Razorpay/online payments are explicitly excluded. P7 is now authorized for Reports & Settings; P8 remains roadmap-only.
 
 
 ## P6.4 implementation closeout (2026-12-06)
@@ -149,3 +153,11 @@ No production deployment or migration is part of routine phase completion. The f
 - Added customer wallet balance/history and subscription refund-request UI, Primary Admin refund queue and first-delivery package collection action.
 - Added optional wallet redemption at one-time COD checkout; cancellation before delivery restores the wallet credit. COD closeout excludes fully wallet-paid orders with no cash due.
 - No production/hosted Supabase migration, production deployment or merge performed. Final CI gate remains required before declaring P6.4 complete.
+
+
+## P7 authorization and planning status (2026-12-07)
+
+- Owner explicitly authorized P7 Reports & Settings on 2026-12-07.
+- Planning and read-only repository audit are isolated on `feat/p7-reports-settings`, branched from P6 PR #3 head `9bfeda6f2a5d560bc7dfd3ac471176f6bd99f6cd`.
+- Master plan and audit are recorded in `docs/superpowers/plans/2026-12-07-dairybuy-p7-reports-settings-master-plan.md` and `docs/P7_REPORTS_SETTINGS_AUDIT.md`.
+- P6 PR #3 is still open. P7 implementation is gated on P6 merge and a fresh audit of the merged schema. No production/hosted Supabase settings or deployment were changed.
