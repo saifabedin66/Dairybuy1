@@ -674,4 +674,24 @@ END;
 $$;
 REVOKE ALL ON FUNCTION private.cancel_customer_cod_order(uuid) FROM PUBLIC,anon,authenticated,service_role;
 
+
+-- Fully wallet-paid orders have no COD cash due and are excluded from cash closeout counts.
+DO $migration$
+DECLARE v_definition text;
+BEGIN
+  SELECT pg_catalog.pg_get_functiondef(
+    'private.get_admin_cod_closeout_summary(date,date,uuid,uuid)'::pg_catalog.regprocedure
+  ) INTO v_definition;
+  IF pg_catalog.strpos(v_definition,'AND o.total_paise > 0')=0 THEN
+    IF pg_catalog.strpos(v_definition,'    AND o.status = ''delivered''')=0 THEN
+      RAISE EXCEPTION 'P6.3 COD closeout delivered-order filter anchor missing';
+    END IF;
+    v_definition:=pg_catalog.replace(v_definition,
+      '    AND o.status = ''delivered''',
+      '    AND o.status = ''delivered'''||chr(10)||'    AND o.total_paise > 0');
+    EXECUTE v_definition;
+  END IF;
+END;
+$migration$;
+
 COMMIT;
