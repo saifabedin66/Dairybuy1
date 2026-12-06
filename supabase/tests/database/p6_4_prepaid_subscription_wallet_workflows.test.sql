@@ -81,6 +81,8 @@ SELECT extensions.ok(
 SELECT extensions.ok(
   position('rr.status=''pending''' IN pg_get_functiondef(
     'private.request_subscription_refund(uuid,integer,text,uuid)'::regprocedure))>0
+  AND position('a.status IN (''cancelled'',''partially_refunded'')' IN pg_get_functiondef(
+    'private.request_subscription_refund(uuid,integer,text,uuid)'::regprocedure))>0
   AND position('allocated_refund_paise' IN pg_get_functiondef(
     'private.request_subscription_refund(uuid,integer,text,uuid)'::regprocedure))>0,
   'pending requests reserve exact day allocation value against duplicate over-refunds');
