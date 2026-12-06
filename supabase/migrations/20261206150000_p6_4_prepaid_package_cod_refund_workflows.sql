@@ -709,7 +709,7 @@ DECLARE
     '(s.billing_model <> ''prepaid_package_cod'' AND p.status=''pending'') OR '||
     '(s.billing_model=''prepaid_package_cod'' AND ('||
       '(p.status=''pending'' AND NOT EXISTS (SELECT 1 FROM public.subscription_deliveries d '||
-        'WHERE d.subscription_id=s.id AND d.status IN (''out_for_delivery'',''delivered''))) OR '||
+        'WHERE d.subscription_id=s.id AND d.status IN (''scheduled'',''out_for_delivery'',''delivered''))) OR '||
       '(p.status=''captured'' AND EXISTS (SELECT 1 FROM public.subscription_package_cash_collections c '||
         'WHERE c.subscription_id=s.id AND c.payment_id=p.id))'||
     ')))';
