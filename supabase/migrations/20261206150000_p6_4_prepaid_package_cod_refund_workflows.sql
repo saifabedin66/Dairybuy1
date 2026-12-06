@@ -1,0 +1,462 @@
+-- P6.4-B/C: prepaid package COD collection and approval-gated wallet refunds.
+-- Additive only. Existing subscription rows remain legacy_per_delivery.
+BEGIN;
+
+-- Only subscriptions created after this migration enter the new prepaid COD model.
+CREATE OR REPLACE FUNCTION private.p6_4_mark_new_subscription_billing_model()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+BEGIN
+  IF NEW.cod_activated_at IS NOT NULL AND NEW.payment_verified_at IS NULL THEN
+    NEW.billing_model := 'prepaid_package_cod';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.p6_4_mark_new_subscription_billing_model() FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS p6_4_mark_new_subscription_billing_model ON public.subscriptions;
+CREATE TRIGGER p6_4_mark_new_subscription_billing_model
+BEFORE INSERT ON public.subscriptions
+FOR EACH ROW EXECUTE FUNCTION private.p6_4_mark_new_subscription_billing_model();
+
+-- Checkout inserts subscription items before its single subscription-level COD payment.
+-- The payment insert freezes the complete package price into deterministic paise allocations.
+CREATE OR REPLACE FUNCTION private.p6_4_create_day_allocations()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_sub public.subscriptions%ROWTYPE; v_days integer; v_base integer; v_remainder integer; v_i integer;
+BEGIN
+  IF NEW.subscription_id IS NULL OR NEW.order_id IS NOT NULL OR NEW.gateway<>'cod'
+     OR NEW.method<>'cod' OR NEW.status<>'pending' THEN RETURN NEW; END IF;
+  SELECT s.* INTO v_sub FROM public.subscriptions s
+  WHERE s.id=NEW.subscription_id AND s.billing_model='prepaid_package_cod'
+  FOR UPDATE;
+  IF NOT FOUND THEN RETURN NEW; END IF;
+  v_days:=COALESCE(v_sub.duration_days,CASE v_sub.plan_type WHEN '7_day' THEN 7 ELSE 30 END);
+  IF v_days NOT IN (7,30) OR NEW.amount_paise IS DISTINCT FROM v_sub.total_paise OR NEW.amount_paise<=0 THEN
+    RAISE EXCEPTION 'Prepaid package payment does not match the frozen subscription total' USING ERRCODE='23514';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.subscription_day_allocations a WHERE a.subscription_id=v_sub.id) THEN
+    RETURN NEW;
+  END IF;
+  v_base:=NEW.amount_paise / v_days;
+  v_remainder:=NEW.amount_paise % v_days;
+  FOR v_i IN 0..(v_days-1) LOOP
+    INSERT INTO public.subscription_day_allocations(
+      subscription_id,delivery_date,allocated_amount_paise,status
+    ) VALUES (
+      v_sub.id,v_sub.start_date+v_i,v_base+CASE WHEN v_i<v_remainder THEN 1 ELSE 0 END,'scheduled'
+    );
+  END LOOP;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.p6_4_create_day_allocations() FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS p6_4_create_day_allocations ON public.payments;
+CREATE TRIGGER p6_4_create_day_allocations
+AFTER INSERT ON public.payments
+FOR EACH ROW EXECUTE FUNCTION private.p6_4_create_day_allocations();
+
+-- Preserve the package allocation on fulfilment rows; legacy delivery totals remain untouched.
+CREATE OR REPLACE FUNCTION private.p6_4_apply_day_allocation_to_delivery()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_model text; v_allocation integer;
+BEGIN
+  SELECT s.billing_model INTO v_model FROM public.subscriptions s WHERE s.id=NEW.subscription_id;
+  IF v_model='prepaid_package_cod' THEN
+    SELECT a.allocated_amount_paise INTO v_allocation
+    FROM public.subscription_day_allocations a
+    WHERE a.subscription_id=NEW.subscription_id AND a.delivery_date=NEW.delivery_date;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Prepaid subscription day allocation is missing' USING ERRCODE='23514'; END IF;
+    NEW.subtotal_paise:=v_allocation;
+    NEW.discount_paise:=0;
+    NEW.total_paise:=v_allocation;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.p6_4_apply_day_allocation_to_delivery() FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS p6_4_apply_day_allocation_to_delivery ON public.subscription_deliveries;
+CREATE TRIGGER p6_4_apply_day_allocation_to_delivery
+BEFORE INSERT ON public.subscription_deliveries
+FOR EACH ROW EXECUTE FUNCTION private.p6_4_apply_day_allocation_to_delivery();
+
+-- Subscription fulfilment orders use the day allocation and never create per-day COD receivables.
+CREATE OR REPLACE FUNCTION private.p6_4_apply_day_allocation_to_order()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_allocation integer; v_model text; v_payment_captured boolean;
+BEGIN
+  IF NEW.order_type<>'subscription' OR NEW.subscription_id IS NULL THEN RETURN NEW; END IF;
+  SELECT s.billing_model INTO v_model FROM public.subscriptions s WHERE s.id=NEW.subscription_id;
+  IF v_model<>'prepaid_package_cod' THEN RETURN NEW; END IF;
+  SELECT a.allocated_amount_paise INTO v_allocation
+  FROM public.subscription_day_allocations a
+  WHERE a.subscription_id=NEW.subscription_id AND a.delivery_date=NEW.delivery_date;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Prepaid subscription day allocation is missing' USING ERRCODE='23514'; END IF;
+  SELECT EXISTS (SELECT 1 FROM public.subscription_package_cash_collections c WHERE c.subscription_id=NEW.subscription_id)
+    INTO v_payment_captured;
+  NEW.subtotal_paise:=v_allocation;
+  NEW.delivery_fee_paise:=0;
+  NEW.total_paise:=v_allocation;
+  NEW.subscription_discount_paise:=0;
+  NEW.payment_method:='cod';
+  NEW.payment_status:=CASE WHEN v_payment_captured THEN 'captured'::public.payment_status_enum
+                           ELSE 'pending'::public.payment_status_enum END;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.p6_4_apply_day_allocation_to_order() FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS p6_4_apply_day_allocation_to_order ON public.orders;
+CREATE TRIGGER p6_4_apply_day_allocation_to_order
+BEFORE INSERT ON public.orders
+FOR EACH ROW EXECUTE FUNCTION private.p6_4_apply_day_allocation_to_order();
+
+CREATE OR REPLACE FUNCTION private.p6_4_suppress_daily_cod_payment()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+BEGIN
+  IF NEW.order_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.orders o JOIN public.subscriptions s ON s.id=o.subscription_id
+    WHERE o.id=NEW.order_id AND o.order_type='subscription' AND s.billing_model='prepaid_package_cod'
+  ) THEN
+    RETURN NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.p6_4_suppress_daily_cod_payment() FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS p6_4_suppress_daily_cod_payment ON public.payments;
+CREATE TRIGGER p6_4_suppress_daily_cod_payment
+BEFORE INSERT ON public.payments
+FOR EACH ROW EXECUTE FUNCTION private.p6_4_suppress_daily_cod_payment();
+
+-- Keep allocation lifecycle synchronized with actual skip/cancel/delivery events.
+CREATE OR REPLACE FUNCTION private.p6_4_sync_day_allocation_status()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_status text;
+BEGIN
+  IF NEW.status=OLD.status OR NEW.status NOT IN ('delivered','skipped') THEN RETURN NEW; END IF;
+  SELECT s.billing_model INTO v_status FROM public.subscriptions s WHERE s.id=NEW.subscription_id;
+  IF v_status='prepaid_package_cod' THEN
+    UPDATE public.subscription_day_allocations
+    SET status=CASE WHEN NEW.status='delivered' THEN 'delivered' ELSE 'cancelled' END,updated_at=now()
+    WHERE subscription_id=NEW.subscription_id AND delivery_date=NEW.delivery_date
+      AND status IN ('scheduled','cancelled');
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.p6_4_sync_day_allocation_status() FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS p6_4_sync_day_allocation_status ON public.subscription_deliveries;
+CREATE TRIGGER p6_4_sync_day_allocation_status
+AFTER UPDATE OF status ON public.subscription_deliveries
+FOR EACH ROW EXECUTE FUNCTION private.p6_4_sync_day_allocation_status();
+
+CREATE OR REPLACE FUNCTION private.p6_4_mark_skipped_allocation()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+BEGIN
+  UPDATE public.subscription_day_allocations a
+  SET status='cancelled',updated_at=now()
+  FROM public.subscriptions s
+  WHERE a.subscription_id=NEW.subscription_id AND a.delivery_date=NEW.skip_date
+    AND s.id=a.subscription_id AND s.billing_model='prepaid_package_cod'
+    AND a.status='scheduled';
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.p6_4_mark_skipped_allocation() FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS p6_4_mark_skipped_allocation ON public.subscription_skip_records;
+CREATE TRIGGER p6_4_mark_skipped_allocation
+AFTER INSERT ON public.subscription_skip_records
+FOR EACH ROW EXECUTE FUNCTION private.p6_4_mark_skipped_allocation();
+
+CREATE OR REPLACE FUNCTION private.p6_4_cancel_remaining_allocations()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+BEGIN
+  IF NEW.status='cancelled' AND OLD.status IS DISTINCT FROM NEW.status THEN
+    UPDATE public.subscription_day_allocations a
+    SET status='cancelled',updated_at=now()
+    WHERE a.subscription_id=NEW.id AND a.status='scheduled'
+      AND NOT EXISTS (SELECT 1 FROM public.subscription_deliveries d
+        WHERE d.subscription_id=a.subscription_id AND d.delivery_date=a.delivery_date
+          AND d.status='delivered');
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.p6_4_cancel_remaining_allocations() FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS p6_4_cancel_remaining_allocations ON public.subscriptions;
+CREATE TRIGGER p6_4_cancel_remaining_allocations
+AFTER UPDATE OF status ON public.subscriptions
+FOR EACH ROW EXECUTE FUNCTION private.p6_4_cancel_remaining_allocations();
+
+-- Primary Admin records the full package amount once, only after a real first delivery.
+CREATE OR REPLACE FUNCTION private.record_primary_admin_subscription_package_collection(
+  p_subscription_id uuid,p_idempotency_key uuid,p_receipt_reference text DEFAULT NULL,p_collection_notes text DEFAULT NULL
+)
+RETURNS TABLE(collection_id uuid,subscription_id uuid,amount_collected_paise integer,was_replayed boolean)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_actor uuid:=auth.uid(); v_sub public.subscriptions%ROWTYPE; v_payment public.payments%ROWTYPE;
+  v_existing public.subscription_package_cash_collections%ROWTYPE; v_collection uuid;
+BEGIN
+  IF v_actor IS NULL OR NOT private.is_admin_or_owner() THEN
+    RAISE EXCEPTION 'Primary Admin authorization required' USING ERRCODE='42501';
+  END IF;
+  IF p_subscription_id IS NULL OR p_idempotency_key IS NULL
+     OR (p_receipt_reference IS NOT NULL AND length(p_receipt_reference)>120)
+     OR (p_collection_notes IS NOT NULL AND length(p_collection_notes)>500) THEN
+    RAISE EXCEPTION 'Valid subscription, idempotency key and collection details are required' USING ERRCODE='22023';
+  END IF;
+  SELECT s.* INTO v_sub FROM public.subscriptions s WHERE s.id=p_subscription_id FOR UPDATE;
+  IF NOT FOUND OR v_sub.billing_model<>'prepaid_package_cod' THEN
+    RAISE EXCEPTION 'Prepaid COD subscription not found' USING ERRCODE='P0002';
+  END IF;
+  SELECT c.* INTO v_existing FROM public.subscription_package_cash_collections c
+  WHERE c.subscription_id=v_sub.id OR c.idempotency_key=p_idempotency_key FOR UPDATE;
+  IF FOUND THEN
+    IF v_existing.subscription_id<>v_sub.id OR v_existing.idempotency_key<>p_idempotency_key THEN
+      RAISE EXCEPTION 'Collection idempotency key conflicts with an existing package collection' USING ERRCODE='23505';
+    END IF;
+    RETURN QUERY SELECT v_existing.id,v_sub.id,v_existing.amount_collected_paise,true; RETURN;
+  END IF;
+  SELECT p.* INTO v_payment FROM public.payments p
+  WHERE p.subscription_id=v_sub.id AND p.order_id IS NULL AND p.gateway='cod' AND p.method='cod'
+  FOR UPDATE;
+  IF NOT FOUND OR v_payment.status<>'pending' OR v_payment.amount_paise<>v_sub.total_paise THEN
+    RAISE EXCEPTION 'A matching unpaid full-package COD payment is required' USING ERRCODE='23514';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.subscription_deliveries d
+    WHERE d.subscription_id=v_sub.id AND d.status IN ('out_for_delivery','delivered')) THEN
+    RAISE EXCEPTION 'Package cash can be recorded only at the first actual delivery' USING ERRCODE='23514';
+  END IF;
+  INSERT INTO public.subscription_package_cash_collections(
+    subscription_id,payment_id,amount_collected_paise,recorded_by_admin_id,idempotency_key,receipt_reference,collection_notes
+  ) VALUES(v_sub.id,v_payment.id,v_payment.amount_paise,v_actor,p_idempotency_key,p_receipt_reference,p_collection_notes)
+  RETURNING id INTO v_collection;
+  UPDATE public.payments SET status='captured',updated_at=now() WHERE id=v_payment.id;
+  UPDATE public.orders SET payment_status='captured'::public.payment_status_enum,updated_at=now()
+  WHERE subscription_id=v_sub.id AND order_type='subscription' AND payment_method='cod'
+    AND payment_status='pending'::public.payment_status_enum;
+  INSERT INTO public.audit_logs(user_id,action,table_name,record_id,old_values,new_values)
+  VALUES(v_actor,'subscription.package_cod.collected','subscriptions',v_sub.id::text,
+    jsonb_build_object('payment_status','pending'),
+    jsonb_build_object('payment_status','captured','amount_paise',v_payment.amount_paise,'collection_id',v_collection));
+  RETURN QUERY SELECT v_collection,v_sub.id,v_payment.amount_paise,false;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.record_primary_admin_subscription_package_collection(uuid,uuid,text,text)
+  FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION public.record_primary_admin_subscription_package_collection(
+  p_subscription_id uuid,p_idempotency_key uuid,p_receipt_reference text DEFAULT NULL,p_collection_notes text DEFAULT NULL
+)
+RETURNS TABLE(collection_id uuid,subscription_id uuid,amount_collected_paise integer,was_replayed boolean)
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path=''
+AS $$ SELECT * FROM private.record_primary_admin_subscription_package_collection(
+  p_subscription_id,p_idempotency_key,p_receipt_reference,p_collection_notes
+); $$;
+REVOKE ALL ON FUNCTION public.record_primary_admin_subscription_package_collection(uuid,uuid,text,text)
+  FROM PUBLIC,anon,service_role;
+GRANT EXECUTE ON FUNCTION public.record_primary_admin_subscription_package_collection(uuid,uuid,text,text) TO authenticated;
+
+-- Customer requests an amount against cancelled/undelivered days. Pending requests reserve
+-- those exact paise so concurrent requests cannot exceed unused package value.
+CREATE OR REPLACE FUNCTION private.request_subscription_refund(
+  p_subscription_id uuid,p_amount_paise integer,p_customer_reason text,p_idempotency_key uuid
+)
+RETURNS TABLE(refund_request_id uuid,status text,eligible_amount_paise integer,requested_amount_paise integer,was_replayed boolean)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_actor uuid:=auth.uid(); v_sub public.subscriptions%ROWTYPE; v_existing public.subscription_refund_requests%ROWTYPE;
+  v_day public.subscription_day_allocations%ROWTYPE; v_available integer; v_eligible bigint:=0; v_remaining integer;
+  v_reserved bigint; v_request uuid; v_amount integer;
+BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+  IF p_subscription_id IS NULL OR p_amount_paise IS NULL OR p_amount_paise<=0
+     OR p_idempotency_key IS NULL OR (p_customer_reason IS NOT NULL AND length(p_customer_reason)>300) THEN
+    RAISE EXCEPTION 'A positive refund amount and idempotency key are required' USING ERRCODE='22023';
+  END IF;
+  SELECT s.* INTO v_sub FROM public.subscriptions s
+  WHERE s.id=p_subscription_id AND s.customer_id=v_actor FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Subscription not found' USING ERRCODE='P0002'; END IF;
+  SELECT r.* INTO v_existing FROM public.subscription_refund_requests r
+  WHERE r.customer_id=v_actor AND r.idempotency_key=p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing.subscription_id<>v_sub.id OR v_existing.requested_amount_paise<>p_amount_paise THEN
+      RAISE EXCEPTION 'Refund idempotency key conflicts with another request' USING ERRCODE='23505';
+    END IF;
+    RETURN QUERY SELECT v_existing.id,v_existing.status,v_existing.eligible_amount_paise,v_existing.requested_amount_paise,true;
+    RETURN;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.subscription_package_cash_collections c WHERE c.subscription_id=v_sub.id) THEN
+    RAISE EXCEPTION 'No verified package cash collection exists; unpaid subscriptions are not refundable' USING ERRCODE='23514';
+  END IF;
+  SELECT p.* INTO v_payment_dummy FROM public.payments p WHERE false;
+  FOR v_day IN
+    SELECT a.* FROM public.subscription_day_allocations a
+    WHERE a.subscription_id=v_sub.id
+      AND (a.status='cancelled' OR EXISTS (SELECT 1 FROM public.subscription_skip_records sr
+        WHERE sr.subscription_id=a.subscription_id AND sr.skip_date=a.delivery_date))
+    ORDER BY a.delivery_date,a.id
+    FOR UPDATE
+  LOOP
+    SELECT COALESCE(SUM(rd.allocated_refund_paise),0)::bigint INTO v_reserved
+    FROM public.subscription_refund_request_days rd
+    JOIN public.subscription_refund_requests rr ON rr.id=rd.refund_request_id
+    WHERE rd.day_allocation_id=v_day.id AND rr.status='pending';
+    v_available:=greatest(0,v_day.allocated_amount_paise-v_day.refunded_amount_paise-v_reserved::integer);
+    v_eligible:=v_eligible+v_available;
+  END LOOP;
+  IF v_eligible>2147483647 OR p_amount_paise>v_eligible THEN
+    RAISE EXCEPTION 'Requested refund exceeds eligible unused package allocation' USING ERRCODE='23514';
+  END IF;
+  INSERT INTO public.subscription_refund_requests(
+    subscription_id,payment_id,customer_id,requested_amount_paise,eligible_amount_paise,
+    customer_reason,idempotency_key,status
+  ) SELECT v_sub.id,p.id,v_actor,p_amount_paise,v_eligible::integer,p_customer_reason,p_idempotency_key,'pending'
+    FROM public.payments p WHERE p.subscription_id=v_sub.id AND p.order_id IS NULL AND p.gateway='cod' AND p.method='cod'
+    ORDER BY p.created_at LIMIT 1
+  RETURNING id INTO v_request;
+  IF v_request IS NULL THEN RAISE EXCEPTION 'Package payment record is missing' USING ERRCODE='23514'; END IF;
+  v_remaining:=p_amount_paise;
+  FOR v_day IN
+    SELECT a.* FROM public.subscription_day_allocations a
+    WHERE a.subscription_id=v_sub.id
+      AND (a.status='cancelled' OR EXISTS (SELECT 1 FROM public.subscription_skip_records sr
+        WHERE sr.subscription_id=a.subscription_id AND sr.skip_date=a.delivery_date))
+    ORDER BY a.delivery_date,a.id
+    FOR UPDATE
+  LOOP
+    EXIT WHEN v_remaining=0;
+    SELECT COALESCE(SUM(rd.allocated_refund_paise),0)::bigint INTO v_reserved
+    FROM public.subscription_refund_request_days rd
+    JOIN public.subscription_refund_requests rr ON rr.id=rd.refund_request_id
+    WHERE rd.day_allocation_id=v_day.id AND rr.status='pending';
+    v_available:=greatest(0,v_day.allocated_amount_paise-v_day.refunded_amount_paise-v_reserved::integer);
+    v_amount:=least(v_available,v_remaining);
+    IF v_amount>0 THEN
+      INSERT INTO public.subscription_refund_request_days(refund_request_id,day_allocation_id,allocated_refund_paise)
+      VALUES(v_request,v_day.id,v_amount);
+      v_remaining:=v_remaining-v_amount;
+    END IF;
+  END LOOP;
+  IF v_remaining<>0 THEN RAISE EXCEPTION 'Refund eligibility changed during request; retry' USING ERRCODE='40001'; END IF;
+  RETURN QUERY SELECT v_request,'pending'::text,v_eligible::integer,p_amount_paise,false;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.request_subscription_refund(uuid,integer,text,uuid)
+  FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION public.request_subscription_refund(
+  p_subscription_id uuid,p_amount_paise integer,p_customer_reason text,p_idempotency_key uuid
+)
+RETURNS TABLE(refund_request_id uuid,status text,eligible_amount_paise integer,requested_amount_paise integer,was_replayed boolean)
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path=''
+AS $$ SELECT * FROM private.request_subscription_refund(p_subscription_id,p_amount_paise,p_customer_reason,p_idempotency_key); $$;
+REVOKE ALL ON FUNCTION public.request_subscription_refund(uuid,integer,text,uuid) FROM PUBLIC,anon,service_role;
+GRANT EXECUTE ON FUNCTION public.request_subscription_refund(uuid,integer,text,uuid) TO authenticated;
+
+-- Primary Admin is the sole reviewer. Approval and wallet credit are one transaction.
+CREATE OR REPLACE FUNCTION private.review_subscription_refund(
+  p_refund_request_id uuid,p_decision text,p_decision_reason text
+)
+RETURNS TABLE(refund_request_id uuid,status text,wallet_balance_paise bigint,was_replayed boolean)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE v_actor uuid:=auth.uid(); v_req public.subscription_refund_requests%ROWTYPE;
+  v_wallet public.customer_wallet_accounts%ROWTYPE; v_tx uuid; v_balance bigint;
+  v_day record; v_payment public.payments%ROWTYPE;
+BEGIN
+  IF v_actor IS NULL OR NOT private.is_admin_or_owner() THEN RAISE EXCEPTION 'Primary Admin authorization required' USING ERRCODE='42501'; END IF;
+  IF p_refund_request_id IS NULL OR p_decision NOT IN ('approve','reject')
+     OR p_decision_reason IS NULL OR length(btrim(p_decision_reason)) NOT BETWEEN 1 AND 500 THEN
+    RAISE EXCEPTION 'Valid decision and reason are required' USING ERRCODE='22023';
+  END IF;
+  SELECT r.* INTO v_req FROM public.subscription_refund_requests r WHERE r.id=p_refund_request_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Refund request not found' USING ERRCODE='P0002'; END IF;
+  IF v_req.status<>'pending' THEN
+    IF v_req.status='approved' AND p_decision='approve' THEN
+      SELECT w.balance_paise INTO v_balance FROM public.customer_wallet_accounts w WHERE w.customer_id=v_req.customer_id;
+      RETURN QUERY SELECT v_req.id,v_req.status,COALESCE(v_balance,0),true; RETURN;
+    END IF;
+    IF v_req.status='rejected' AND p_decision='reject' THEN
+      RETURN QUERY SELECT v_req.id,v_req.status,0::bigint,true; RETURN;
+    END IF;
+    RAISE EXCEPTION 'Refund request has already been decided' USING ERRCODE='23514';
+  END IF;
+  IF p_decision='reject' THEN
+    UPDATE public.subscription_refund_requests SET status='rejected',reviewed_by_admin_id=v_actor,
+      reviewed_at=now(),decision_reason=btrim(p_decision_reason),updated_at=now()
+    WHERE id=v_req.id;
+    RETURN QUERY SELECT v_req.id,'rejected'::text,0::bigint,false; RETURN;
+  END IF;
+  SELECT p.* INTO v_payment FROM public.payments p
+  WHERE p.id=v_req.payment_id AND p.subscription_id=v_req.subscription_id AND p.order_id IS NULL
+    AND p.status='captured' AND p.gateway='cod' AND p.method='cod' FOR UPDATE;
+  IF NOT FOUND OR NOT EXISTS (SELECT 1 FROM public.subscription_package_cash_collections c
+    WHERE c.subscription_id=v_req.subscription_id AND c.payment_id=v_req.payment_id
+      AND c.amount_collected_paise=v_payment.amount_paise) THEN
+    RAISE EXCEPTION 'Refund can be approved only against verified full-package cash already collected' USING ERRCODE='23514';
+  END IF;
+  INSERT INTO public.customer_wallet_accounts(customer_id,balance_paise)
+  VALUES(v_req.customer_id,0) ON CONFLICT(customer_id) DO NOTHING;
+  SELECT w.* INTO v_wallet FROM public.customer_wallet_accounts w WHERE w.customer_id=v_req.customer_id FOR UPDATE;
+  INSERT INTO public.customer_wallet_transactions(
+    wallet_account_id,customer_id,direction,amount_paise,source_type,source_id,idempotency_key,description
+  ) VALUES(v_wallet.id,v_req.customer_id,'credit',v_req.requested_amount_paise,
+    'subscription_refund',v_req.id,v_req.id,'Approved subscription refund '||v_req.id::text)
+  RETURNING id INTO v_tx;
+  UPDATE public.customer_wallet_accounts SET balance_paise=balance_paise+v_req.requested_amount_paise,updated_at=now()
+  WHERE id=v_wallet.id RETURNING balance_paise INTO v_balance;
+  FOR v_day IN
+    SELECT a.id,rd.allocated_refund_paise FROM public.subscription_refund_request_days rd
+    JOIN public.subscription_day_allocations a ON a.id=rd.day_allocation_id
+    WHERE rd.refund_request_id=v_req.id ORDER BY a.delivery_date,a.id
+  LOOP
+    UPDATE public.subscription_day_allocations SET refunded_amount_paise=refunded_amount_paise+v_day.allocated_refund_paise,
+      status=CASE WHEN refunded_amount_paise+v_day.allocated_refund_paise=allocated_amount_paise
+        THEN 'refunded' ELSE 'partially_refunded' END,updated_at=now()
+    WHERE id=v_day.id;
+  END LOOP;
+  UPDATE public.subscription_refund_requests SET status='approved',reviewed_by_admin_id=v_actor,
+    reviewed_at=now(),decision_reason=btrim(p_decision_reason),wallet_transaction_id=v_tx,updated_at=now()
+  WHERE id=v_req.id;
+  INSERT INTO public.audit_logs(user_id,action,table_name,record_id,old_values,new_values)
+  VALUES(v_actor,'subscription.refund.approved','subscription_refund_requests',v_req.id::text,
+    jsonb_build_object('status','pending'),
+    jsonb_build_object('status','approved','amount_paise',v_req.requested_amount_paise,'wallet_transaction_id',v_tx));
+  RETURN QUERY SELECT v_req.id,'approved'::text,v_balance,false;
+END;
+$$;
+REVOKE ALL ON FUNCTION private.review_subscription_refund(uuid,text,text) FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION public.review_subscription_refund(
+  p_refund_request_id uuid,p_decision text,p_decision_reason text
+)
+RETURNS TABLE(refund_request_id uuid,status text,wallet_balance_paise bigint,was_replayed boolean)
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path=''
+AS $$ SELECT * FROM private.review_subscription_refund(p_refund_request_id,p_decision,p_decision_reason); $$;
+REVOKE ALL ON FUNCTION public.review_subscription_refund(uuid,text,text) FROM PUBLIC,anon,service_role;
+GRANT EXECUTE ON FUNCTION public.review_subscription_refund(uuid,text,text) TO authenticated;
+
+-- Expose collection records to Primary Admin only; customers read their own request/day details.
+DROP POLICY IF EXISTS p6_4_subscription_package_cash_admin_select ON public.subscription_package_cash_collections;
+CREATE POLICY p6_4_subscription_package_cash_admin_select
+ON public.subscription_package_cash_collections FOR SELECT TO authenticated
+USING ((SELECT private.is_admin_or_owner()));
+
+COMMIT;
