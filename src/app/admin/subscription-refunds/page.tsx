@@ -6,8 +6,9 @@ import { reviewSubscriptionRefundAction } from "./actions";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-function label(value: string) {
-  return value.replaceAll("_", " ").replace(/\\b\\w/g, (character) => character.toUpperCase());
+function label(value: string | null | undefined) {
+  if (!value) return "Unavailable";
+  return value.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
 function money(paise: number) {
