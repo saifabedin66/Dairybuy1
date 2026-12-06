@@ -617,8 +617,14 @@ BEGIN
   UPDATE public.customer_wallet_accounts SET balance_paise=balance_paise+NEW.wallet_applied_paise,updated_at=now()
   WHERE id=v_wallet.id;
   IF NEW.payment_status='captured' AND NEW.total_paise=0 THEN
+    -- A fully wallet-paid COD order has a captured wallet payment whose amount
+    -- equals the wallet debit (not zero). Reverse that payment state when the
+    -- pre-delivery cancellation restores the same wallet value.
     UPDATE public.payments SET status='refunded',updated_at=now()
-    WHERE order_id=NEW.id AND status='captured' AND amount_paise=0;
+    WHERE order_id=NEW.id
+      AND gateway='wallet' AND method='wallet'
+      AND status='captured'
+      AND amount_paise=NEW.wallet_applied_paise;
     UPDATE public.orders SET payment_status='refunded'::public.payment_status_enum
     WHERE id=NEW.id;
   END IF;
