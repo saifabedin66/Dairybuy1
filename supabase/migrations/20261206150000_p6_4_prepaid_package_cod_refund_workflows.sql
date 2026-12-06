@@ -298,7 +298,7 @@ FOR EACH ROW EXECUTE FUNCTION private.p6_4_mark_skipped_allocation();
 CREATE OR REPLACE FUNCTION private.p6_4_cancel_remaining_allocations()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
-AS $
+AS $function$
 DECLARE
   v_today date := (now() AT TIME ZONE 'Asia/Kolkata')::date;
   v_local_time time := (now() AT TIME ZONE 'Asia/Kolkata')::time;
@@ -323,7 +323,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 REVOKE ALL ON FUNCTION private.p6_4_cancel_remaining_allocations() FROM PUBLIC,anon,authenticated,service_role;
 DROP TRIGGER IF EXISTS p6_4_cancel_remaining_allocations ON public.subscriptions;
 CREATE TRIGGER p6_4_cancel_remaining_allocations
