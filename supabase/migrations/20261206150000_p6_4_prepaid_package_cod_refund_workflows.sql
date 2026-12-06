@@ -110,62 +110,54 @@ REVOKE ALL ON FUNCTION public.create_cod_order_with_wallet(uuid,uuid,date,uuid,t
   FROM PUBLIC,anon,service_role;
 GRANT EXECUTE ON FUNCTION public.create_cod_order_with_wallet(uuid,uuid,date,uuid,text,boolean) TO authenticated;
 
--- Only subscriptions created after this migration enter the new prepaid COD model.
-CREATE OR REPLACE FUNCTION private.p6_4_mark_new_subscription_billing_model()
-RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
-AS $$
-BEGIN
-  IF NEW.cod_activated_at IS NOT NULL AND NEW.payment_verified_at IS NULL THEN
-    NEW.billing_model := 'prepaid_package_cod';
-  END IF;
-  RETURN NEW;
-END;
-$$;
-REVOKE ALL ON FUNCTION private.p6_4_mark_new_subscription_billing_model() FROM PUBLIC,anon,authenticated,service_role;
+-- Only the trusted COD checkout audit event marks a newly created subscription as prepaid.
+-- Directly inserted legacy/test subscriptions remain on the legacy billing model.
 DROP TRIGGER IF EXISTS p6_4_mark_new_subscription_billing_model ON public.subscriptions;
-CREATE TRIGGER p6_4_mark_new_subscription_billing_model
-BEFORE INSERT ON public.subscriptions
-FOR EACH ROW EXECUTE FUNCTION private.p6_4_mark_new_subscription_billing_model();
+DROP TRIGGER IF EXISTS p6_4_create_day_allocations ON public.payments;
 
--- Checkout inserts subscription items before its single subscription-level COD payment.
--- The payment insert freezes the complete package price into deterministic paise allocations.
-CREATE OR REPLACE FUNCTION private.p6_4_create_day_allocations()
+CREATE OR REPLACE FUNCTION private.p6_4_activate_prepaid_subscription()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
-AS $$
-DECLARE v_sub public.subscriptions%ROWTYPE; v_days integer; v_base integer; v_remainder integer; v_i integer;
+AS $function$
+DECLARE v_sub_id uuid; v_sub public.subscriptions%ROWTYPE; v_payment public.payments%ROWTYPE;
+  v_days integer; v_base integer; v_remainder integer; v_i integer;
 BEGIN
-  IF NEW.subscription_id IS NULL OR NEW.order_id IS NOT NULL OR NEW.gateway<>'cod'
-     OR NEW.method<>'cod' OR NEW.status<>'pending' THEN RETURN NEW; END IF;
-  SELECT s.* INTO v_sub FROM public.subscriptions s
-  WHERE s.id=NEW.subscription_id AND s.billing_model='prepaid_package_cod'
+  IF NEW.action<>'subscription.cod.activated' OR NEW.table_name<>'subscriptions' THEN RETURN NEW; END IF;
+  BEGIN
+    v_sub_id:=NEW.record_id::uuid;
+  EXCEPTION WHEN invalid_text_representation THEN
+    RAISE EXCEPTION 'Subscription COD audit event has an invalid record id' USING ERRCODE='23514';
+  END;
+  SELECT s.* INTO v_sub FROM public.subscriptions s WHERE s.id=v_sub_id FOR UPDATE;
+  IF NOT FOUND OR v_sub.cod_activated_at IS NULL OR v_sub.payment_verified_at IS NOT NULL THEN
+    RAISE EXCEPTION 'COD checkout audit event does not reference an eligible new subscription' USING ERRCODE='23514';
+  END IF;
+  UPDATE public.subscriptions SET billing_model='prepaid_package_cod',updated_at=now() WHERE id=v_sub.id;
+  SELECT p.* INTO v_payment FROM public.payments p
+  WHERE p.subscription_id=v_sub.id AND p.order_id IS NULL
+    AND p.gateway='cod' AND p.method='cod' AND p.status='pending'
   FOR UPDATE;
-  IF NOT FOUND THEN RETURN NEW; END IF;
-  v_days:=COALESCE(v_sub.duration_days,CASE v_sub.plan_type WHEN '7_day' THEN 7 ELSE 30 END);
-  IF v_days NOT IN (7,30) OR NEW.amount_paise IS DISTINCT FROM v_sub.total_paise OR NEW.amount_paise<=0 THEN
+  IF NOT FOUND OR v_payment.amount_paise IS DISTINCT FROM v_sub.total_paise OR v_payment.amount_paise<=0 THEN
     RAISE EXCEPTION 'Prepaid package payment does not match the frozen subscription total' USING ERRCODE='23514';
   END IF;
-  IF EXISTS (SELECT 1 FROM public.subscription_day_allocations a WHERE a.subscription_id=v_sub.id) THEN
-    RETURN NEW;
-  END IF;
-  v_base:=NEW.amount_paise / v_days;
-  v_remainder:=NEW.amount_paise % v_days;
+  v_days:=COALESCE(v_sub.duration_days,CASE v_sub.plan_type WHEN '7_day' THEN 7 ELSE 30 END);
+  IF v_days NOT IN (7,30) THEN RAISE EXCEPTION 'Unsupported prepaid package duration' USING ERRCODE='23514'; END IF;
+  v_base:=v_payment.amount_paise/v_days;
+  v_remainder:=v_payment.amount_paise%v_days;
   FOR v_i IN 0..(v_days-1) LOOP
-    INSERT INTO public.subscription_day_allocations(
-      subscription_id,delivery_date,allocated_amount_paise,status
-    ) VALUES (
-      v_sub.id,v_sub.start_date+v_i,v_base+CASE WHEN v_i<v_remainder THEN 1 ELSE 0 END,'scheduled'
-    );
+    INSERT INTO public.subscription_day_allocations(subscription_id,delivery_date,allocated_amount_paise,status)
+    VALUES(v_sub.id,v_sub.start_date+v_i,v_base+CASE WHEN v_i<v_remainder THEN 1 ELSE 0 END,'scheduled');
   END LOOP;
   RETURN NEW;
 END;
-$$;
-REVOKE ALL ON FUNCTION private.p6_4_create_day_allocations() FROM PUBLIC,anon,authenticated,service_role;
-DROP TRIGGER IF EXISTS p6_4_create_day_allocations ON public.payments;
-CREATE TRIGGER p6_4_create_day_allocations
-AFTER INSERT ON public.payments
-FOR EACH ROW EXECUTE FUNCTION private.p6_4_create_day_allocations();
+$function$;
+REVOKE ALL ON FUNCTION private.p6_4_activate_prepaid_subscription() FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS p6_4_activate_prepaid_subscription ON public.audit_logs;
+CREATE TRIGGER p6_4_activate_prepaid_subscription
+AFTER INSERT ON public.audit_logs
+FOR EACH ROW
+WHEN (NEW.action='subscription.cod.activated' AND NEW.table_name='subscriptions')
+EXECUTE FUNCTION private.p6_4_activate_prepaid_subscription();
 
 -- Preserve the package allocation on fulfilment rows; legacy delivery totals remain untouched.
 CREATE OR REPLACE FUNCTION private.p6_4_apply_day_allocation_to_delivery()
