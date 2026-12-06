@@ -1,7 +1,7 @@
 -- P6.4 behavior regression: prepaid package COD, cancelled-day refund and wallet credit.
 -- All synthetic Auth/database rows are rolled back at the end.
 BEGIN;
-SELECT extensions.plan(22);
+SELECT extensions.plan(27);
 
 CREATE TEMP TABLE p6_4_context ON COMMIT DROP AS
 SELECT (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 1 AS first_delivery_date;
@@ -223,6 +223,51 @@ SELECT extensions.is(
    WHERE subscription_id='e6400000-0000-4000-8000-000000000020' AND order_id IS NOT NULL),
   0,
   'package settlement does not create per-delivery COD receivables'
+);
+RESET ROLE;
+
+-- Rejection must be auditable and release the pending allocation reservation
+-- without changing the customer's wallet balance.
+SELECT pg_catalog.set_config('request.jwt.claim.sub','e6400000-0000-4000-8000-000000000001',true);
+SELECT pg_catalog.set_config('request.jwt.claims',
+  '{"sub":"e6400000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+SELECT extensions.is(
+  (SELECT was_replayed FROM public.skip_subscription_delivery(
+    'e6400000-0000-4000-8000-000000000020',
+    current_setting('test.p6_4_first_delivery_date')::date+2,
+    'Customer skipped another future day','e6400000-0000-4000-8000-000000000063')),
+  false,
+  'customer can skip a second future package day for rejection-path coverage'
+);
+CREATE TEMP TABLE p6_4_rejected_refund_request ON COMMIT DROP AS
+SELECT * FROM public.request_subscription_refund(
+  'e6400000-0000-4000-8000-000000000020',8000,'Second skipped day refund',
+  'e6400000-0000-4000-8000-000000000064');
+RESET ROLE;
+
+SELECT pg_catalog.set_config('request.jwt.claim.sub','e6400000-0000-4000-8000-000000000002',true);
+SELECT pg_catalog.set_config('request.jwt.claims',
+  '{"sub":"e6400000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+SELECT extensions.is(
+  (SELECT status FROM public.review_subscription_refund(
+    (SELECT refund_request_id FROM p6_4_rejected_refund_request),'reject','Evidence did not support this request')),
+  'rejected',
+  'Primary Admin rejection transitions the refund request to rejected'
+);
+SELECT extensions.is(
+  (SELECT balance_paise FROM public.customer_wallet_accounts
+   WHERE customer_id='e6400000-0000-4000-8000-000000000001'),
+  8000::bigint,
+  'rejected refund does not credit the customer wallet'
+);
+SELECT extensions.is(
+  (SELECT count(*)::integer FROM public.audit_logs
+   WHERE action='subscription.refund.rejected'
+     AND record_id=(SELECT refund_request_id::text FROM p6_4_rejected_refund_request)),
+  1,
+  'Primary Admin refund rejection is recorded in the audit log'
 );
 RESET ROLE;
 
