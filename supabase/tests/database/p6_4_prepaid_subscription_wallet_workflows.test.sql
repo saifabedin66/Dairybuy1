@@ -39,11 +39,11 @@ SELECT extensions.ok(
   'refund approval implementation is SECURITY DEFINER with pinned search_path');
 
 SELECT extensions.ok(EXISTS (
-  SELECT 1 FROM pg_trigger WHERE tgname='p6_4_mark_new_subscription_billing_model' AND NOT tgisinternal),
-  'new COD subscriptions are explicitly tagged with the prepaid billing model');
+  SELECT 1 FROM pg_trigger WHERE tgname='p6_4_activate_prepaid_subscription' AND NOT tgisinternal),
+  'trusted COD checkout audit events tag only new subscriptions as prepaid');
 SELECT extensions.ok(EXISTS (
-  SELECT 1 FROM pg_trigger WHERE tgname='p6_4_create_day_allocations' AND NOT tgisinternal),
-  'subscription-level COD payment freezes daily package allocations');
+  SELECT 1 FROM pg_trigger WHERE tgname='p6_4_activate_prepaid_subscription' AND NOT tgisinternal),
+  'checkout audit event freezes deterministic daily package allocations');
 SELECT extensions.ok(EXISTS (
   SELECT 1 FROM pg_trigger WHERE tgname='p6_4_apply_day_allocation_to_delivery' AND NOT tgisinternal),
   'generated delivery rows use frozen per-day allocations');
