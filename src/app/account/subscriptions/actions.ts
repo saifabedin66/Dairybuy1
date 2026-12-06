@@ -15,7 +15,10 @@ export async function customerSubscriptionAction(formData: FormData) {
   const newVendorId = String(formData.get("new_vendor_id") ?? "").trim();
   const effectiveFrom = String(formData.get("effective_from") ?? "").trim();
   const idempotencyKey = String(formData.get("idempotency_key") ?? "").trim();
-  const refundAmountPaise = Number(String(formData.get("refund_amount_paise") ?? "").trim());
+  const refundAmountText = String(formData.get("refund_amount") ?? "").trim();
+  const refundAmountPaise = /^\\d{1,8}(?:\\.\\d{1,2})?$/.test(refundAmountText)
+    ? Math.round(Number(refundAmountText) * 100)
+    : Number.NaN;
   const refundReason = String(formData.get("refund_reason") ?? "").trim();
   const path = "/account/subscriptions/" + encodeURIComponent(subscriptionId);
 
