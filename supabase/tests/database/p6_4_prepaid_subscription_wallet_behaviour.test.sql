@@ -230,6 +230,9 @@ SELECT pg_catalog.set_config('request.jwt.claim.sub','e6400000-0000-4000-8000-00
 SELECT pg_catalog.set_config('request.jwt.claims',
   '{"sub":"e6400000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
+UPDATE public.subscription_deliveries
+SET status='delivered',delivered_at=now()
+WHERE id='e6400000-0000-4000-8000-000000000040';
 SELECT extensions.is(
   (SELECT subscription_status::text FROM public.cancel_subscription(
     'e6400000-0000-4000-8000-000000000020','Cancel remaining package days')),
@@ -240,8 +243,8 @@ SELECT extensions.is(
   (SELECT status FROM public.subscription_day_allocations
    WHERE subscription_id='e6400000-0000-4000-8000-000000000020'
      AND delivery_date=current_setting('test.p6_4_first_delivery_date')::date),
-  'scheduled',
-  'an already out-for-delivery package day is not marked refundable by full cancellation'
+  'delivered',
+  'an already delivered package day remains consumed and is not marked refundable by full cancellation'
 );
 SELECT extensions.is(
   (SELECT count(*)::integer FROM public.subscription_day_allocations
