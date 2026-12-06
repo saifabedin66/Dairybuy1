@@ -1,6 +1,6 @@
 -- P6.4 workflow contract: package collection, frozen day allocations and wallet refund boundary.
 BEGIN;
-SELECT extensions.plan(22);
+SELECT extensions.plan(23);
 
 SELECT extensions.ok(to_regprocedure('public.record_primary_admin_subscription_package_collection(uuid,uuid,text,text)') IS NOT NULL,
   'Primary Admin package COD collection RPC exists');
