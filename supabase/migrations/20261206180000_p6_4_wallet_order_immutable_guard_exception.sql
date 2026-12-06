@@ -25,7 +25,8 @@ BEGIN
     OLD.order_number,
     OLD.wallet_applied_paise
   ) AND COALESCE(auth.role(), 'service_role') <> 'service_role' THEN
-    IF v_wallet_order_id IS DISTINCT FROM OLD.id::text
+    IF current_user <> 'postgres'
+       OR v_wallet_order_id IS DISTINCT FROM OLD.id::text
        OR NEW.subtotal_paise IS DISTINCT FROM OLD.subtotal_paise
        OR NEW.delivery_fee_paise IS DISTINCT FROM OLD.delivery_fee_paise
        OR NEW.customer_id IS DISTINCT FROM OLD.customer_id
