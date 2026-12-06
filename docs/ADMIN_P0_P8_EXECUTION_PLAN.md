@@ -87,13 +87,14 @@ Exit: all stock mutations use guarded transactional operations; physical stock i
 Exit: lifecycle and scheduler regressions pass; customer/admin isolation verified.
 
 ### P6 — Payments and refunds (OWNER SCOPE: COD ONLY; NO RAZORPAY)
-- Implement COD-only payment visibility, collection, handover, reconciliation, and refund recording where supported by the existing cash workflow.
-- Do not integrate Razorpay or any online payment gateway in P6.
-- Do not add online payment intents, provider webhooks, signatures, provider SDKs, or gateway-specific database states.
-- Keep delivery completion separate from COD collection; only the authorized COD collection/handover workflow may record cash movement.
-- Add idempotent, audited COD cash collection/handover operations with amount validation and customer/order isolation.
-- Define and test how COD refunds/returns are represented without pretending that a gateway refund occurred; require explicit policy confirmation before implementing cash refund execution.
-Exit: COD state transitions, amount invariants, audit history, idempotency, reconciliation and Admin authorization tests pass; no Razorpay/online gateway code is present.
+- P6.1: Primary Admin-only, idempotent COD collection from the authoritative order total; preserve collection verification and audit history.
+- P6.3: Primary Admin COD closeout by Kolkata business date, service area and delivery slot; distinguish expected, recorded, verified and unrecorded cash.
+- P6.4: New subscriptions use one full-package COD receivable collected at the first actual delivery. Freeze deterministic integer-paise day allocations; later deliveries create no separate payment receivables.
+- P6.4: Customer may request full/partial wallet refund for eligible undelivered cancelled days; Primary Admin approval atomically credits the non-withdrawable wallet.
+- P6.4: Wallet credits can be applied at future one-time COD checkout; cancellation before delivery restores the wallet debit. Later prepaid subscription delivery generation is blocked until first-package cash is recorded.
+- Preserve legacy subscriptions on `legacy_per_delivery`; never silently convert historical/active legacy records.
+- No cash/bank/UPI refund payout, Razorpay, online gateway, provider webhook, SDK or provider refund integration in P6.
+Exit: COD collection/closeout, package settlement, allocation, cancellation, refund approval, wallet redemption/reversal, RLS, idempotency and reconciliation tests pass; no production migration/deployment is implied.
 
 ### P7 — Reports and settings
 - Sales, orders, subscriptions, product, delivery, COD, inventory and refund reporting.
@@ -138,3 +139,13 @@ No production deployment or migration is part of routine phase completion. The f
 - Both completion and failure RPCs reject stale physical reservation movements on centrally supplied milk before inventory mutation; disposable database behavioral regression passes.
 - No production deployment, hosted Supabase migration, scheduler configuration, or production setting was changed. The former `feat/admin-p0-p8` branch remains untouched.
 - P6 COD-only implementation is authorized; Razorpay/online payments are explicitly excluded. P7–P8 remain roadmap-only.
+
+
+## P6.4 implementation closeout (2026-12-06)
+
+- Implemented on `feat/p5-closeout`, included in PR #3; not merged.
+- New subscriptions are tagged prepaid only by the trusted `subscription.cod.activated` audit event; historical/directly inserted legacy subscriptions remain `legacy_per_delivery`.
+- Added full-package COD collection, day allocation snapshots, scheduler gate, customer refund requests, Primary Admin approval/rejection and wallet ledger credit.
+- Added customer wallet balance/history and subscription refund-request UI, Primary Admin refund queue and first-delivery package collection action.
+- Added optional wallet redemption at one-time COD checkout; cancellation before delivery restores the wallet credit. COD closeout excludes fully wallet-paid orders with no cash due.
+- No production/hosted Supabase migration, production deployment or merge performed. Final CI gate remains required before declaring P6.4 complete.
