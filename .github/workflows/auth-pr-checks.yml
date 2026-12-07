@@ -199,6 +199,8 @@ jobs:
           src/app/admin/inventory/InventoryOperations.tsx
           src/lib/services/admin-inventory.ts
           src/lib/services/admin-inventory.test.ts
+          src/lib/services/admin-reporting.ts
+          src/lib/services/admin-reporting.test.ts
 
       - name: Run TypeScript checks
         run: npm run typecheck
@@ -348,6 +350,11 @@ jobs:
         run: supabase test db supabase/tests/database/p6_4_wallet_cod_cancellation_behaviour.test.sql
       - name: Run P6.4 customer wallet row-level isolation regression
         run: supabase test db supabase/tests/database/p6_4_wallet_customer_rls.test.sql
+
+      - name: Run P7.1 reporting order-summary contract regression
+        run: supabase test db supabase/tests/database/p7_1_admin_reporting_order_summary_contract.test.sql
+      - name: Run P7.1 reporting order-summary behavior regression
+        run: supabase test db supabase/tests/database/p7_1_admin_reporting_order_summary_behaviour.test.sql
       - name: Run Admin vendor pricing and primary product image security regression
         run: supabase test db supabase/tests/database/admin_vendor_price_write.test.sql
       - name: Run P4.2 physical receipt eligibility contract regression
