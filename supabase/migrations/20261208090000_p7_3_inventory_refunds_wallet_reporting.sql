@@ -136,18 +136,19 @@ BEGIN
     FROM public.customer_wallet_transactions t
     WHERE t.created_at >= (p_from_date::timestamp AT TIME ZONE 'Asia/Kolkata')
       AND t.created_at < ((p_to_date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata')
-  ), lifetime AS (
-    SELECT COALESCE(sum(w.balance_paise),0)::bigint AS liability,
-      COALESCE(sum(CASE WHEN t.direction='credit' THEN t.amount_paise
-                        WHEN t.direction='debit' THEN -t.amount_paise ELSE 0 END),0)::bigint AS ledger_net
+  ), wallet_total AS (
+    SELECT COALESCE(sum(w.balance_paise),0)::bigint AS liability
     FROM public.customer_wallet_accounts w
-    FULL JOIN public.customer_wallet_transactions t ON t.wallet_account_id=w.id
+  ), ledger_total AS (
+    SELECT COALESCE(sum(CASE WHEN t.direction='credit' THEN t.amount_paise
+                             WHEN t.direction='debit' THEN -t.amount_paise ELSE 0 END),0)::bigint AS ledger_net
+    FROM public.customer_wallet_transactions t
   )
   SELECT r.request_count,r.pending_count,r.approved_count,r.rejected_count,
     r.requested_amount,r.approved_amount,r.rejected_amount,
     p.credit_count,p.credit_amount,p.debit_count,p.debit_amount,
-    l.liability,l.ledger_net,(l.liability-l.ledger_net)::bigint
-  FROM requests r CROSS JOIN period_wallet p CROSS JOIN lifetime l;
+    w.liability,l.ledger_net,(w.liability-l.ledger_net)::bigint
+  FROM requests r CROSS JOIN period_wallet p CROSS JOIN wallet_total w CROSS JOIN ledger_total l;
 END;
 $function$;
 
