@@ -1,6 +1,6 @@
 -- P7.1 reporting order-summary behavior and Primary Admin isolation.
 BEGIN;
-SELECT extensions.plan(10);
+SELECT extensions.plan(13);
 
 INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
@@ -116,6 +116,30 @@ SELECT extensions.is(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,NULL)),
   15000::bigint,
   'delivered gross value includes fully wallet-settled orders and is not confused with COD cash'
+);
+
+SELECT extensions.is(
+  (SELECT order_count FROM public.get_admin_reporting_order_status_breakdown(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL)
+   WHERE order_status='delivered'),
+  2::bigint,
+  'status breakdown counts both delivered one-time orders in the created cohort'
+);
+SELECT extensions.is(
+  (SELECT gross_order_value_paise FROM public.get_admin_reporting_order_status_breakdown(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL)
+   WHERE order_status='delivered'),
+  15000::bigint,
+  'delivered status value includes the full pre-wallet order value'
+);
+SELECT extensions.is(
+  (SELECT sum(order_count) FROM public.get_admin_reporting_order_status_breakdown(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL)),
+  3::bigint,
+  'status breakdown covers all created one-time orders without subscription duplication'
 );
 SELECT extensions.is(
   (SELECT created_order_count FROM public.get_admin_reporting_order_summary(
