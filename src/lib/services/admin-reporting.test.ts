@@ -85,7 +85,7 @@ describe("validateAdminReportingOrderFilters", () => {
     expect(
       validateAdminReportingOrderFilters({
         ...validFilters,
-        status: "root" as AdminReportingOrderFilters["status"],
+        status: "root" as NonNullable<AdminReportingOrderFilters["status"]>,
       }),
     ).toEqual({ ok: false, error: "invalid_status" });
   });
