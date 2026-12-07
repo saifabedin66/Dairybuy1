@@ -85,10 +85,11 @@ export default async function AdminInventoryReportPage({ searchParams }: { searc
         {queryError ? <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">Inventory report or filter options could not be loaded. Refresh and try again.</p> : null}
         {snapshot ? (
           <>
-            <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {[
                 ["Physical SKUs", snapshot.inventory_sku_count],
-                ["Available units", snapshot.available_units],
+                ["On-hand units", snapshot.on_hand_units],
+                ["Free units", snapshot.available_units],
                 ["Reserved units", snapshot.reserved_units],
                 ["Safety stock units", snapshot.safety_stock_units],
                 ["Below safety stock", snapshot.below_safety_count],
