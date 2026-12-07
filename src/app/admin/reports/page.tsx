@@ -37,7 +37,7 @@ function kolkataToday() {
     day: "2-digit",
   }).formatToParts(new Date());
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value])) as Record<string, string>;
-  return `${values.year}-${values.month}-${values.day}`;
+  return `${values["year"]}-${values["month"]}-${values["day"]}`;
 }
 
 function shiftDate(value: string, days: number) {
