@@ -6,6 +6,7 @@ import {
   type AdminReportOrderStatus,
 } from "@/lib/services/admin-reporting";
 import type { AdminReportingOrderFilters } from "@/lib/services/admin-reporting-filters";
+import { buildAdminCodReportHref } from "@/lib/services/admin-report-export";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -117,9 +118,11 @@ export default async function AdminReportsPage({
   const selectedAreaValid = !areaCandidate || areas.some((area) => area.id === areaCandidate);
   const selectedSlotValid = !slotCandidate || slots.some((slot) => slot.id === slotCandidate);
   const hasDimensionError = !!areasResult.error || !!slotsResult.error || !selectedAreaValid || !selectedSlotValid;
-  const codParams = new URLSearchParams({ from: fromDate, to: toDate });
-  if (areaCandidate && selectedAreaValid) codParams.set("area", areaCandidate);
-  const codReportHref = `/admin/cod?${codParams.toString()}`;
+  const codReportHref = buildAdminCodReportHref({
+    fromDate,
+    toDate,
+    serviceAreaId: areaCandidate && selectedAreaValid ? areaCandidate : null,
+  });
 
   return (
     <main className="db-page py-(--section-y)">
