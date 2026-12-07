@@ -186,14 +186,14 @@ export async function GET(request: Request) {
     if (!result.ok) return failureResponse(result.reason);
     const rows: (string | number | null)[][] = [[
       "section", "movement_type", "record_count", "quantity_delta",
-      "inventory_sku_count", "available_units", "reserved_units",
+      "inventory_sku_count", "on_hand_units", "available_units", "reserved_units",
       "safety_stock_units", "below_safety_count", "from_date_kolkata",
       "to_date_kolkata", "service_area_id",
     ]];
     for (const row of result.data) {
       rows.push([
         row.section, row.movement_type, row.record_count, row.quantity_delta,
-        row.inventory_sku_count, row.available_units, row.reserved_units,
+        row.inventory_sku_count, row.on_hand_units, row.available_units, row.reserved_units,
         row.safety_stock_units, row.below_safety_count,
         filters.fromDate, filters.toDate, filters.serviceAreaId,
       ]);
