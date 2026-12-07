@@ -153,3 +153,15 @@ All four rows have `updated_by IS NULL`. The delivery fee row was last updated o
 **Security finding:** the current public SELECT policy exposes all present and future `app_settings` rows to unauthenticated callers. Current live rows contain only the four non-secret configuration values listed above, but the table's generic JSONB design means adding a secret later would expose it. Do not store secrets in this table. A policy/grant hardening migration should be separately reviewed after all application reader paths are confirmed; no production change was made.
 
 **Still open:** exhaustive repository-wide application reader/writer search. GitHub code-search returned zero results with `incomplete_results=true`; selected service files inspected so far do not use `app_settings`, but that is not proof that no other source file does. The read-only Settings UI remains blocked until this source inventory is complete.
+
+
+### Query-history evidence for readers/writers
+
+Read-only inspection of `pg_stat_statements` (statistics reset: Dev 2026-11-05; Production 2026-11-15) adds the following evidence:
+
+- **Dev:** PostgREST-style SELECT-by-key ran 24 times as database role `authenticated`. This confirms at least one authenticated API read path exists in the observed period, but the parameter values and originating application route are not retained in the normalized query text.
+- **Production:** no `authenticated` role query against `app_settings` appeared in the retained statistics; observed SELECTs and UPDATEs were executed as `postgres`.
+- **Writes:** UPDATE statements ran 4 times as `postgres` in Dev and 2 times as `postgres` in Production. No authenticated-role UPDATE was present in the retained statistics. The query statistics do not identify whether these privileged writes came from SQL editor, migration/MCP tooling, or another administrative client.
+- Database catalog inspection found no stored function, view or trigger referencing `app_settings` in either environment.
+
+These statistics are cumulative since each project's `stats_reset` and may omit statements evicted from the statistics table. They do not replace a complete repository source search or prove that a route does not exist. Trace the authenticated Dev read to its source before changing SELECT policy; otherwise a hardening change could break a legitimate reader.
