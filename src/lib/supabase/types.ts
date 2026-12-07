@@ -1903,6 +1903,21 @@ export type Database = {
       }
     }
     Functions: {
+      get_admin_reporting_order_summary: {
+        Args: {
+          p_from_date: string
+          p_to_date: string
+          p_service_area_id?: string | null
+          p_delivery_slot_id?: string | null
+          p_order_status?: string | null
+        }
+        Returns: {
+          created_order_count: number
+          created_order_value_paise: number
+          delivered_order_count: number
+          delivered_order_value_paise: number
+        }[]
+      }
       audit_inventory_reservations: {
         Args: never
         Returns: {
