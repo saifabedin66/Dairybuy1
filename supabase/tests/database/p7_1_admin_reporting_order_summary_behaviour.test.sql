@@ -135,7 +135,7 @@ SELECT extensions.is(
   'delivered status value includes the full pre-wallet order value'
 );
 SELECT extensions.is(
-  (SELECT sum(order_count) FROM public.get_admin_reporting_order_status_breakdown(
+  (SELECT sum(order_count)::bigint FROM public.get_admin_reporting_order_status_breakdown(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,
     (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL)),
   3::bigint,
@@ -143,7 +143,7 @@ SELECT extensions.is(
 );
 
 SELECT extensions.is(
-  (SELECT COALESCE(sum(order_count),0) FROM public.get_admin_reporting_order_status_breakdown(
+  (SELECT COALESCE(sum(order_count),0)::bigint FROM public.get_admin_reporting_order_status_breakdown(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,
     (now() AT TIME ZONE 'Asia/Kolkata')::date,
     '00000000-0000-0000-0000-000000000099',NULL)),
