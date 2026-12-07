@@ -1980,6 +1980,20 @@ export type Database = {
         }[]
       }
 
+      get_admin_reporting_delivery_summary: {
+        Args: {
+          p_from_date: string
+          p_to_date: string
+          p_service_area_id?: string | null
+          p_delivery_slot_id?: string | null
+        }
+        Returns: {
+          sales_channel: string
+          delivery_status: string
+          delivery_count: number
+        }[]
+      }
+
       audit_inventory_reservations: {
         Args: never
         Returns: {
