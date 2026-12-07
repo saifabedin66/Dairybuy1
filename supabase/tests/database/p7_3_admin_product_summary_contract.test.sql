@@ -1,6 +1,6 @@
 -- P7.3 product reporting contract: frozen snapshots, split order/subscription cohorts and Primary Admin boundary.
 BEGIN;
-SELECT extensions.plan(10);
+SELECT extensions.plan(11);
 
 SELECT extensions.ok(
   to_regprocedure('public.get_admin_reporting_product_summary(date,date,uuid,uuid)') IS NOT NULL,
@@ -67,6 +67,13 @@ SELECT extensions.ok(
        AND position('GREATEST' IN pg_get_functiondef(to_regprocedure('private.get_admin_reporting_product_summary(date,date,uuid,uuid)'))) > 0
   END,
   'one-time product value subtracts separately recorded delivery components without rewriting legacy snapshots'
+);
+
+SELECT extensions.ok(
+  CASE WHEN to_regprocedure('private.get_admin_reporting_product_summary(date,date,uuid,uuid)') IS NULL THEN false
+  ELSE position('LIMIT 501' IN pg_get_functiondef(to_regprocedure('private.get_admin_reporting_product_summary(date,date,uuid,uuid)'))) > 0
+  END,
+  'product aggregate query returns at most one row beyond the 500-row export cap for overflow detection'
 );
 
 SELECT * FROM extensions.finish();
