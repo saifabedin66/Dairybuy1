@@ -117,6 +117,9 @@ export default async function AdminReportsPage({
   const selectedAreaValid = !areaCandidate || areas.some((area) => area.id === areaCandidate);
   const selectedSlotValid = !slotCandidate || slots.some((slot) => slot.id === slotCandidate);
   const hasDimensionError = !!areasResult.error || !!slotsResult.error || !selectedAreaValid || !selectedSlotValid;
+  const codParams = new URLSearchParams({ from: fromDate, to: toDate });
+  if (areaCandidate && selectedAreaValid) codParams.set("area", areaCandidate);
+  const codReportHref = `/admin/cod?${codParams.toString()}`;
 
   return (
     <main className="db-page py-(--section-y)">
@@ -129,7 +132,7 @@ export default async function AdminReportsPage({
               A date-filtered overview of one-time order value. Amounts show gross order value before wallet settlement; they are not cash collected.
             </p>
           </div>
-          <Link href="/admin/cod" className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-sky-800 no-underline hover:bg-slate-50">
+          <Link href={codReportHref} className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-sky-800 no-underline hover:bg-slate-50">
             Open COD reconciliation
           </Link>
         </header>
@@ -231,6 +234,16 @@ export default async function AdminReportsPage({
             <Link href="/admin/reports/products" className="inline-flex min-h-10 items-center rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white no-underline hover:bg-sky-800">
               Open products report
             </Link>
+          </div>
+        </section>
+
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-950">COD & cash reconciliation</h2>
+              <p className="mt-1 text-sm text-slate-600">Open the existing authoritative COD collection ledger and closeout summary. Recorded, verified, unverified and unrecorded cash remain distinct; date and valid service-area filters are carried across.</p>
+            </div>
+            <Link href={codReportHref} className="inline-flex min-h-10 items-center rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white no-underline hover:bg-sky-800">Open COD reconciliation</Link>
           </div>
         </section>
 
