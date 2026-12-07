@@ -17,7 +17,7 @@ function param(params: SearchParams, key: string) {
 function kolkataToday() {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value])) as Record<string, string>;
-  return `${values.year}-${values.month}-${values.day}`;
+  return `${values["year"]}-${values["month"]}-${values["day"]}`;
 }
 function shiftDate(value: string, days: number) {
   const date = new Date(`${value}T00:00:00.000Z`);
