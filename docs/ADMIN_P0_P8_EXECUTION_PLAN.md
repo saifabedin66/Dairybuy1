@@ -1,8 +1,8 @@
 # Dairybuy Admin P0–P8 Execution Plan
 
-Status: P0–P5 AUTHORIZED; P6–P8 ROADMAP ONLY
+Status: P0–P6 AUTHORIZED; P7–P8 ROADMAP ONLY
 Long-term roadmap: P0 through P8, subject to phase-specific owner approval.
-Currently authorized implementation scope: P0–P5. P6–P8 remain roadmap-only and each requires separate explicit owner approval.
+Currently authorized implementation scope: P0–P6. P7–P8 remain roadmap-only and each requires separate explicit owner approval.
 Repository: saifabedin66/Dairybuy1
 Production branch: main
 Long-lived P5 closeout branch: feat/p5-closeout (created from merged main because the former pre-squash branch diverged)
@@ -12,14 +12,14 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 1. Locked Git workflow
 
-- Use `feat/p5-closeout` for the currently authorized P5 closeout. The former `feat/admin-p0-p8` branch diverged after PR #1 was squash-merged; do not force-reset or reuse that history.
+- Continue on `feat/p5-closeout` for the authorized P6 implementation, as requested by the owner. The former `feat/admin-p0-p8` branch diverged after PR #1 was squash-merged; do not force-reset or reuse that history.
 - Do not create separate feature branches for individual phases.
 - Commit each completed logical phase to the current authorized branch.
 - After every phase, run and record relevant lint, typecheck, unit, database/RLS, integration and regression tests.
 - Review the phase results with the project owner before moving to the next phase.
 - Do not merge intermediate phase work into `main`.
 - Do not deploy intermediate work to Hostinger or modify production deployment settings.
-- PR #1 was explicitly squash-merged by the owner before P5 closeout. Keep P5 changes isolated in a new PR; do not merge that PR without a separate owner review and approval.
+- PR #1 and PR #2 were explicitly squash-merged by the owner. P5 is closed; P6 work remains isolated on `feat/p5-closeout` pending review.
 - Require all applicable CI checks to pass on the exact reviewed head SHA and review the complete diff and database migration plan.
 - Any merge, hosted database migration or production deployment requires separate explicit owner approval at that time.
 - Never claim a test, merge, migration or deployment succeeded without tool evidence.
@@ -39,7 +39,7 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 3. Phase roadmap and exit criteria
 
-**Scope control (2026-12-05):** P0–P4 implementation is complete. The owner explicitly authorized P5 Subscription Administration after the P4 closeout. P6–P8 remain roadmap-only and must not be implemented without separate explicit owner approval.
+**Scope control (2026-12-06):** P0–P5 implementation is complete and merged. The owner explicitly authorized P6 on 2026-12-06. P7–P8 remain roadmap-only and must not be implemented without separate explicit owner approval.
 
 ### P0 — Security and database readiness
 - Reconcile migration files and migration ledgers across GitHub, Supabase Dev and Supabase Production.
@@ -86,11 +86,15 @@ Exit: all stock mutations use guarded transactional operations; physical stock i
 - Preserve duplicate-prevention and delivery cutoff logic.
 Exit: lifecycle and scheduler regressions pass; customer/admin isolation verified.
 
-### P6 — Payments and refunds
-- COD and online payment visibility and operational workflows.
-- Verify signed webhooks and provider-side payment status; never allow manual fabrication of successful payment.
-- Refund approval/processing with idempotency, amount limits, provider references and audit records.
-Exit: payment/refund state machines and financial reconciliation tests pass.
+### P6 — Payments and refunds (OWNER SCOPE: COD ONLY; NO RAZORPAY)
+- P6.1: Primary Admin-only, idempotent COD collection from the authoritative order total; preserve collection verification and audit history.
+- P6.3: Primary Admin COD closeout by Kolkata business date, service area and delivery slot; distinguish expected, recorded, verified and unrecorded cash.
+- P6.4: New subscriptions use one full-package COD receivable collected at the first actual delivery. Freeze deterministic integer-paise day allocations; later deliveries create no separate payment receivables.
+- P6.4: Customer may request full/partial wallet refund for eligible undelivered cancelled days; Primary Admin approval atomically credits the non-withdrawable wallet.
+- P6.4: Wallet credits can be applied at future one-time COD checkout; cancellation before delivery restores the wallet debit. Later prepaid subscription delivery generation is blocked until first-package cash is recorded.
+- Preserve legacy subscriptions on `legacy_per_delivery`; never silently convert historical/active legacy records.
+- No cash/bank/UPI refund payout, Razorpay, online gateway, provider webhook, SDK or provider refund integration in P6.
+Exit: COD collection/closeout, package settlement, allocation, cancellation, refund approval, wallet redemption/reversal, RLS, idempotency and reconciliation tests pass; no production migration/deployment is implied.
 
 ### P7 — Reports and settings
 - Sales, orders, subscriptions, product, delivery, COD, inventory and refund reporting.
@@ -127,11 +131,21 @@ No production deployment or migration is part of routine phase completion. The f
 - Verify homepage, health, catalogue, pricing, Admin access controls and critical workflows.
 
 
-## P5 closeout status (2026-12-05)
+## P5 closeout status (2026-12-06)
 
-- P5 implementation is complete and ready for owner review on `feat/p5-closeout`, created from squash-merged `main` commit `a19e61151e7f319e881c2724d3930c68353e0e35`.
-- Exact reviewed head: `d4583b9f1c66a6175793283b15280ba0f5e65d88`. Auth CI run `47551190286` passed `database-rbac`, `verify`, and `auth-e2e`; performance run `47551190206` passed `load-smoke`.
-- PR #2 remains open and unmerged pending owner review. It contains 9 changed files; branch is 15 commits ahead of `main`, 0 behind.
+- P5 implementation is complete, merged and closed. PR #2 (`feat/p5-closeout`) was squash-merged into `main` as `4d8b852fe7328251572928f82c554b7bda01bf5d`.
+- Pre-merge exact-head CI passed all checks. Post-merge `main` CI run `47554247077` passed `database-rbac`, `verify`, and `auth-e2e`; production health run `47554247104` passed.
+- PR #2 is merged and closed; PR #1 is also merged and closed. P0–P5 are now on `main`.
 - Both completion and failure RPCs reject stale physical reservation movements on centrally supplied milk before inventory mutation; disposable database behavioral regression passes.
 - No production deployment, hosted Supabase migration, scheduler configuration, or production setting was changed. The former `feat/admin-p0-p8` branch remains untouched.
-- P6–P8 remain roadmap-only and require separate explicit owner authorization.
+- P6 COD-only implementation is authorized; Razorpay/online payments are explicitly excluded. P7–P8 remain roadmap-only.
+
+
+## P6.4 implementation closeout (2026-12-06)
+
+- Implemented on `feat/p5-closeout`, included in PR #3; not merged.
+- New subscriptions are tagged prepaid only by the trusted `subscription.cod.activated` audit event; historical/directly inserted legacy subscriptions remain `legacy_per_delivery`.
+- Added full-package COD collection, day allocation snapshots, scheduler gate, customer refund requests, Primary Admin approval/rejection and wallet ledger credit.
+- Added customer wallet balance/history and subscription refund-request UI, Primary Admin refund queue and first-delivery package collection action.
+- Added optional wallet redemption at one-time COD checkout; cancellation before delivery restores the wallet credit. COD closeout excludes fully wallet-paid orders with no cash due.
+- No production/hosted Supabase migration, production deployment or merge performed. Final CI gate remains required before declaring P6.4 complete.

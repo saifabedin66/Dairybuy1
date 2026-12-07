@@ -38,6 +38,7 @@ describe("POST /api/orders", () => {
         order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
         order_number: "DBY-20261115-00000001",
         total_paise: 35800,
+        wallet_applied_paise: 0,
         was_replayed: false,
       }],
       error: null,
@@ -79,7 +80,7 @@ describe("POST /api/orders", () => {
     const response = await POST(request({ ...validBody, deliverySlotId: seededSlotId }));
 
     expect(response.status).toBe(201);
-    expect(mocks.rpc).toHaveBeenCalledWith("create_cod_order", expect.objectContaining({
+    expect(mocks.rpc).toHaveBeenCalledWith("create_cod_order_with_wallet", expect.objectContaining({
       p_delivery_slot_id: seededSlotId,
     }));
   });
@@ -98,12 +99,13 @@ describe("POST /api/orders", () => {
 
     expect(response.status).toBe(201);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(mocks.rpc).toHaveBeenCalledWith("create_cod_order", {
+    expect(mocks.rpc).toHaveBeenCalledWith("create_cod_order_with_wallet", {
       p_address_id: validBody.addressId,
       p_delivery_slot_id: validBody.deliverySlotId,
       p_delivery_date: validBody.deliveryDate,
       p_idempotency_key: validBody.idempotencyKey,
       p_delivery_notes: validBody.deliveryNotes,
+      p_use_wallet: false,
     });
     expect(payload).toMatchObject({
       success: true,
@@ -113,6 +115,7 @@ describe("POST /api/orders", () => {
         totalPaise: 35800,
         paymentMethod: "cod",
         paymentStatus: "pending",
+        walletAppliedPaise: 0,
         status: "pending_confirmation",
         replayed: false,
       },
@@ -126,6 +129,7 @@ describe("POST /api/orders", () => {
         order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
         order_number: "DBY-20261115-00000001",
         total_paise: 35800,
+        wallet_applied_paise: 0,
         was_replayed: true,
       }],
       error: null,
@@ -134,6 +138,30 @@ describe("POST /api/orders", () => {
     const payload = await response.json();
     expect(response.status).toBe(200);
     expect(payload.data.replayed).toBe(true);
+  });
+
+  it("passes wallet opt-in only as a boolean and returns the applied credit", async () => {
+    mocks.rpc.mockResolvedValueOnce({
+      data: [{
+        order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        order_number: "DBY-20261115-00000001",
+        total_paise: 15800,
+        wallet_applied_paise: 20000,
+        was_replayed: false,
+      }],
+      error: null,
+    });
+    const response = await POST(request({ ...validBody, useWallet: true }));
+    const payload = await response.json();
+    expect(response.status).toBe(201);
+    expect(mocks.rpc).toHaveBeenCalledWith("create_cod_order_with_wallet", expect.objectContaining({
+      p_use_wallet: true,
+    }));
+    expect(payload.data).toMatchObject({
+      totalPaise: 15800,
+      walletAppliedPaise: 20000,
+      paymentStatus: "pending",
+    });
   });
 
   it("maps business-rule rejection to 422 and hides unexpected database errors", async () => {

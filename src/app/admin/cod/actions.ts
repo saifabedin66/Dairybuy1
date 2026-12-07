@@ -74,17 +74,15 @@ function revalidateCod(orderId?: string) {
 
 export async function recordCodCashCollectionAction(formData: FormData) {
   const orderId = formData.get("orderId");
-  const amount = rupeesToPaise(formData.get("amountRupees"));
   const receipt = String(formData.get("receiptReference") ?? "").trim();
   const notes = String(formData.get("collectionNotes") ?? "").trim();
 
-  if (!isUuid(orderId) || amount === null || amount <= 0 || receipt.length > 120 || notes.length > 500) {
-    redirectWithMessage("/admin/cod", "error", "Enter a valid positive amount, receipt reference and note.");
+  if (!isUuid(orderId) || receipt.length > 120 || notes.length > 500) {
+    redirectWithMessage("/admin/cod", "error", "Enter a valid order, receipt reference and note.");
   }
 
-  const { error } = await callAdminRpc("record_cod_cash_collection", {
+  const { error } = await callAdminRpc("record_primary_admin_cod_collection", {
     p_order_id: orderId,
-    p_amount_collected_paise: amount,
     p_receipt_reference: receipt || null,
     p_collection_notes: notes || null,
   });

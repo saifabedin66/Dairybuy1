@@ -15,6 +15,12 @@ export async function customerSubscriptionAction(formData: FormData) {
   const newVendorId = String(formData.get("new_vendor_id") ?? "").trim();
   const effectiveFrom = String(formData.get("effective_from") ?? "").trim();
   const idempotencyKey = String(formData.get("idempotency_key") ?? "").trim();
+  const refundAmountText = String(formData.get("refund_amount") ?? "").trim();
+  const refundAmountMatch = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(refundAmountText);
+  const refundAmountPaise = refundAmountMatch
+    ? Number(refundAmountMatch[1]) * 100 + Number((refundAmountMatch[2] ?? "").padEnd(2, "0"))
+    : Number.NaN;
+  const refundReason = String(formData.get("refund_reason") ?? "").trim();
   const path = "/account/subscriptions/" + encodeURIComponent(subscriptionId);
 
   if (!isServerSupabaseConfigured()) redirect("/login?next=" + encodeURIComponent(path));
@@ -70,6 +76,23 @@ export async function customerSubscriptionAction(formData: FormData) {
         });
         if (error) throw error;
       }
+    } else if (action === "request_refund") {
+      if (!Number.isSafeInteger(refundAmountPaise) || refundAmountPaise <= 0 ||
+          refundAmountPaise > 2147483647 || !uuidPattern.test(idempotencyKey) ||
+          refundReason.length > 300) {
+        throw new Error("Invalid refund request");
+      }
+      const rpc = supabase.rpc.bind(supabase) as unknown as (
+        name: string,
+        args: Record<string, string | number | null>,
+      ) => Promise<{ error: { message?: string } | null }>;
+      const { error } = await rpc("request_subscription_refund", {
+        p_subscription_id: subscriptionId,
+        p_amount_paise: refundAmountPaise,
+        p_customer_reason: refundReason || null,
+        p_idempotency_key: idempotencyKey,
+      });
+      if (error) throw error;
     } else if (action === "change_vendor") {
       if (!uuidPattern.test(itemId) || !newVendorId || newVendorId.length > 128 ||
           !datePattern.test(effectiveFrom) || !uuidPattern.test(idempotencyKey)) {
@@ -103,5 +126,6 @@ export async function customerSubscriptionAction(formData: FormData) {
 
   revalidatePath(path);
   revalidatePath("/account/subscriptions");
+  revalidatePath("/account/wallet");
   redirect(path + (failed ? "?action=failed" : "?action=success"));
 }

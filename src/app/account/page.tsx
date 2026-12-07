@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
 const accountLinks = [
   { href: "/account/orders", title: "My orders", description: "Track deliveries and view past orders", icon: "▤" },
   { href: "/account/subscriptions", title: "My subscriptions", description: "Manage your daily milk plans", icon: "↻" },
+  { href: "/account/wallet", title: "Dairybuy wallet", description: "View approved refund credits and wallet activity", icon: "₹" },
   { href: "/products", title: "Browse products", description: "Explore fresh dairy products", icon: "◈" },
 ];
 
@@ -122,7 +123,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
             <h2 className="text-xl font-bold text-[#141923]">Your Dairybuy</h2>
             <p className="mt-1 text-sm text-[#64748B]">Quick access to the things you use most.</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {accountLinks.map((item) => (
               <Link key={item.href} href={item.href} className="group rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-[#BAE6FD] hover:shadow-pop focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]">
                 <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-[#F0F9FF] text-xl font-semibold text-[#0284C7]">{item.icon}</span>

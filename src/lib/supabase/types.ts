@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      subscription_day_allocations: {
+        Row: { id: string; subscription_id: string; delivery_date: string; allocated_amount_paise: number; refunded_amount_paise: number; status: string; created_at: string; updated_at: string }
+        Insert: { id?: string; subscription_id: string; delivery_date: string; allocated_amount_paise: number; refunded_amount_paise?: number; status?: string; created_at?: string; updated_at?: string }
+        Update: { id?: string; subscription_id?: string; delivery_date?: string; allocated_amount_paise?: number; refunded_amount_paise?: number; status?: string; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      subscription_package_cash_collections: {
+        Row: { id: string; subscription_id: string; payment_id: string; amount_collected_paise: number; recorded_by_admin_id: string; idempotency_key: string; receipt_reference: string | null; collection_notes: string | null; collected_at: string; created_at: string }
+        Insert: { id?: string; subscription_id: string; payment_id: string; amount_collected_paise: number; recorded_by_admin_id: string; idempotency_key: string; receipt_reference?: string | null; collection_notes?: string | null; collected_at?: string; created_at?: string }
+        Update: { id?: string; subscription_id?: string; payment_id?: string; amount_collected_paise?: number; recorded_by_admin_id?: string; idempotency_key?: string; receipt_reference?: string | null; collection_notes?: string | null; collected_at?: string; created_at?: string }
+        Relationships: []
+      }
+      customer_wallet_accounts: {
+        Row: { id: string; customer_id: string; balance_paise: number; created_at: string; updated_at: string }
+        Insert: { id?: string; customer_id: string; balance_paise?: number; created_at?: string; updated_at?: string }
+        Update: { id?: string; customer_id?: string; balance_paise?: number; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      customer_wallet_transactions: {
+        Row: { id: string; wallet_account_id: string; customer_id: string; direction: string; amount_paise: number; source_type: string; source_id: string; idempotency_key: string; description: string; created_at: string }
+        Insert: { id?: string; wallet_account_id: string; customer_id: string; direction: string; amount_paise: number; source_type: string; source_id: string; idempotency_key: string; description: string; created_at?: string }
+        Update: { id?: string; wallet_account_id?: string; customer_id?: string; direction?: string; amount_paise?: number; source_type?: string; source_id?: string; idempotency_key?: string; description?: string; created_at?: string }
+        Relationships: []
+      }
+      subscription_refund_requests: {
+        Row: { id: string; subscription_id: string; payment_id: string; customer_id: string; requested_amount_paise: number; eligible_amount_paise: number; status: string; customer_reason: string | null; idempotency_key: string; reviewed_by_admin_id: string | null; reviewed_at: string | null; decision_reason: string | null; wallet_transaction_id: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; subscription_id: string; payment_id: string; customer_id: string; requested_amount_paise: number; eligible_amount_paise: number; status?: string; customer_reason?: string | null; idempotency_key: string; reviewed_by_admin_id?: string | null; reviewed_at?: string | null; decision_reason?: string | null; wallet_transaction_id?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; subscription_id?: string; payment_id?: string; customer_id?: string; requested_amount_paise?: number; eligible_amount_paise?: number; status?: string; customer_reason?: string | null; idempotency_key?: string; reviewed_by_admin_id?: string | null; reviewed_at?: string | null; decision_reason?: string | null; wallet_transaction_id?: string | null; created_at?: string; updated_at?: string }
+        Relationships: []
+      }
+      subscription_refund_request_days: {
+        Row: { id: string; refund_request_id: string; day_allocation_id: string; allocated_refund_paise: number; created_at: string }
+        Insert: { id?: string; refund_request_id: string; day_allocation_id: string; allocated_refund_paise: number; created_at?: string }
+        Update: { id?: string; refund_request_id?: string; day_allocation_id?: string; allocated_refund_paise?: number; created_at?: string }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           description: string | null
@@ -870,6 +906,7 @@ export type Database = {
           subtotal_paise: number
           total_paise: number
           updated_at: string
+          wallet_applied_paise: number
         }
         Insert: {
           created_at?: string
@@ -893,6 +930,7 @@ export type Database = {
           subtotal_paise: number
           total_paise: number
           updated_at?: string
+          wallet_applied_paise?: number
         }
         Update: {
           created_at?: string
@@ -913,6 +951,7 @@ export type Database = {
           subtotal_paise?: number
           total_paise?: number
           updated_at?: string
+          wallet_applied_paise?: number
         }
         Relationships: [
           {
@@ -1565,6 +1604,7 @@ export type Database = {
       subscriptions: {
         Row: {
           auto_renew: boolean
+          billing_model: string
           created_at: string
           customer_address_id: string
           customer_id: string
@@ -1585,6 +1625,7 @@ export type Database = {
         }
         Insert: {
           auto_renew?: boolean
+          billing_model?: string
           created_at?: string
           customer_address_id: string
           customer_id: string
@@ -1605,6 +1646,7 @@ export type Database = {
         }
         Update: {
           auto_renew?: boolean
+          billing_model?: string
           created_at?: string
           customer_address_id?: string
           customer_id?: string

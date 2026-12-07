@@ -27,13 +27,13 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
   if (authError || !user) redirect("/login?next=" + encodeURIComponent("/account/subscriptions/" + id));
 
   const { data: subscription, error } = await supabase.from("subscriptions")
-    .select("id,subscription_number,status,plan_type,start_date,end_date,next_delivery_date,total_paise,subtotal_paise,discount_paise,duration_days,delivery_slot_id,customer_address_id,created_at")
+    .select("id,subscription_number,status,plan_type,billing_model,start_date,end_date,next_delivery_date,total_paise,subtotal_paise,discount_paise,duration_days,delivery_slot_id,customer_address_id,created_at")
     .eq("id", id)
     .eq("customer_id", user.id)
     .maybeSingle();
   if (error || !subscription) notFound();
 
-  const [itemsResult, deliveriesResult, slotResult, addressResult] = await Promise.all([
+  const [itemsResult, deliveriesResult, slotResult, addressResult, allocationsResult, refundRequestsResult, packagePaymentResult] = await Promise.all([
     supabase.from("subscription_items")
       .select("id,product_variant_id,quantity,quantity_litres,milk_type,vendor_id,price_per_delivery_paise,line_total_paise")
       .eq("subscription_id", subscription.id),
@@ -51,8 +51,30 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
       .eq("id", subscription.customer_address_id)
       .eq("customer_id", user.id)
       .maybeSingle(),
+    subscription.billing_model === "prepaid_package_cod"
+      ? supabase.from("subscription_day_allocations")
+          .select("id,delivery_date,allocated_amount_paise,refunded_amount_paise,status")
+          .eq("subscription_id", subscription.id)
+          .order("delivery_date", { ascending: true })
+      : Promise.resolve({ data: [], error: null }),
+    subscription.billing_model === "prepaid_package_cod"
+      ? supabase.from("subscription_refund_requests")
+          .select("id,requested_amount_paise,status,customer_reason,created_at")
+          .eq("subscription_id", subscription.id)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
+    subscription.billing_model === "prepaid_package_cod"
+      ? supabase.from("payments")
+          .select("amount_paise,status")
+          .eq("subscription_id", subscription.id)
+          .is("order_id", null)
+          .eq("gateway", "cod")
+          .eq("method", "cod")
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
-  if (itemsResult.error || deliveriesResult.error || slotResult.error || addressResult.error) {
+  if (itemsResult.error || deliveriesResult.error || slotResult.error || addressResult.error ||
+      allocationsResult.error || refundRequestsResult.error || packagePaymentResult.error) {
     throw new Error("Unable to load subscription detail records.");
   }
   const variantIds = [...new Set((itemsResult.data ?? []).map((item) => item.product_variant_id))];
@@ -113,7 +135,9 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
             ) : null}
             {subscription.status === "active" ? (
               <p className="mt-4 w-full rounded-xl border border-[#BAE6FD] bg-white px-4 py-3 text-sm text-[#0369A1]">
-                Your subscription is active. Delivery generation and payment collection follow the selected subscription payment agreement.
+                {subscription.billing_model === "prepaid_package_cod"
+                  ? "Your subscription is active. Pay the full package amount in cash at your first delivery; later delivery days do not require separate COD payments."
+                  : "Your subscription is active. Delivery generation and payment collection follow your existing subscription agreement."}
               </p>
             ) : null}
           </div>
@@ -217,6 +241,86 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
             </ul>
           ) : <p className="mt-2 text-sm text-[#4D596B]">No delivery history has been recorded.</p>}
         </section>
+        {subscription.billing_model === "prepaid_package_cod" ? (() => {
+          const refundableAllocations = (allocationsResult.data ?? []).filter((day) => (day.status === "cancelled" || day.status === "partially_refunded"));
+          const cancelledUnusedPaise = refundableAllocations.reduce((sum, day) =>
+            sum + Math.max(0, day.allocated_amount_paise - day.refunded_amount_paise), 0);
+          const pendingReservedPaise = (refundRequestsResult.data ?? [])
+            .filter((request) => request.status === "pending")
+            .reduce((sum, request) => sum + request.requested_amount_paise, 0);
+          const unusedPaise = Math.max(0, cancelledUnusedPaise - pendingReservedPaise);
+          return (
+            <section className="mt-5 rounded-2xl border border-[#BAE6FD] bg-white p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-bold text-[#141923]">Prepaid package & refund requests</h2>
+                  <p className="mt-1 text-sm text-[#4D596B]">Your package is paid once at the first delivery. Each day keeps its original paise-level allocation.</p>
+                </div>
+                <Link href="/account/wallet" className="text-sm font-semibold text-[#0284C7] underline">View Dairybuy wallet</Link>
+              </div>
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                <div className="rounded-xl bg-[#F0F9FF] p-3">
+                  <p className="text-xs text-[#64748B]">Package amount</p>
+                  <p className="mt-1 font-bold text-[#141923]">{money(subscription.total_paise)}</p>
+                </div>
+                <div className="rounded-xl bg-[#F0F9FF] p-3">
+                  <p className="text-xs text-[#64748B]">Cancelled-day allocation not yet refunded</p>
+                  <p className="mt-1 font-bold text-[#141923]">{money(unusedPaise)}</p>
+                </div>
+                <div className="rounded-xl bg-[#F0F9FF] p-3 sm:col-span-2">
+                  <p className="text-xs text-[#64748B]">Full-package COD collection</p>
+                  <p className="mt-1 font-bold text-[#141923]">
+                    {packagePaymentResult.data?.status === "captured"
+                      ? "Collected and verified · " + money(packagePaymentResult.data.amount_paise)
+                      : packagePaymentResult.data?.status === "pending"
+                        ? "Due in cash at first delivery · " + money(packagePaymentResult.data.amount_paise)
+                        : "Collection status unavailable"}
+                  </p>
+                  <p className="mt-1 text-xs text-[#64748B]">The package is marked collected only after the Primary Admin records the received cash.</p>
+                </div>
+              </div>
+              <ul className="mt-4 divide-y divide-[#E2E8F0]">
+                {(allocationsResult.data ?? []).map((day) => (
+                  <li key={day.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
+                    <span>{day.delivery_date} · {label(day.status)}</span>
+                    <span className="font-semibold">{money(day.allocated_amount_paise)} · refunded {money(day.refunded_amount_paise)}</span>
+                  </li>
+                ))}
+              </ul>
+              {(refundRequestsResult.data ?? []).length ? (
+                <div className="mt-4 border-t border-[#E2E8F0] pt-4">
+                  <h3 className="text-sm font-bold text-[#141923]">Your refund requests</h3>
+                  <ul className="mt-2 divide-y divide-[#E2E8F0]">
+                    {(refundRequestsResult.data ?? []).map((request) => (
+                      <li key={request.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
+                        <span>{new Date(request.created_at).toLocaleDateString("en-IN")} · {label(request.status)}</span>
+                        <span className="font-semibold">{money(request.requested_amount_paise)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {unusedPaise > 0 && subscription.status !== "pending_payment" ? (
+                <form action={customerSubscriptionAction} className="mt-4 grid gap-3 border-t border-[#E2E8F0] pt-4">
+                  <input type="hidden" name="subscription_id" value={subscription.id} />
+                  <input type="hidden" name="subscription_action" value="request_refund" />
+                  <input type="hidden" name="idempotency_key" value={randomUUID()} />
+                  <label className="grid gap-1 text-sm font-semibold text-[#141923]">
+                    Refund amount (₹)
+                    <input name="refund_amount" type="number" min="0.01" max={(unusedPaise / 100).toFixed(2)} step="0.01" required className="min-h-11 rounded-xl border border-[#CBD5E1] px-3 font-normal" />
+                  </label>
+                  <label className="grid gap-1 text-sm font-semibold text-[#141923]">
+                    Reason (optional)
+                    <textarea name="refund_reason" maxLength={300} rows={2} className="rounded-xl border border-[#CBD5E1] p-3 font-normal" />
+                  </label>
+                  <p className="text-xs text-[#64748B]">Only cancelled, undelivered days qualify. Pending requests reserve their amount. Primary Admin approval is required before wallet credit.</p>
+                  <button type="submit" className="min-h-11 rounded-xl bg-[#0284C7] px-4 text-sm font-semibold text-white">Submit refund request</button>
+                </form>
+              ) : null}
+            </section>
+          );
+        })() : null}
+
         <section className="mt-5 rounded-2xl border border-[#E2E8F0] bg-white p-5">
           <h2 className="font-bold text-[#141923]">Manage subscription</h2>
           {slotResult.data?.cancellation_deadline_time ? (

@@ -171,7 +171,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === "/checkout");
       await expect(page.getByRole("heading", { name: "Complete your order" })).toBeVisible();
       await expect(page.getByText("COD E2E Recipient", { exact: false })).toBeVisible();
-      await expect(page.getByText(/Cash on delivery|Pay cash to the delivery agent/i)).toBeVisible();
+      await expect(page.getByText(/Cash on delivery|Pay any remaining cash to the delivery agent/i)).toBeVisible();
 
       await page.getByRole("button", { name: "Review latest total" }).click();
       await expect(page.getByText("Delivering to")).toBeVisible();
@@ -267,7 +267,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       await page.getByRole("button", { name: "Confirm cancellation" }).click();
       await expect(page.getByText("Order cancelled successfully.", { exact: true })).toBeVisible();
       await expect(page.getByText("Order status", { exact: true }).locator("..").getByText("cancelled", { exact: true })).toBeVisible();
-      await expect(page.getByText("Cash on delivery · no payment due", { exact: true })).toBeVisible();
+      await expect(page.getByText("No payment due", { exact: true })).toBeVisible();
       await expect(page.getByText("This order was cancelled. No payment is due.", { exact: true })).toBeVisible();
 
       // Verify persisted records with a local-only service role client.
@@ -497,7 +497,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       await expect(page.getByRole("heading", { name: "Order delivered" })).toBeVisible();
       const { data: deliveredOrder, error: deliveredError } = await service
         .from("orders")
-        .select("status,order_type,payment_method,payment_status,total_paise,delivery_date")
+        .select("status,order_number,order_type,payment_method,payment_status,total_paise,delivery_date")
         .eq("id", deliveryOrderId)
         .single();
       expect(deliveredError).toBeNull();
@@ -507,8 +507,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
       // supported way to confirm that no collection exists: it must render the
       // "Record cash received" form rather than a collection record.
 
-      // P3.3: exercise the real Primary Admin cash collection, verification,
-      // handover and report journey after customer-confirmed delivery.
+      // P6: exercise the Primary Admin cash collection, verification and closeout report journey after customer-confirmed delivery.
       const cashAdminPage = await browser.newPage({ baseURL: appOrigin });
       try {
         await cashAdminPage.goto("/login");
@@ -516,6 +515,8 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         await cashAdminPage.getByRole("textbox", { name: "Password", exact: true }).fill(adminPassword!);
         await cashAdminPage.getByRole("button", { name: "Login" }).click();
         await expect(cashAdminPage).toHaveURL(/\/account$/);
+        // P6.2: exercise the collection workflow at a narrow mobile viewport.
+        await cashAdminPage.setViewportSize({ width: 390, height: 844 });
 
         const cashPageResponse = await cashAdminPage.goto(`/admin/cod/${deliveryOrderId}`);
         const cashPageStatus = cashPageResponse?.status() ?? "no response";
@@ -523,10 +524,31 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         await expect(cashAdminPage.getByRole("heading", { name: "Record cash received" }),
           `COD cash page should render the recording form. HTTP status: ${cashPageStatus}. Body: ${cashPageText.slice(0, 1800)}`,
         ).toBeVisible();
-        await cashAdminPage.locator('input[name="amountRupees"]').fill((deliveredOrder!.total_paise / 100).toFixed(2));
+        // P6.1: collection amount is derived from the locked order total, never entered by the Admin.
+        await expect(cashAdminPage.locator('input[name="amountRupees"]')).toHaveCount(0);
+        await expect(cashAdminPage.getByText(formatInr(deliveredOrder!.total_paise), { exact: true })).toBeVisible();
+        await expect(cashAdminPage.getByLabel("Receipt reference (optional)")).toBeVisible();
+        await expect(cashAdminPage.getByLabel("Collection notes (optional)")).toBeVisible();
+        expect(await cashAdminPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
         await cashAdminPage.getByRole("button", { name: "Record COD cash" }).click();
         await expect(cashAdminPage.getByRole("status")).toContainText("Cash collection recorded");
         await expect(cashAdminPage.getByText("Collection record", { exact: true })).toBeVisible();
+        await expect(cashAdminPage.getByText("Collected at", { exact: true })).toBeVisible();
+        await expect(cashAdminPage.getByText("Operator ID", { exact: true })).toBeVisible();
+        await expect(cashAdminPage.getByText(adminUserId!, { exact: true })).toBeVisible();
+        // P6.3: the Admin closeout page reads the same persisted collection ledger.
+        const closeoutResponse = await cashAdminPage.goto(`/admin/cod?from=${deliveredOrder!.delivery_date}&to=${deliveredOrder!.delivery_date}`);
+        expect(closeoutResponse?.ok()).toBeTruthy();
+        await expect(cashAdminPage.getByRole("heading", { name: "Primary Admin closeout summary" })).toBeVisible();
+        // The closeout view is intentionally aggregated by business date, area and slot;
+        // order numbers belong to the paginated detail report, not this summary table.
+        const closeoutTable = cashAdminPage.getByRole("table");
+        await expect(closeoutTable).toBeVisible();
+        await expect(closeoutTable.getByText(deliveredOrder!.delivery_date, { exact: true })).toBeVisible();
+        await expect(closeoutTable.getByText("Cash recorded", { exact: true })).toBeVisible();
+        await expect(cashAdminPage.getByRole("button", { name: "Submit handover" })).toHaveCount(0);
+        expect(await cashAdminPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        await cashAdminPage.goto(`/admin/cod/${deliveryOrderId}`);
 
         // Recording an exact amount must not itself settle the COD payment.
         const { data: pendingPayment } = await service
@@ -549,34 +571,11 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
           cashAdminPage.getByRole("heading", { name: "COD & cash reconciliation" }),
           `COD report page did not render. HTTP status: ${reportStatus}. Final URL: ${reportFinalUrl}. Body: ${reportBody.slice(0, 2400)}`,
         ).toBeVisible();
-        const handoverForm = cashAdminPage.locator("form").filter({
-          has: cashAdminPage.getByRole("button", { name: "Submit handover" }),
-        });
-        await expect(handoverForm).toBeVisible();
-        await expect(handoverForm.locator('input[name="collectionIds"]')).toBeChecked();
-        await handoverForm.locator('input[name="receivedAmountRupees"]').fill((deliveredOrder!.total_paise / 100).toFixed(2));
-        await handoverForm.getByRole("button", { name: "Submit handover" }).click();
-        await expect(cashAdminPage.getByRole("status")).toContainText("Cash handover submitted");
-        // Actions intentionally return to the safe default route; restore the
-        // report's selected business date before reviewing the submitted batch.
-        await cashAdminPage.goto(reportUrl);
-        await cashAdminPage.getByRole("button", { name: "Accept exact handover" }).click();
-        await expect(cashAdminPage.getByRole("status")).toContainText("Cash handover accepted");
-        await cashAdminPage.goto(reportUrl);
-        // Direct reads from delivery_cash_handovers are intentionally revoked,
-        // including for service_role. Verify the accepted batch through the
-        // authenticated Primary Admin report, which uses the protected RPC.
-        await expect(cashAdminPage.getByRole("heading", { name: "Cash handover batches" })).toBeVisible();
-        await expect(cashAdminPage.getByText(/^accepted$/i).first()).toBeVisible();
-        const expectedHandoverAmount = `₹${(deliveredOrder!.total_paise / 100).toFixed(2)}`;
-        await expect(
-          cashAdminPage.getByText(
-            `Expected ${expectedHandoverAmount} · Received ${expectedHandoverAmount}`,
-            { exact: true },
-          ),
-        ).toBeVisible();
+        await expect(cashAdminPage.getByRole("heading", { name: "Primary Admin closeout summary" })).toBeVisible();
+        await expect(cashAdminPage.getByText(deliveredOrder!.order_number, { exact: true })).toBeVisible();
+        await expect(cashAdminPage.getByRole("button", { name: "Submit handover" })).toHaveCount(0);
 
-        // Handover acceptance is an office cash event, never a payment capture.
+        // Cash reconciliation is read-only; COD payment capture remains the separate verified action.
         const { data: finalPayment, error: finalPaymentError } = await service
           .from("payments").select("status").eq("order_id", deliveryOrderId).single();
         expect(finalPaymentError).toBeNull();

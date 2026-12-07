@@ -83,9 +83,9 @@ SELECT ok(
     pg_catalog.pg_get_functiondef(
       'private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure
     ),
-    'v_discount:=6000'
+    'v_discount:=8000'
   ) > 0,
-  'subscription quote preserves the ₹60 30-day promotion'
+  'subscription quote applies the ₹80 30-day package discount once'
 );
 
 SELECT ok(

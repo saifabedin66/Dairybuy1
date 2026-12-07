@@ -65,7 +65,8 @@ type OrderConfirmation = {
   orderNumber: string;
   totalPaise: number;
   paymentMethod: "cod";
-  paymentStatus: "pending";
+  paymentStatus: "pending" | "captured";
+  walletAppliedPaise: number;
   status: "pending_confirmation";
   replayed: boolean;
 };
@@ -103,7 +104,7 @@ function tomorrowKolkata(): string {
   }).format(date);
 }
 
-export function CheckoutClient({ customer }: { customer: CustomerProfile }) {
+export function CheckoutClient({ customer, initialWalletBalance = 0 }: { customer: CustomerProfile; initialWalletBalance?: number }) {
   const router = useRouter();
   const { items, clearBag } = useBag();
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -118,6 +119,7 @@ export function CheckoutClient({ customer }: { customer: CustomerProfile }) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState("");
+  const [useWallet, setUseWallet] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -270,6 +272,7 @@ export function CheckoutClient({ customer }: { customer: CustomerProfile }) {
           deliveryDate,
           idempotencyKey: key,
           deliveryNotes: deliveryNotes.trim() || null,
+          useWallet,
         }),
       });
       const payload = record(await response.json());
@@ -295,7 +298,7 @@ export function CheckoutClient({ customer }: { customer: CustomerProfile }) {
         );
       }
       clearBag();
-      router.push(`/orders/${encodeURIComponent(data.orderId)}`);
+      router.push(`/orders/${encodeURIComponent(data.orderId)}${data.walletAppliedPaise > 0 ? "?wallet=applied" : ""}`);
     } catch (error) {
       setMessage(
         error instanceof Error
@@ -513,10 +516,16 @@ export function CheckoutClient({ customer }: { customer: CustomerProfile }) {
                   {preview.deliveryFeePaise === 0 ? "FREE" : inr(preview.deliveryFeePaise)}
                 </dd>
               </div>
+              {useWallet && initialWalletBalance > 0 ? (
+                <div className="flex justify-between gap-4 border-t border-[#BAE6FD] pt-3">
+                  <dt className="text-[#4D596B]">Estimated wallet credit</dt>
+                  <dd className="font-semibold tabular-nums">− {inr(Math.min(initialWalletBalance, preview.totalPaise))}</dd>
+                </div>
+              ) : null}
               <div className="flex justify-between gap-4 border-t border-[#BAE6FD] pt-3 text-base">
-                <dt className="font-bold">Total</dt>
+                <dt className="font-bold">{useWallet ? "Estimated remaining COD" : "Total"}</dt>
                 <dd className="font-bold tabular-nums">
-                  {inr(preview.totalPaise)}
+                  {inr(Math.max(0, preview.totalPaise - (useWallet ? Math.min(initialWalletBalance, preview.totalPaise) : 0)))}
                 </dd>
               </div>
             </dl>
@@ -526,6 +535,16 @@ export function CheckoutClient({ customer }: { customer: CustomerProfile }) {
             Your latest database prices and total are checked automatically when your delivery details are valid.
           </p>
         )}
+
+        {initialWalletBalance > 0 ? (
+          <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-[#BAE6FD] bg-white p-3 text-sm">
+            <input type="checkbox" checked={useWallet} onChange={(event) => { setUseWallet(event.target.checked); setIdempotencyKey(""); }} className="mt-1 size-4 accent-[#0284C7]" />
+            <span>
+              <strong className="block text-[#141923]">Use Dairybuy wallet</strong>
+              <span className="mt-1 block text-xs text-[#4D596B]">Available balance: {inr(initialWalletBalance)}. If selected, the wallet will apply up to the order total; any remaining amount stays payable by COD.</span>
+            </span>
+          </label>
+        ) : null}
 
         {fieldErrors["cart"] ? (
           <p className="mt-3 text-sm text-[#9D174D]" role="alert">
@@ -567,7 +586,7 @@ export function CheckoutClient({ customer }: { customer: CustomerProfile }) {
         </button>
 
         <p className="mt-3 text-center text-xs leading-relaxed text-[#4D596B]">
-          Pay cash to the delivery agent when your order arrives. Payment is marked pending until collection is recorded.
+          Pay any remaining cash to the delivery agent when your order arrives. Wallet credits are applied only when you select them.
         </p>
       </aside>
     </div>

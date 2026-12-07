@@ -165,6 +165,10 @@ jobs:
           src/lib/services/admin-subscription-deliveries.ts
           src/lib/services/admin-subscription-deliveries.test.ts
           src/app/account/subscriptions/page.tsx
+          src/app/account/wallet/page.tsx
+          src/app/admin/subscription-refunds/page.tsx
+          src/app/admin/subscription-refunds/actions.ts
+          'src/app/admin/subscription-deliveries/[id]/package-actions.ts'
           src/app/account/subscriptions/actions.ts
           'src/app/account/subscriptions/[id]/page.tsx'
           src/app/account/subscriptions/new/page.tsx
@@ -224,7 +228,7 @@ jobs:
       # Starts a fresh local stack and applies only repository migrations.
       # No project ref, access token, DB password, or remote flag is supplied.
       - name: Start disposable local Supabase stack
-        run: bash .github/scripts/start-supabase-with-retry.sh --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: bash .github/scripts/start-supabase-with-retry.sh --exclude gotrue,realtime,storage-api,imgproxy,kong,inbucket,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       # Lint application-facing functions. The default scans every schema,
       # including pgTAP internals and private RPCs that use runtime temp
@@ -328,6 +332,22 @@ jobs:
         run: supabase test db supabase/tests/database/p3_2_atomic_dispatch.test.sql
       - name: Run P3.3 COD cash collection and handover security regression
         run: supabase test db supabase/tests/database/p3_3_cod_cash_operations.test.sql
+      - name: Run P6.1 Primary Admin COD collection contract regression
+        run: supabase test db supabase/tests/database/p6_1_primary_admin_cod_collection_contract.test.sql
+      - name: Run P6.3 Primary Admin COD closeout summary contract regression
+        run: supabase test db supabase/tests/database/p6_3_primary_admin_cod_closeout_contract.test.sql
+      - name: Run P6.3 Primary Admin COD closeout totals behaviour regression
+        run: supabase test db supabase/tests/database/p6_3_primary_admin_cod_closeout_behaviour.test.sql
+      - name: Run P6.4 prepaid subscription wallet schema contract regression
+        run: supabase test db supabase/tests/database/p6_4_prepaid_subscription_wallet_schema.test.sql
+      - name: Run P6.4 prepaid package and wallet workflow contract regression
+        run: supabase test db supabase/tests/database/p6_4_prepaid_subscription_wallet_workflows.test.sql
+      - name: Run P6.4 prepaid package collection and wallet refund behavior regression
+        run: supabase test db supabase/tests/database/p6_4_prepaid_subscription_wallet_behaviour.test.sql
+      - name: Run P6.4 wallet-assisted COD cancellation behavior regression
+        run: supabase test db supabase/tests/database/p6_4_wallet_cod_cancellation_behaviour.test.sql
+      - name: Run P6.4 customer wallet row-level isolation regression
+        run: supabase test db supabase/tests/database/p6_4_wallet_customer_rls.test.sql
       - name: Run Admin vendor pricing and primary product image security regression
         run: supabase test db supabase/tests/database/admin_vendor_price_write.test.sql
       - name: Run P4.2 physical receipt eligibility contract regression
@@ -396,6 +416,51 @@ jobs:
         with:
           version: 3.5.0
 
+      # Choose free high ports at runtime instead of relying on a fixed port that
+      # can already be occupied by runner services or another Supabase process.
+      # This only changes the disposable local stack; no hosted DB is addressed.
+      - name: Select isolated local database ports
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          import socket
+          import os
+          from pathlib import Path
+
+          config = Path("supabase/config.toml")
+          source = config.read_text()
+          ports = []
+          for _ in range(4):
+              with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                  sock.bind(("0.0.0.0", 0))
+                  ports.append(sock.getsockname()[1])
+
+          db_start = source.index("[db]")
+          next_section = source.find("\n[", db_start + 1)
+          if next_section == -1:
+              next_section = len(source)
+          prefix, db_section, suffix = source[:db_start], source[db_start:next_section], source[next_section:]
+          db_section, count_port = re.subn(r"(?m)^port\s*=\s*\d+\s*$", f"port = {ports[0]}", db_section, count=1)
+          db_section, count_shadow = re.subn(r"(?m)^shadow_port\s*=\s*\d+\s*$", f"shadow_port = {ports[1]}", db_section, count=1)
+          if count_port != 1 or count_shadow != 1:
+              raise SystemExit("Could not safely update Supabase db and shadow ports")
+
+          smtp_start = suffix.index("[local_smtp]")
+          smtp_section = suffix[smtp_start:]
+          smtp_section, count_http = re.subn(r"(?m)^port\s*=\s*\d+\s*$", f"port = {ports[2]}", smtp_section, count=1)
+          smtp_section, count_smtp = re.subn(r"(?m)^smtp_port\s*=\s*\d+\s*$", f"smtp_port = {ports[3]}", smtp_section, count=1)
+          if count_http != 1 or count_smtp != 1:
+              raise SystemExit("Could not safely update Supabase local SMTP ports")
+          suffix = suffix[:smtp_start] + smtp_section
+          config.write_text(prefix + db_section + suffix)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"SUPABASE_DB_PORT={ports[0]}\n")
+              env_file.write(f"SUPABASE_SHADOW_DB_PORT={ports[1]}\n")
+              env_file.write(f"MAILPIT_API_URL=http://127.0.0.1:{ports[2]}\n")
+          print(f"Selected disposable Supabase DB/SMTP ports: {ports}")
+          PY
+
       # No project ref, hosted token, DB password, or remote flag is supplied.
       - name: Start isolated local Supabase + Mailpit
         run: bash .github/scripts/start-supabase-with-retry.sh --exclude imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
@@ -429,7 +494,7 @@ jobs:
             echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
             echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000"
             echo "PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000"
-            echo "MAILPIT_API_URL=http://127.0.0.1:54324"
+            echo "MAILPIT_API_URL=${MAILPIT_API_URL}"
           } >> "$GITHUB_ENV"
 
       - name: Install locked dependencies
@@ -530,7 +595,7 @@ jobs:
           # The auth.users trigger creates a customer role. Promote only the
           # canonical email inside this disposable local database. The P0
           # unique-Admin index remains enabled and is never bypassed.
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           DO $assertions$
           DECLARE
             v_admin_id uuid;
@@ -597,7 +662,7 @@ jobs:
       - name: Assert the customer COD lifecycle persisted exactly as expected
         shell: bash
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           DO $assertions$
           DECLARE
             order_count integer;
@@ -804,7 +869,7 @@ jobs:
 
       - name: Align disposable equal-price vendors for lifecycle E2E
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           UPDATE public.vendor_prices
           SET price_per_delivery_paise = CASE product_variant_id
                 WHEN 'milk-cow-500ml' THEN 4100
@@ -831,14 +896,14 @@ jobs:
         run: npx playwright test e2e/subscription-lifecycle.spec.ts
 
       - name: Seed 51 disposable subscription delivery queue rows
-        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/p5_admin_subscription_delivery_queue_setup.sql
+        run: psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/p5_admin_subscription_delivery_queue_setup.sql
 
       - name: Run Primary Admin subscription delivery queue and operations journey
         run: npx playwright test e2e/admin-subscription-deliveries.spec.ts
 
       - name: Assert subscription queue paging and COD completion invariants
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           DO $assertions$
           DECLARE
             v_deliveries integer;
@@ -891,7 +956,7 @@ jobs:
 
       - name: Assert COD-only subscriptions and no premature delivery
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT}/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           DO $assertions$
           DECLARE
             cod_count integer;

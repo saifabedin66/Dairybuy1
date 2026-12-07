@@ -305,7 +305,7 @@ SELECT extensions.throws_ok(
   $$SELECT * FROM public.record_cod_cash_collection(
     'c2222222-0000-4000-8000-000000000003',12000,NULL,'customer must not collect cash')$$,
   '42501',
-  'Only the assigned delivery staff or owner/admin can record this collection',
+  'Primary Admin authorization required to record COD cash',
   'ordinary customer cannot record COD cash'
 );
 SELECT extensions.throws_ok(

@@ -149,3 +149,13 @@
 
 
 **Final P5 gate (2026-12-05):** All five Task 5 gates are complete on `d4583b9f1c66a6175793283b15280ba0f5e65d88`. PR #2 contains 9 changed files and is 15 commits ahead of `main` with no behind commits. Exact-head Auth CI `47551190286` passed all 3 jobs (`database-rbac`, `verify`, `auth-e2e`); performance CI `47551190206` passed `load-smoke`. The P5 behavior suite proves stale physical milk reservation movements block both completion and failure before inventory mutation. P5 implementation scope is complete and awaiting owner review; PR #2 is not merged. No hosted Supabase, production scheduler, settings, or deployment was changed. P6–P8 remain roadmap-only and require separate explicit authorization.
+
+
+## Owner closeout confirmation (2026-12-06)
+
+- P5 is formally complete and closed.
+- PR #2 was squash-merged into `main`; merge commit: `4d8b852fe7328251572928f82c554b7bda01bf5d`.
+- Post-merge Auth CI run `47554247077` completed successfully: `database-rbac`, `verify`, and `auth-e2e` all passed.
+- Production health verification run `47554247104` completed successfully.
+- No production deployment, hosted Supabase migration, or scheduler/configuration change was performed.
+- P6 has now been separately authorized with a strict COD-only scope; Razorpay and all online payment gateway integration are excluded.

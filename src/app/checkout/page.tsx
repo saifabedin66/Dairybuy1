@@ -28,6 +28,9 @@ export default async function CheckoutPage() {
     phone: profileData?.phone ?? "",
   };
 
+  const { data: wallet } = await supabase.from("customer_wallet_accounts")
+    .select("balance_paise").eq("customer_id", user.id).maybeSingle();
+
   return (
     <main className="db-page py-(--section-y)">
       <Container className="max-w-6xl">
@@ -42,7 +45,7 @@ export default async function CheckoutPage() {
             Choose where and when you want your dairy essentials delivered. Your final price is checked securely before the order is placed.
           </p>
         </div>
-        <CheckoutClient customer={customer} />
+        <CheckoutClient customer={customer} initialWalletBalance={wallet?.balance_paise ?? 0} />
       </Container>
     </main>
   );

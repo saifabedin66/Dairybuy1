@@ -129,9 +129,9 @@ export default async function AdminCodOrderPage({
             <p className="mt-1 text-sm text-[#64748B]">Record the actual amount received from the customer. An exact match becomes collected; any variance is marked disputed. Payment remains pending until separately verified.</p>
             <form action={recordCodCashCollectionAction} className="mt-5 grid gap-4">
               <input type="hidden" name="orderId" value={order.id} />
-              <label className="grid gap-1 text-sm font-semibold text-[#141923]">Cash received (₹)
-                <input name="amountRupees" type="number" inputMode="decimal" min="0.01" step="0.01" required className="min-h-12 rounded-xl border border-[#CBD5E1] bg-white px-3 font-normal" />
-              </label>
+              <div className="rounded-xl bg-[#F0F9FF] p-3 text-sm text-[#075985]">
+                The system records the authoritative order total automatically. The amount cannot be edited here.
+              </div>
               <label className="grid gap-1 text-sm font-semibold text-[#141923]">Receipt reference (optional)
                 <input name="receiptReference" maxLength={120} className="min-h-12 rounded-xl border border-[#CBD5E1] bg-white px-3 font-normal" />
               </label>

@@ -97,6 +97,9 @@ test.describe("Customer subscription checkout",()=>{
     await page.goto(`/account/subscriptions/${encodeURIComponent(firstBody.data.subscriptionId)}`);
     await expect(page.getByRole("heading",{name:firstBody.data.subscriptionNumber})).toBeVisible();
     await expect(page.getByText("Active",{exact:true})).toBeVisible();
+    await expect(page.getByRole("heading",{name:"Prepaid package & refund requests"})).toBeVisible();
+    await expect(page.getByText("Your package is paid once at the first delivery.",{exact:false})).toBeVisible();
+    await expect(page.getByText(/Due in cash at first delivery/)).toBeVisible();
   });
 
   test("customer can configure and submit a 30-day milk subscription from the customer UI",async({page,request})=>{
@@ -125,6 +128,7 @@ test.describe("Customer subscription checkout",()=>{
     await expect(page).toHaveURL(/\/account\/subscriptions\/[0-9a-f-]+\?checkout=created/i);
     await expect(page.getByText("Active",{exact:true})).toBeVisible();
     await expect(page.getByText(/^1\.5 L × 2 per delivery · Cow/)).toBeVisible();
+    await expect(page.getByRole("heading",{name:"Prepaid package & refund requests"})).toBeVisible();
   });
 
 

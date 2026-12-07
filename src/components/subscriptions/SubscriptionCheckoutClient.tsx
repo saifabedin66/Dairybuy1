@@ -213,7 +213,7 @@ export function SubscriptionCheckoutClient({ vendors, canteen, addresses, slots 
                   <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-[#0369A1]">Available now</span>
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-[#475569]">
-                  Your subscription activates when you confirm. Pay the delivery amount to the delivery agent for each scheduled delivery. Online payment will be added after Razorpay is activated.
+                  Your subscription is scheduled when you confirm. Pay the full package total once in cash at your first delivery. Later delivery days do not require separate payments.
                 </p>
               </div>
               <button type="button" onClick={createSubscription} disabled={busy || !quote} className="mt-4 min-h-12 w-full rounded-xl bg-[#141923] px-5 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
