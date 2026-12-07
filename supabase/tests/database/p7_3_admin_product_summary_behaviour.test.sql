@@ -1,6 +1,6 @@
 -- P7.3 product summary behavior: immutable item snapshots and separate sales channels.
 BEGIN;
-SELECT extensions.plan(11);
+SELECT extensions.plan(27);
 
 INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
