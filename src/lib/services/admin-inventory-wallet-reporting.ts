@@ -71,9 +71,10 @@ export async function getAdminReportingRefundsWalletSummary(filters: {
     p_from_date: filters.fromDate,
     p_to_date: filters.toDate,
   });
-  if (error || !data || data.length !== 1) {
+  const summary = data?.[0];
+  if (error || !summary || data.length !== 1) {
     console.error("[admin/reports] refunds/wallet summary RPC failed", { code: error?.code ?? "empty_result" });
     return { ok: false, reason: "query_failed" };
   }
-  return { ok: true, data: data[0] };
+  return { ok: true, data: summary };
 }
