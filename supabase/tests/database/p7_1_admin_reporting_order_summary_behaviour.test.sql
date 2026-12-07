@@ -20,9 +20,28 @@ VALUES
    '00000000-0000-0000-0000-000000000001','home','P7.1 reporting test','9000000071',
    'P7.1 reporting test address','Kolkata','West Bengal','700046',true);
 
+-- A real active subscription fixture is required by the immutable order-address
+-- snapshot trigger. The report must exclude this subscription order from one-time totals.
+INSERT INTO public.subscriptions
+  (id,subscription_number,customer_id,customer_address_id,service_area_id,delivery_slot_id,
+   plan_type,status,start_date,end_date,next_delivery_date,auto_renew,subtotal_paise,
+   discount_paise,total_paise,delivery_fee_paise,duration_days,idempotency_key,
+   payment_verified_at,cod_activated_at,address_snapshot)
+VALUES
+  ('d7222222-0000-4000-8000-000000000020','P7-1-REPORT-SUBSCRIPTION',
+   'd7222222-2222-4222-8222-222222222222','d7222222-0000-4000-8000-000000000001',
+   '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000011',
+   '7_day','active',(now() AT TIME ZONE 'Asia/Kolkata')::date,
+   (now() AT TIME ZONE 'Asia/Kolkata')::date+6,
+   (now() AT TIME ZONE 'Asia/Kolkata')::date,false,
+   3000,0,3000,0,7,'d7222222-aaaa-4aaa-8aaa-000000000020',
+   NULL,now(),
+   (SELECT to_jsonb(a) FROM public.customer_addresses a
+    WHERE a.id='d7222222-0000-4000-8000-000000000001'));
+
 INSERT INTO public.orders
   (id,customer_id,customer_address_id,service_area_id,delivery_slot_id,delivery_date,created_at,
-   idempotency_key,order_type,status,subtotal_paise,delivery_fee_paise,total_paise,
+   idempotency_key,order_type,subscription_id,status,subtotal_paise,delivery_fee_paise,total_paise,
    wallet_applied_paise,payment_status,payment_method)
 VALUES
   ('d7222222-0000-4000-8000-000000000002','d7222222-2222-4222-8222-222222222222',
@@ -47,7 +66,8 @@ VALUES
    'd7222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
    '00000000-0000-0000-0000-000000000011',
    (now() AT TIME ZONE 'Asia/Kolkata')::date,now(),
-   'd7222222-aaaa-4aaa-8aaa-000000000005','subscription','delivered',3000,0,3000,0,'pending','cod');
+   'd7222222-aaaa-4aaa-8aaa-000000000005','subscription',
+   'd7222222-0000-4000-8000-000000000020','delivered',3000,0,3000,0,'pending','cod');
 
 SELECT set_config('request.jwt.claim.sub','d7111111-1111-4111-8111-111111111111',true);
 SELECT set_config('request.jwt.claims',
