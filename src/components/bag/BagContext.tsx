@@ -372,6 +372,12 @@ export function BagProvider({ children }: { children: ReactNode }) {
       }
       // Wait for an older full-snapshot PUT before writing the latest snapshot.
       await inFlightCartSyncRef.current?.catch(() => undefined);
+      // The completed request may have refreshed authoritative prices and
+      // triggered a new debounce; cancel it before taking the final snapshot.
+      if (cartSyncTimerRef.current !== null) {
+        window.clearTimeout(cartSyncTimerRef.current);
+        cartSyncTimerRef.current = null;
+      }
       let currentAuth = remoteStateRef.current;
       if (!currentAuth.ready) {
         const sessionResponse = await fetch("/api/cart", { cache: "no-store" });
