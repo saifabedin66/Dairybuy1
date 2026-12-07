@@ -1,4 +1,4 @@
-export type AdminReportExportType = "orders" | "products" | "subscriptions" | "deliveries";
+export type AdminReportExportType = "orders" | "products" | "subscriptions" | "deliveries" | "inventory" | "refunds-wallet";
 
 export type AdminReportExportFilters = {
   fromDate: string;
