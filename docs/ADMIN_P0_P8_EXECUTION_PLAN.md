@@ -1,8 +1,8 @@
 # Dairybuy Admin P0–P8 Execution Plan
 
-Status: P0–P6 AUTHORIZED; P7–P8 ROADMAP ONLY
+Status: P0–P7 AUTHORIZED; P8 ROADMAP ONLY
 Long-term roadmap: P0 through P8, subject to phase-specific owner approval.
-Currently authorized implementation scope: P0–P6. P7–P8 remain roadmap-only and each requires separate explicit owner approval.
+Currently authorized implementation scope: P0–P7. P8 remains roadmap-only and requires separate explicit owner approval.
 Repository: saifabedin66/Dairybuy1
 Production branch: main
 Long-lived P5 closeout branch: feat/p5-closeout (created from merged main because the former pre-squash branch diverged)
@@ -12,9 +12,11 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 1. Locked Git workflow
 
-- Continue on `feat/p5-closeout` for the authorized P6 implementation, as requested by the owner. The former `feat/admin-p0-p8` branch diverged after PR #1 was squash-merged; do not force-reset or reuse that history.
-- Do not create separate feature branches for individual phases.
+- P6 PR #3 (`feat/p5-closeout`) merged into `main` on 2026-12-07 at `525573a2520bb1925c3eb1c8bb0af4f5cc27844c`.
+- P7 planning/audit documentation remains on `feat/p7-reports-settings`; P7.1 implementation is isolated on `feat/p7-1-reporting-foundation`, created from the merged P6 `main` baseline.
+- The former `feat/admin-p0-p8` branch diverged after PR #1 was squash-merged; do not force-reset or reuse that history.
 - Commit each completed logical phase to the current authorized branch.
+- P7.1 first implementation adds a bounded Primary-Admin-only one-time-order summary RPC, typed server filters and pgTAP/unit tests; CI validation is pending.
 - After every phase, run and record relevant lint, typecheck, unit, database/RLS, integration and regression tests.
 - Review the phase results with the project owner before moving to the next phase.
 - Do not merge intermediate phase work into `main`.
