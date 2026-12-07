@@ -101,7 +101,8 @@ BEGIN
     product_lines.fallback_value_line_count
   FROM product_lines
   ORDER BY product_lines.sales_channel,product_lines.product_name,
-           product_lines.variant_name,product_lines.pack_size NULLS LAST;
+           product_lines.variant_name,product_lines.pack_size NULLS LAST
+  LIMIT 501;
 END;
 $function$;
 
