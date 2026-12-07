@@ -1,6 +1,6 @@
 -- P7.1 reporting order-summary behavior and Primary Admin isolation.
 BEGIN;
-SELECT extensions.plan(10);
+SELECT extensions.plan(17);
 
 INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
@@ -117,6 +117,55 @@ SELECT extensions.is(
   15000::bigint,
   'delivered gross value includes fully wallet-settled orders and is not confused with COD cash'
 );
+
+SELECT extensions.is(
+  (SELECT order_count FROM public.get_admin_reporting_order_status_breakdown(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL)
+   WHERE order_status='delivered'),
+  2::bigint,
+  'status breakdown counts both delivered one-time orders in the created cohort'
+);
+SELECT extensions.is(
+  (SELECT gross_order_value_paise FROM public.get_admin_reporting_order_status_breakdown(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL)
+   WHERE order_status='delivered'),
+  15000::bigint,
+  'delivered status value includes the full pre-wallet order value'
+);
+SELECT extensions.is(
+  (SELECT sum(order_count)::bigint FROM public.get_admin_reporting_order_status_breakdown(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL)),
+  3::bigint,
+  'status breakdown covers all created one-time orders without subscription duplication'
+);
+
+SELECT extensions.is(
+  (SELECT COALESCE(sum(order_count),0)::bigint FROM public.get_admin_reporting_order_status_breakdown(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    '00000000-0000-0000-0000-000000000099',NULL)),
+  0::bigint,
+  'service-area filter is applied before status aggregation'
+);
+SELECT extensions.is(
+  (SELECT COALESCE(sum(order_count),0)::bigint FROM public.get_admin_reporting_order_status_breakdown(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    NULL,'00000000-0000-0000-0000-000000000099')),
+  0::bigint,
+  'delivery-slot filter is applied before status aggregation'
+);
+
+SELECT extensions.is(
+  (SELECT COALESCE(sum(order_count),0)::bigint FROM public.get_admin_reporting_order_status_breakdown(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date - 1,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date - 1,NULL,NULL)),
+  0::bigint,
+  'Kolkata created-date boundary excludes orders outside the selected business date'
+);
 SELECT extensions.is(
   (SELECT created_order_count FROM public.get_admin_reporting_order_summary(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,
@@ -159,12 +208,21 @@ SELECT set_config('request.jwt.claim.sub','d7222222-2222-4222-8222-222222222222'
 SELECT set_config('request.jwt.claims',
   '{"sub":"d7222222-2222-4222-8222-222222222222","role":"authenticated"}',true);
 SELECT extensions.throws_ok(
-  $$SELECT * FROM public.get_admin_reporting_order_summary(
+  $pgtap$SELECT * FROM public.get_admin_reporting_order_summary(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,
-    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,NULL)$$,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,NULL)$pgtap$,
   '42501',
   'Only Primary Admin can view reporting summaries',
   'ordinary customer cannot read the Primary Admin reporting aggregate'
+);
+
+SELECT extensions.throws_ok(
+  $pgtap$SELECT * FROM public.get_admin_reporting_order_status_breakdown(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL)$pgtap$,
+  '42501',
+  'Only Primary Admin can view reporting summaries',
+  'ordinary customer cannot read the Primary Admin order status breakdown'
 );
 
 RESET ROLE;

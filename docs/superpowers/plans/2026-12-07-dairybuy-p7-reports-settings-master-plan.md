@@ -1,8 +1,8 @@
 # Dairybuy P7 — Reports & Settings Master Implementation Plan
 
-**Status:** P7 authorized by owner on 2026-12-07. P7.1 implementation started on `feat/p7-1-reporting-foundation`; first order-summary RPC, typed server contract and pgTAP/unit tests are committed. CI validation pending.  
-**Planning branch:** `feat/p7-reports-settings` (documentation-only, retained). **Implementation branch:** `feat/p7-1-reporting-foundation`, branched from merged P6 `main`.  
-**P6 dependency:** PR #3 merged on 2026-12-07 as `525573a2520bb1925c3eb1c8bb0af4f5cc27844c`. P7.1 branch starts from this exact `main` baseline.  
+**Status:** P7 authorized by owner on 2026-12-07. P7.1 PR #4 and P7.2 PR #5 are merged to `main`. P7.3 Orders & Sales and Subscriptions passed fresh CI on reconciled head `78823877f91f48169b3bd2224cd4d8faafb15593` (Auth PR checks and Storefront performance regression). PR #6 is open and mergeable; not merged.  
+**Planning branch:** `feat/p7-reports-settings` (documentation-only, retained). **Current implementation branch:** `feat/p7-3-orders-sales-report`, carrying the P7.1/P7.2 prerequisites plus P7.3 modules.  
+**P6 dependency:** PR #3 merged on 2026-12-07 as `525573a2520bb1925c3eb1c8bb0af4f5cc27844c`.  
 **Timezone:** Asia/Kolkata. **Money:** integer paise in database; INR only at display/export boundary.
 
 ## 1. Goals and exclusions
@@ -22,8 +22,7 @@ Hard exclusions: Razorpay/online gateway/webhook/credentials, cash/bank/UPI refu
 
 ### P7.1 — Reporting contracts and database layer
 - Shared typed filter contracts: date range, service area, slot, status, page/limit.
-- **Initial implementation committed:** `get_admin_reporting_order_summary(date,date,uuid,uuid,text)` returns one-time created-cohort and delivered-cohort counts/gross value in integer paise. Created cohort uses `created_at` in Asia/Kolkata; delivered cohort uses `delivery_date`; gross value is `subtotal_paise + delivery_fee_paise` before wallet settlement. A fully wallet-settled order remains in gross sales; payable-after-wallet, COD cash and wallet credits are separate metrics. Subscription package value is excluded.
-- Added a server-only typed filter service, generated RPC types, date/UUID/status validation, unit tests, and pgTAP contract/behavior tests. CI wiring added; results pending.
+- **Validated:** `get_admin_reporting_order_summary(date,date,uuid,uuid,text)` returns one-time created-cohort and delivered-cohort counts/gross value in integer paise. Created cohort uses `created_at` in Asia/Kolkata; delivered cohort uses `delivery_date`; gross value is `subtotal_paise + delivery_fee_paise` before wallet settlement. A fully wallet-settled order remains in gross sales; COD cash and wallet credits remain separate. PR #4 CI passed on `9254859b422b514e9360395d7ec266bea83715fa`.
 - Purpose-built read-only aggregate RPCs for multi-table calculations.
 - Primary Admin authorization inside privileged RPCs; narrow grants and safe invoker wrappers.
 - Bounded date ranges, stable ordering, deterministic pagination; indexes only when query plans justify them.
@@ -36,6 +35,11 @@ Add `/admin/reports` with shared date presets/from-to, area, slot and status fil
 **Exit:** dashboard metrics reconcile against fixed fixtures and are Admin-only.
 
 ### P7.3 — Report modules (incremental)
+**Validated first slices on `feat/p7-3-orders-sales-report` (CI passed on `f5e1148f1a718c6b1bf4dda8bf880ba7f74c1758`):**
+
+- **Orders & Sales:** Primary Admin-only current-status breakdown for one-time orders in a Kolkata creation-date cohort, with gross value before wallet settlement, plus a separate delivered cohort by delivery date. Area/slot filters and pgTAP behavior/security coverage are included. This is a current-status snapshot, not historical status-at-period-end.
+- **Subscriptions:** Primary Admin-only lifecycle summary split by current status and legacy/prepaid billing model; package COD cash from the unique full-package collection ledger; delivery outcomes from subscription delivery rows by delivery date; and wallet refund totals from approved immutable wallet credit entries. Subscription creation, collection, delivery and wallet-credit cohorts use their own explicitly documented date fields. No customer PII is returned.
+
 1. **Orders & sales:** placed/cancelled/delivered counts and values; delivery-date and creation-date cohorts explicitly labelled.
 2. **Subscriptions:** active/paused/cancelled/completed; prepaid vs legacy; package COD once; delivery outcomes and wallet refunds.
 3. **Products:** order-line quantities/value by product/variant; use historical order snapshots, not current prices; separate one-time and subscription dimensions.
@@ -124,8 +128,8 @@ Do not create empty placeholder routes; final paths may change after P7.1 design
 
 1. **Done:** P6 PR #3 merged; P7 implementation branch refreshed from `main` and exact P6 schema rechecked.
 2. Complete remaining P7.0 settings key/grant/reader/writer inventory; do not enable settings UI until complete.
-3. P7.1 database contracts/security/tests (initial order-summary contract committed; continue broader report contracts and run CI).
-4. P7.2 dashboard, then P7.3 report modules incrementally.
+3. P7.1 reporting contracts/security/tests and P7.2 Reports overview have passed CI and are merged to `main` via PRs #4 and #5.
+4. P7.3 Orders & Sales and Subscriptions passed fresh CI on reconciled head `78823877f91f48169b3bd2224cd4d8faafb15593`; PR #6 is open and mergeable. P7.4 export implementation CI passed on `4c6737b5766f990c2514dfc97f198dadf39d4618`; its subsequent 10 commits changed only the three documentation files, with no CSV implementation changes. PR #7 is open and mergeable, stacked on PR #6.
 5. P7.4 exports reuse report query/filter contracts.
 6. P7.5 settings inventory/read UI; P7.6 writes only after allowlist review.
 7. P7.7 full regression and closeout.

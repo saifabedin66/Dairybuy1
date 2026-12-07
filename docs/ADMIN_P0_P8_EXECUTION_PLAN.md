@@ -13,10 +13,10 @@ Runtime: Next.js, Node.js 22.x, Supabase
 ## 1. Locked Git workflow
 
 - P6 PR #3 (`feat/p5-closeout`) merged into `main` on 2026-12-07 at `525573a2520bb1925c3eb1c8bb0af4f5cc27844c`.
-- P7 planning/audit documentation remains on `feat/p7-reports-settings`; P7.1 implementation is isolated on `feat/p7-1-reporting-foundation`, created from the merged P6 `main` baseline.
+- P7 planning/audit documentation remains on `feat/p7-reports-settings`; P7.1/P7.2 prerequisites and P7.3 report modules are carried on `feat/p7-3-orders-sales-report`, created from the merged P6 `main` baseline.
 - The former `feat/admin-p0-p8` branch diverged after PR #1 was squash-merged; do not force-reset or reuse that history.
 - Commit each completed logical phase to the current authorized branch.
-- P7.1 first implementation adds a bounded Primary-Admin-only one-time-order summary RPC, typed server filters and pgTAP/unit tests; CI validation is pending.
+- P7.1 PR #4 and P7.2 PR #5 are merged to `main`. P7.3 PR #6 is open; its branch has been reconciled with the current `main` ancestry and the new merge head requires fresh CI validation.
 - After every phase, run and record relevant lint, typecheck, unit, database/RLS, integration and regression tests.
 - Review the phase results with the project owner before moving to the next phase.
 - Do not merge intermediate phase work into `main`.
@@ -41,7 +41,7 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 3. Phase roadmap and exit criteria
 
-**Scope control (2026-12-06):** P0–P5 implementation is complete and merged. The owner explicitly authorized P6 on 2026-12-06. P7–P8 remain roadmap-only and must not be implemented without separate explicit owner approval.
+**Scope control (2026-12-07):** P0–P6 implementation is complete and merged. The owner explicitly authorized P7 on 2026-12-07. P8 remains roadmap-only and requires separate explicit owner approval.
 
 ### P0 — Security and database readiness
 - Reconcile migration files and migration ledgers across GitHub, Supabase Dev and Supabase Production.
@@ -140,7 +140,7 @@ No production deployment or migration is part of routine phase completion. The f
 - PR #2 is merged and closed; PR #1 is also merged and closed. P0–P5 are now on `main`.
 - Both completion and failure RPCs reject stale physical reservation movements on centrally supplied milk before inventory mutation; disposable database behavioral regression passes.
 - No production deployment, hosted Supabase migration, scheduler configuration, or production setting was changed. The former `feat/admin-p0-p8` branch remains untouched.
-- P6 COD-only implementation is authorized; Razorpay/online payments are explicitly excluded. P7–P8 remain roadmap-only.
+- P6 COD-only implementation is authorized; Razorpay/online payments are explicitly excluded. P7 is authorized; P8 remains roadmap-only.
 
 
 ## P6.4 implementation closeout (2026-12-06)

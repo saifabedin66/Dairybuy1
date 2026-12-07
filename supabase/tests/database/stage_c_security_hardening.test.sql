@@ -123,8 +123,8 @@ SELECT extensions.is(
    WHERE n.nspname='public'
      AND p.prosecdef
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  23,
-  'all twenty-three authenticated-callable public SECURITY DEFINER entry points remain present, including P6.4 package collection, refund request/review, wallet-aware one-time checkout and the guarded P7.1 reporting wrapper'
+  26,
+  'all twenty-six authenticated-callable public SECURITY DEFINER entry points remain present, including P6.4 package collection, refund request/review, wallet-aware checkout and all four guarded P7 reporting wrappers'
 );
 
 
@@ -138,7 +138,7 @@ SELECT extensions.is(
      AND p.prosrc ILIKE '%auth.uid()%'
      AND (p.prosrc ILIKE '%raise exception%' OR p.prosrc ILIKE '%42501%')),
   17,
-  '17 authenticated-callable private guarded implementations remain; COD cash, COD order lifecycle and physical inventory receipt implementations remain guarded behind public wrappers'
+  '17 authenticated-callable private guarded implementations remain; the new P7.3 private report implementation is deliberately not directly executable by authenticated callers'
 );
 
 SELECT extensions.ok(

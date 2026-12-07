@@ -356,6 +356,14 @@ jobs:
         run: supabase test db supabase/tests/database/p7_1_admin_reporting_order_summary_contract.test.sql
       - name: Run P7.1 reporting order-summary behavior regression
         run: supabase test db supabase/tests/database/p7_1_admin_reporting_order_summary_behaviour.test.sql
+      - name: Run P7.3 order status breakdown contract regression
+        run: supabase test db supabase/tests/database/p7_3_admin_order_status_breakdown_contract.test.sql
+      - name: Run P7.3 subscription summary contract regression
+        run: supabase test db supabase/tests/database/p7_3_admin_subscription_summary_contract.test.sql
+      - name: Run P7.3 product summary contract regression
+        run: supabase test db supabase/tests/database/p7_3_admin_product_summary_contract.test.sql
+      - name: Run P7.3 product summary behavior regression
+        run: supabase test db supabase/tests/database/p7_3_admin_product_summary_behaviour.test.sql
       - name: Run Admin vendor pricing and primary product image security regression
         run: supabase test db supabase/tests/database/admin_vendor_price_write.test.sql
       - name: Run P4.2 physical receipt eligibility contract regression
