@@ -22,7 +22,7 @@ Hard exclusions: Razorpay/online gateway/webhook/credentials, cash/bank/UPI refu
 
 ### P7.1 — Reporting contracts and database layer
 - Shared typed filter contracts: date range, service area, slot, status, page/limit.
-- **Initial implementation committed:** `get_admin_reporting_order_summary(date,date,uuid,uuid,text)` returns one-time created-cohort and delivered-cohort counts/value in integer paise. Created cohort uses `created_at` in Asia/Kolkata; delivered cohort uses `delivery_date`; subscription package value and COD cash are deliberately excluded.
+- **Initial implementation committed:** `get_admin_reporting_order_summary(date,date,uuid,uuid,text)` returns one-time created-cohort and delivered-cohort counts/gross value in integer paise. Created cohort uses `created_at` in Asia/Kolkata; delivered cohort uses `delivery_date`; gross value is `subtotal_paise + delivery_fee_paise` before wallet settlement. A fully wallet-settled order remains in gross sales; payable-after-wallet, COD cash and wallet credits are separate metrics. Subscription package value is excluded.
 - Added a server-only typed filter service, generated RPC types, date/UUID/status validation, unit tests, and pgTAP contract/behavior tests. CI wiring added; results pending.
 - Purpose-built read-only aggregate RPCs for multi-table calculations.
 - Primary Admin authorization inside privileged RPCs; narrow grants and safe invoker wrappers.
@@ -80,7 +80,7 @@ Run lint, typecheck, unit tests, build, DB lint/security advisors, pgTAP/RLS, au
 
 | Metric | Definition |
 |---|---|
-| Delivered order value | Sum authoritative order totals for delivered orders in explicitly named Kolkata business-date or creation-date cohort |
+| Delivered gross order value | Sum `subtotal_paise + delivery_fee_paise` for delivered orders in an explicitly named Kolkata business-date cohort; includes fully wallet-settled orders. Payable-after-wallet, COD cash and wallet credits are separate metrics |
 | Cash recorded | Sum persisted COD collection amounts; not the same as verified cash |
 | Cash verified | Sum collection rows in verified status only |
 | Unrecorded COD | Delivered COD orders without collection row; exclude fully wallet-settled orders with no cash due |
