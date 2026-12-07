@@ -198,7 +198,7 @@ export default async function AdminProductsReportPage({
         <section className="mt-6 rounded-2xl border border-sky-100 bg-sky-50 p-5">
           <h2 className="text-sm font-bold text-sky-950">How to read this report</h2>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-sky-900">
-            <li>One-time product value uses the frozen order-item line total and excludes the order delivery fee.</li>
+            <li>One-time product value removes separately recorded delivery fees from the frozen line total. Historical pre-split rows retain their original inclusive item-price snapshot because a separate fee was not stored.</li>
             <li>Subscription quantities and value are per-delivery baselines from frozen subscription-item prices; they are not multiplied by plan days or presented as package COD cash.</li>
             <li>Generated subscription delivery orders are excluded from the one-time cohort, preventing a second count of subscription products.</li>
             <li>Fallback lines use the frozen per-delivery unit price multiplied by quantity when a legacy subscription line total is absent.</li>

@@ -1,6 +1,6 @@
 -- P7.3 product reporting contract: frozen snapshots, split order/subscription cohorts and Primary Admin boundary.
 BEGIN;
-SELECT extensions.plan(9);
+SELECT extensions.plan(10);
 
 SELECT extensions.ok(
   to_regprocedure('public.get_admin_reporting_product_summary(date,date,uuid,uuid)') IS NOT NULL,
@@ -59,6 +59,14 @@ SELECT extensions.ok(
        AND position('public.subscription_items' IN pg_get_functiondef(to_regprocedure('private.get_admin_reporting_product_summary(date,date,uuid,uuid)'))) > 0
   END,
   'one-time order lines and subscription package lines remain separate sales channels'
+);
+
+SELECT extensions.ok(
+  CASE WHEN to_regprocedure('private.get_admin_reporting_product_summary(date,date,uuid,uuid)') IS NULL THEN false
+  ELSE position('delivery_fee_paise' IN pg_get_functiondef(to_regprocedure('private.get_admin_reporting_product_summary(date,date,uuid,uuid)'))) > 0
+       AND position('GREATEST' IN pg_get_functiondef(to_regprocedure('private.get_admin_reporting_product_summary(date,date,uuid,uuid)'))) > 0
+  END,
+  'one-time product value subtracts separately recorded delivery components without rewriting legacy snapshots'
 );
 
 SELECT * FROM extensions.finish();

@@ -87,14 +87,14 @@ WHERE id='d7222222-0000-4000-8000-000000000021';
 -- Product reporting reads frozen order-line identity and historical prices. The generated
 -- subscription delivery order is intentionally not treated as another subscription sale.
 INSERT INTO public.order_items
-  (order_id,product_variant_id,vendor_id,milk_type,quantity,unit_price_paise,total_price_paise,
+  (order_id,product_variant_id,vendor_id,milk_type,quantity,unit_price_paise,delivery_fee_paise,total_price_paise,
    quantity_litres,product_name_snapshot,variant_name_snapshot,brand_snapshot,
    pack_size_snapshot,vendor_name_snapshot)
 VALUES
   ('d7222222-0000-4000-8000-000000000002','milk-cow-500ml','healthy-haryana','cow',
-   2,1000,2000,0.5,'Frozen One-time Milk','Frozen 500 ml','Historical Brand','500 ml','Historical Vendor'),
+   2,1000,500,2500,0.5,'Frozen One-time Milk','Frozen 500 ml','Historical Brand','500 ml','Historical Vendor'),
   ('d7222222-0000-4000-8000-000000000005','milk-cow-500ml','healthy-haryana','cow',
-   1,8000,8000,0.5,'Generated Delivery Duplicate','Generated Variant','Historical Brand','500 ml','Historical Vendor');
+   1,8000,0,8000,0.5,'Generated Delivery Duplicate','Generated Variant','Historical Brand','500 ml','Historical Vendor');
 
 INSERT INTO public.subscription_items
   (subscription_id,product_variant_id,vendor_id,milk_type,quantity,quantity_litres,

@@ -54,7 +54,7 @@ BEGIN
       count(*)::bigint AS line_count,
       sum(oi.quantity)::bigint AS item_quantity,
       COALESCE(sum(COALESCE(oi.quantity_litres,0) * oi.quantity),0)::numeric AS quantity_litres,
-      COALESCE(sum(oi.total_price_paise::bigint),0)::bigint AS line_value_paise,
+      COALESCE(sum(GREATEST(oi.total_price_paise::bigint - oi.delivery_fee_paise::bigint,0)),0)::bigint AS line_value_paise,
       0::bigint AS fallback_value_line_count
     FROM public.order_items AS oi
     JOIN public.orders AS o ON o.id = oi.order_id
