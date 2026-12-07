@@ -1,6 +1,6 @@
 -- P7.1 reporting order-summary RPC contract.
 BEGIN;
-SELECT extensions.plan(12);
+SELECT extensions.plan(13);
 
 SELECT extensions.ok(
   to_regprocedure('public.get_admin_reporting_order_summary(date,date,uuid,uuid,text)') IS NOT NULL,
@@ -74,6 +74,12 @@ SELECT extensions.ok(
   AND position('order_number' IN pg_get_function_result(
     'private.get_admin_reporting_order_summary(date,date,uuid,uuid,text)'::regprocedure)) = 0,
   'aggregate contract does not expose customer identity or order identifiers'
+);
+SELECT extensions.ok(
+  pg_get_function_result(
+    'private.get_admin_reporting_order_summary(date,date,uuid,uuid,text)'::regprocedure
+  ) = 'TABLE(created_order_count bigint, created_order_value_paise bigint, delivered_order_count bigint, delivered_order_value_paise bigint)',
+  'private aggregate and public wrapper expose the same four-column result contract'
 );
 
 SELECT * FROM extensions.finish();
