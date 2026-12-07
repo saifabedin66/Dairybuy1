@@ -42,7 +42,7 @@ VALUES
    '00000000-0000-0000-0000-000000000011',
    (now() AT TIME ZONE 'Asia/Kolkata')::date,
    (((now() AT TIME ZONE 'Asia/Kolkata')::date::timestamp + interval '00:30') AT TIME ZONE 'Asia/Kolkata'),
-   'd7222222-aaaa-4aaa-8aaa-000000000004','one_time','delivered',0,0,0,5000,'captured','cod'),
+   'd7222222-aaaa-4aaa-8aaa-000000000004','one_time','delivered',5000,0,0,5000,'captured','cod'),
   ('d7222222-0000-4000-8000-000000000005','d7222222-2222-4222-8222-222222222222',
    'd7222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
    '00000000-0000-0000-0000-000000000011',
@@ -65,8 +65,8 @@ SELECT extensions.is(
   (SELECT created_order_value_paise FROM public.get_admin_reporting_order_summary(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,
     (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,NULL)),
-  15000::bigint,
-  'created cohort sums authoritative order totals in integer paise'
+  20000::bigint,
+  'created cohort sums gross item and delivery value before wallet settlement in integer paise'
 );
 SELECT extensions.is(
   (SELECT delivered_order_count FROM public.get_admin_reporting_order_summary(
@@ -79,8 +79,8 @@ SELECT extensions.is(
   (SELECT delivered_order_value_paise FROM public.get_admin_reporting_order_summary(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,
     (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,NULL)),
-  10000::bigint,
-  'delivered value excludes zero-payable wallet order value without treating it as COD cash'
+  15000::bigint,
+  'delivered gross value includes fully wallet-settled orders and is not confused with COD cash'
 );
 SELECT extensions.is(
   (SELECT created_order_count FROM public.get_admin_reporting_order_summary(
