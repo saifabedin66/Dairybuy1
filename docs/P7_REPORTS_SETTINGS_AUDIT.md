@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-07  
 **Repository/ref:** `saifabedin66/Dairybuy1` / merged `main` at `525573a2520bb1925c3eb1c8bb0af4f5cc27844c`; current P7.3 branch `feat/p7-3-orders-sales-report`.  
-**P6 dependency:** PR #3 merged on 2026-12-07. P7.1/P7.2 prerequisites and P7.3 Orders & Sales + Subscriptions first slices have passed CI; PRs #4, #5 and #6 remain unmerged. No hosted Supabase or production state was changed.
+**P6 dependency:** PR #3 merged on 2026-12-07. P7.1 PR #4 and P7.2 PR #5 are merged to `main`. P7.3 PR #6 remains open after branch reconciliation; fresh CI on its merge head is pending. No hosted Supabase or production state was changed.
 
 ## Executive verdict
 
@@ -71,12 +71,12 @@ P7 must link/reuse this module. Do not create a second COD collection source or 
 - P6 PR #3 merged to `main` as `525573a2520bb1925c3eb1c8bb0af4f5cc27844c`.
 - New branch `feat/p7-1-reporting-foundation` was created from that exact merge commit.
 - Added migration `20261207100000_p7_1_admin_reporting_order_summary.sql` with a bounded, Primary Admin-only, read-only one-time-order aggregate. Created cohort uses Kolkata-local `created_at`; delivered cohort uses `delivery_date`. Result fields are counts and integer paise only; no customer PII.
-- Added typed server service, generated RPC type, date/UUID/status validation, unit tests and pgTAP contract/behavior tests. CI passed on commit `9254859b422b514e9360395d7ec266bea83715fa` (verify, auth-e2e, database-rbac, load-smoke). PR #4 is open and unmerged.
-- P7.2 added the Primary Admin-protected `/admin/reports` overview, Kolkata date/area/slot/status filters, one-time order cohort metrics, COD reconciliation link and Reports navigation/dashboard entry. CI passed on `c7639f3eaea28e5731d257bd5b0632390925de6c` (verify, auth-e2e, database-rbac, load-smoke). PR #5 is open and unmerged.
+- Added typed server service, generated RPC type, date/UUID/status validation, unit tests and pgTAP contract/behavior tests. CI passed on commit `9254859b422b514e9360395d7ec266bea83715fa` (verify, auth-e2e, database-rbac, load-smoke). PR #4 is merged to `main`.
+- P7.2 added the Primary Admin-protected `/admin/reports` overview, Kolkata date/area/slot/status filters, one-time order cohort metrics, COD reconciliation link and Reports navigation/dashboard entry. CI passed on `c7639f3eaea28e5731d257bd5b0632390925de6c` (verify, auth-e2e, database-rbac, load-smoke). PR #5 is merged to `main`.
 - P7.3 Orders & Sales adds `private/public.get_admin_reporting_order_status_breakdown(date,date,uuid,uuid)`: one-time order counts and gross paise grouped by current status for a Kolkata created-date cohort. Delivered counts/value remain a separate `delivery_date` cohort from P7.1. Subscription orders are excluded; gross value is before wallet settlement. The RPC has narrow authenticated wrapper grants and an internal Primary Admin check.
 - P7.3 Subscriptions adds `private/public.get_admin_reporting_subscription_summary(date,date,uuid,uuid)` and `/admin/reports/subscriptions`. It separates current subscription status and legacy/prepaid billing counts, actual full-package COD collections (unique once per prepaid subscription), subscription delivery outcomes by delivery date, and approved wallet refund credits from the immutable wallet ledger. Each source has its own documented date cohort; results contain aggregate values only and no customer PII.
 - P7.3 database behavior assertions reuse the end-to-end P6.4 prepaid package/wallet fixture to prove package COD is counted once, deliveries are counted as delivery rows, wallet refunds are actual approved wallet credits, and ordinary customers are denied. A separate P7.3 subscription RPC contract test checks grants, Primary Admin guard, bounded dates, pinned search paths and output shape.
-- Full CI passed on `f5e1148f1a718c6b1bf4dda8bf880ba7f74c1758`: verify, auth-e2e, database-rbac and load-smoke. PR #6 is open and unmerged.
+- Full CI passed on `f5e1148f1a718c6b1bf4dda8bf880ba7f74c1758`: verify, auth-e2e, database-rbac and load-smoke. PR #6 remains open; after reconciliation, new merge head `225e29816f922e56c53008eb39d37ac051e67f30` is awaiting fresh CI.
 - The repository's GitHub code-search endpoint returned zero results with `incomplete_results=true`; this is **not** proof that `app_settings` has no code readers/writers. Exhaustive source usage/grant inventory remains open. No settings edit UI or write RPC is in scope yet.
 - No migration was applied to hosted/production Supabase; no production deployment was made.
 
@@ -109,7 +109,7 @@ P7 must link/reuse this module. Do not create a second COD collection source or 
 | P6 dependency | PR #3 merged; post-merge source baseline refreshed |
 | Production state | Not inspected or changed |
 
-**Conclusion:** P7.1, P7.2 and the first P7.3 Orders & Sales and Subscriptions slices have passed CI but remain unmerged. P7.3 continues incrementally with read-only, bounded reporting contracts. Settings remain read-only until actual live keys, grants, readers/writers and the typed allowlist are exhaustively verified. No hosted/production migration or deployment has been performed.
+**Conclusion:** P7.1 and P7.2 are merged to `main`. P7.3 Orders & Sales and Subscriptions remain under PR #6; its reconciled head is awaiting fresh CI. P7.3 continues incrementally with read-only, bounded reporting contracts. Settings remain read-only until actual live keys, grants, readers/writers and the typed allowlist are exhaustively verified. No hosted/production migration or deployment has been performed.
 
 ## 8. Sources inspected
 `docs/ADMIN_P0_P8_EXECUTION_PLAN.md`; Admin home/layout, orders, COD, subscription refunds, customers, inventory, catalogue, vendors and pricing pages; Phase 4 schema/RLS migrations; P0 single-Admin/audit foundation; P3.3 paginated COD report migration; P6.1 collection and P6.3 closeout migrations.
