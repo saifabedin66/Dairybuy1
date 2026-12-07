@@ -15,3 +15,20 @@ describe("delivery report export URL", () => {
     );
   });
 });
+
+describe("canonical COD report link", () => {
+  it("carries the selected Kolkata dates and valid service area without inventing a second COD report", async () => {
+    const { buildAdminCodReportHref } = await import("./admin-report-export");
+    expect(buildAdminCodReportHref({
+      fromDate: "2026-12-01",
+      toDate: "2026-12-07",
+      serviceAreaId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    })).toBe("/admin/cod?from=2026-12-01&to=2026-12-07&area=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+  });
+
+  it("omits an absent service-area filter", async () => {
+    const { buildAdminCodReportHref } = await import("./admin-report-export");
+    expect(buildAdminCodReportHref({ fromDate: "2026-12-01", toDate: "2026-12-07" }))
+      .toBe("/admin/cod?from=2026-12-01&to=2026-12-07");
+  });
+});
