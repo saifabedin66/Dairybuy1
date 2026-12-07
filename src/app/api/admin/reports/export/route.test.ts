@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   getAdminReportingOrderStatusBreakdown: vi.fn(),
   getAdminReportingProductSummary: vi.fn(),
   getAdminReportingSubscriptionSummary: vi.fn(),
+  getAdminReportingDeliverySummary: vi.fn(),
 }));
 
 vi.mock("@/lib/services/admin-reporting", () => ({
@@ -18,6 +19,9 @@ vi.mock("@/lib/services/admin-product-reporting", () => ({
 }));
 vi.mock("@/lib/services/admin-subscription-reporting", () => ({
   getAdminReportingSubscriptionSummary: mocks.getAdminReportingSubscriptionSummary,
+}));
+vi.mock("@/lib/services/admin-delivery-reporting", () => ({
+  getAdminReportingDeliverySummary: mocks.getAdminReportingDeliverySummary,
 }));
 
 import { GET } from "./route";
@@ -62,6 +66,13 @@ describe("GET /api/admin/reports/export", () => {
         line_value_paise: 17000,
         fallback_value_line_count: 0,
       }],
+    });
+    mocks.getAdminReportingDeliverySummary.mockResolvedValue({
+      ok: true,
+      data: [
+        { sales_channel: "one_time", delivery_status: "delivered", delivery_count: 2 },
+        { sales_channel: "subscription", delivery_status: "skipped", delivery_count: 1 },
+      ],
     });
     mocks.getAdminReportingSubscriptionSummary.mockResolvedValue({
       ok: true,
@@ -185,6 +196,23 @@ describe("GET /api/admin/reports/export", () => {
     expect(csv).toContain("wallet_refund_credit_paise");
     expect(csv).toContain("5000");
     expect(csv).toContain("non_withdrawable_wallet_credit");
+  });
+
+  it("exports delivery outcomes with source channels and original status values", async () => {
+    const response = await GET(request(
+      "report=deliveries&from=2026-12-01&to=2026-12-07" +
+      "&area=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" +
+      "&slot=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    ));
+    const csv = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(mocks.getAdminReportingDeliverySummary).toHaveBeenCalledWith(filters);
+    expect(csv).toContain("one_time");
+    expect(csv).toContain("subscription");
+    expect(csv).toContain("delivered");
+    expect(csv).toContain("skipped");
+    expect(csv).toContain("delivery_date");
   });
 
   it("rejects an export above the 500-row cap rather than truncating", async () => {
