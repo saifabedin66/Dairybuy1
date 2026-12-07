@@ -364,6 +364,8 @@ jobs:
         run: supabase test db supabase/tests/database/p7_3_admin_product_summary_contract.test.sql
       - name: Run P7.3 product summary behavior regression
         run: supabase test db supabase/tests/database/p7_3_admin_product_summary_behaviour.test.sql
+      - name: Run P7.3 delivery summary contract regression
+        run: supabase test db supabase/tests/database/p7_3_admin_delivery_summary_contract.test.sql
       - name: Run P7.3 inventory and refunds wallet reporting contract regression
         run: supabase test db supabase/tests/database/p7_3_inventory_refunds_wallet_reporting_contract.test.sql
       - name: Audit app_settings source references
