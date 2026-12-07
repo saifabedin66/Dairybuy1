@@ -151,7 +151,7 @@ SELECT extensions.is(
   'service-area filter is applied before status aggregation'
 );
 SELECT extensions.is(
-  (SELECT COALESCE(sum(order_count),0) FROM public.get_admin_reporting_order_status_breakdown(
+  (SELECT COALESCE(sum(order_count),0)::bigint FROM public.get_admin_reporting_order_status_breakdown(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,
     (now() AT TIME ZONE 'Asia/Kolkata')::date,
     NULL,'00000000-0000-0000-0000-000000000099')),
@@ -160,7 +160,7 @@ SELECT extensions.is(
 );
 
 SELECT extensions.is(
-  (SELECT COALESCE(sum(order_count),0) FROM public.get_admin_reporting_order_status_breakdown(
+  (SELECT COALESCE(sum(order_count),0)::bigint FROM public.get_admin_reporting_order_status_breakdown(
     (now() AT TIME ZONE 'Asia/Kolkata')::date - 1,
     (now() AT TIME ZONE 'Asia/Kolkata')::date - 1,NULL,NULL)),
   0::bigint,
