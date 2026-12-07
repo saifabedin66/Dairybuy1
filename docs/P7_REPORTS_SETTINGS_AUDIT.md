@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-07  
 **Repository/ref:** `saifabedin66/Dairybuy1` / merged `main` at `525573a2520bb1925c3eb1c8bb0af4f5cc27844c`; current P7.3 branch `feat/p7-3-orders-sales-report`.  
-**P6 dependency:** PR #3 merged on 2026-12-07. P7.1 PR #4 and P7.2 PR #5 are merged to `main`. P7.3 PR #6 remains open after branch reconciliation; fresh CI on its merge head is pending. No hosted Supabase or production state was changed.
+**P6 dependency:** PR #3 merged on 2026-12-07. P7.1 PR #4 and P7.2 PR #5 are merged to `main`. P7.3 PR #6 remains open and mergeable; fresh CI passed on reconciled head `78823877f91f48169b3bd2224cd4d8faafb15593`. No hosted Supabase or production state was changed.
 
 ## Executive verdict
 
@@ -76,7 +76,7 @@ P7 must link/reuse this module. Do not create a second COD collection source or 
 - P7.3 Orders & Sales adds `private/public.get_admin_reporting_order_status_breakdown(date,date,uuid,uuid)`: one-time order counts and gross paise grouped by current status for a Kolkata created-date cohort. Delivered counts/value remain a separate `delivery_date` cohort from P7.1. Subscription orders are excluded; gross value is before wallet settlement. The RPC has narrow authenticated wrapper grants and an internal Primary Admin check.
 - P7.3 Subscriptions adds `private/public.get_admin_reporting_subscription_summary(date,date,uuid,uuid)` and `/admin/reports/subscriptions`. It separates current subscription status and legacy/prepaid billing counts, actual full-package COD collections (unique once per prepaid subscription), subscription delivery outcomes by delivery date, and approved wallet refund credits from the immutable wallet ledger. Each source has its own documented date cohort; results contain aggregate values only and no customer PII.
 - P7.3 database behavior assertions reuse the end-to-end P6.4 prepaid package/wallet fixture to prove package COD is counted once, deliveries are counted as delivery rows, wallet refunds are actual approved wallet credits, and ordinary customers are denied. A separate P7.3 subscription RPC contract test checks grants, Primary Admin guard, bounded dates, pinned search paths and output shape.
-- Full CI passed on `f5e1148f1a718c6b1bf4dda8bf880ba7f74c1758`: verify, auth-e2e, database-rbac and load-smoke. PR #6 remains open; after reconciliation, new merge head `225e29816f922e56c53008eb39d37ac051e67f30` is awaiting fresh CI.
+- Full CI passed on reconciled PR #6 head `78823877f91f48169b3bd2224cd4d8faafb15593`: Auth PR checks (verify, database-rbac, auth-e2e) and Storefront performance regression (load-smoke). PR #6 is open and mergeable.
 - The repository's GitHub code-search endpoint returned zero results with `incomplete_results=true`; this is **not** proof that `app_settings` has no code readers/writers. Exhaustive source usage/grant inventory remains open. No settings edit UI or write RPC is in scope yet.
 - No migration was applied to hosted/production Supabase; no production deployment was made.
 
@@ -109,7 +109,7 @@ P7 must link/reuse this module. Do not create a second COD collection source or 
 | P6 dependency | PR #3 merged; post-merge source baseline refreshed |
 | Production state | Not inspected or changed |
 
-**Conclusion:** P7.1 and P7.2 are merged to `main`. P7.3 Orders & Sales and Subscriptions remain under PR #6; its reconciled head is awaiting fresh CI. P7.3 continues incrementally with read-only, bounded reporting contracts. Settings remain read-only until actual live keys, grants, readers/writers and the typed allowlist are exhaustively verified. No hosted/production migration or deployment has been performed.
+**Conclusion:** P7.1 and P7.2 are merged to `main`. P7.3 Orders & Sales and Subscriptions remain under PR #6; reconciled head `78823877f91f48169b3bd2224cd4d8faafb15593` passed fresh CI and PR #6 is mergeable. P7.3 continues incrementally with read-only, bounded reporting contracts. Settings remain read-only until actual live keys, grants, readers/writers and the typed allowlist are exhaustively verified. P7.4 CSV export implementation passed CI on `4c6737b5766f990c2514dfc97f198dadf39d4618`. Subsequent changes to its branch were documentation-only (three plan/audit files); PR #7 is open and mergeable, stacked on PR #6. No hosted/production migration or deployment has been performed.
 
 ## 8. Sources inspected
 `docs/ADMIN_P0_P8_EXECUTION_PLAN.md`; Admin home/layout, orders, COD, subscription refunds, customers, inventory, catalogue, vendors and pricing pages; Phase 4 schema/RLS migrations; P0 single-Admin/audit foundation; P3.3 paginated COD report migration; P6.1 collection and P6.3 closeout migrations.
