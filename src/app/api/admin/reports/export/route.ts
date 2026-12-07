@@ -3,6 +3,7 @@ import { getAdminReportingOrderSummary } from "@/lib/services/admin-reporting";
 import { getAdminReportingOrderStatusBreakdown } from "@/lib/services/admin-order-status-reporting";
 import { getAdminReportingProductSummary } from "@/lib/services/admin-product-reporting";
 import { getAdminReportingSubscriptionSummary } from "@/lib/services/admin-subscription-reporting";
+import { getAdminReportingDeliverySummary } from "@/lib/services/admin-delivery-reporting";
 import { serializeAdminReportCsv } from "@/lib/services/admin-report-csv";
 
 export const dynamic = "force-dynamic";
@@ -92,7 +93,7 @@ export async function GET(request: Request) {
   try {
   const url = new URL(request.url);
   const report = url.searchParams.get("report");
-  if (report !== "orders" && report !== "products" && report !== "subscriptions") {
+  if (report !== "orders" && report !== "products" && report !== "subscriptions" && report !== "deliveries") {
     return NextResponse.json(
       { success: false, error: "Select a valid report to export." },
       { status: 400, headers: { "Cache-Control": "no-store" } },
@@ -153,6 +154,23 @@ export async function GET(request: Request) {
         row.sales_channel, row.product_name, row.variant_name, row.pack_size,
         row.line_count, row.item_quantity, row.quantity_litres,
         row.line_value_paise, inr(row.line_value_paise), row.fallback_value_line_count,
+      ]);
+    }
+    return csvResponse(report, filters, rows);
+  }
+
+  if (report === "deliveries") {
+    const result = await getAdminReportingDeliverySummary(filters);
+    if (!result.ok) return failureResponse(result.reason);
+    const rows: (string | number | null)[][] = [[
+      "sales_channel", "delivery_status", "delivery_count",
+      "cohort", "from_date_kolkata", "to_date_kolkata", "service_area_id", "delivery_slot_id",
+    ]];
+    for (const row of result.data) {
+      rows.push([
+        row.sales_channel, row.delivery_status, row.delivery_count,
+        "delivery_date", filters.fromDate, filters.toDate,
+        filters.serviceAreaId, filters.deliverySlotId,
       ]);
     }
     return csvResponse(report, filters, rows);
