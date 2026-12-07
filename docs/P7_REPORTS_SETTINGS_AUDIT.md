@@ -1,8 +1,8 @@
 # Dairybuy P7 Reports & Settings — Repository Audit
 
 **Audit date:** 2026-12-07  
-**Repository/ref:** `saifabedin66/Dairybuy1` / `feat/p5-closeout` at `9bfeda6f2a5d560bc7dfd3ac471176f6bd99f6cd`  
-**P6 dependency:** PR #3 remains open against `main`. This was a read-only repository audit; no application, database, hosted Supabase or production settings were changed.
+**Repository/ref:** `saifabedin66/Dairybuy1` / current P7 implementation branch `feat/p7-3-orders-sales-report` and planning branch `feat/p7-reports-settings`.  
+**P6 dependency:** PR #3 merged to `main` as `525573a2520bb1925c3eb1c8bb0af4f5cc27844c`. This remains a repository-only audit; no hosted Supabase or production settings were changed.
 
 ## Executive verdict
 
@@ -38,7 +38,7 @@ Admin layout navigation contains the above operational modules but no Reports or
 Refresh exact columns and constraints after P6 PR #3 merges; do not write P7 SQL against an assumed/unmerged schema.
 
 ### Settings foundation
-Phase 4 schema defines `public.app_settings(key varchar(100) primary key, value jsonb not null, description, updated_by, updated_at)`. The baseline RLS migration enables RLS and defines public SELECT (`app_settings_read_all`) and Admin-only modification (`app_settings_modify_admin_only`) policies.
+Phase 4 schema defines `public.app_settings(key varchar(100) primary key, value jsonb not null, description, updated_by, updated_at)`. The baseline RLS migration enables RLS and defines public SELECT (`app_settings_read_all`, `USING (TRUE)`) and Admin-only `FOR ALL` modification (`app_settings_modify_admin_only`). The four historical seed keys and preliminary findings are recorded below. Effective table grants and live rows remain unverified.
 
 **Security implication:** this is a legacy generic JSONB primitive, not a safe credential vault. Before enabling any edit UI, inventory live keys, all application readers/writers, grants and later policy changes. Never store or expose API keys, passwords, tokens, SMTP/Supabase credentials or payment-provider secrets. Do not build an arbitrary JSON editor. Keep service areas, slots, catalogue, vendor pricing, stock, COD and refunds in their dedicated domain modules.
 
@@ -99,3 +99,32 @@ P7 must link/reuse this module. Do not create a second COD collection source or 
 
 ## 7. Sources inspected
 `docs/ADMIN_P0_P8_EXECUTION_PLAN.md`; Admin home/layout, orders, COD, subscription refunds, customers, inventory, catalogue, vendors and pricing pages; Phase 4 schema/RLS migrations; P0 single-Admin/audit foundation; P3.3 paginated COD report migration; P6.1 collection and P6.3 closeout migrations.
+
+
+## P7.5 preliminary settings inventory — 2026-12-07
+
+This is a repository-derived preliminary inventory, **not a complete live-database inventory**. No settings UI, write action, or migration is authorized by these findings.
+
+| Item | Verified repository evidence | Current decision |
+|---|---|---|
+| Table | `public.app_settings` has `key varchar(100) PRIMARY KEY`, `value jsonb NOT NULL`, nullable `description`, nullable `updated_by` FK to `auth.users(id)` with `ON DELETE SET NULL`, and `updated_at timestamptz DEFAULT now()`. | Generic JSONB storage; not a typed settings contract or secret vault |
+| Seed: `delivery_fee_paise` | JSONB numeric seed `400`; description says ₹4.00 per delivery. | Do not expose as editable: current pricing logic uses product/vendor price snapshots and an order-level delivery component; confirm all price paths before considering this key |
+| Seed: `min_milk_litres` | JSONB numeric seed `0.5`; description says minimum orderable milk volume per delivery. | Domain rule; keep in validated catalogue/checkout configuration, not generic JSON editor |
+| Seed: `default_timezone` | JSONB string `Asia/Kolkata`. | Application business-date logic currently hard-codes Asia/Kolkata in inspected delivery-time/reporting services; changing this generically could break cohort/cutoff semantics |
+| Seed: `currency_code` | JSONB string `INR`. | Display/business invariant; not currently approved as editable |
+| RLS | RLS is enabled. Baseline `app_settings_read_all` SELECT policy is `USING (TRUE)`; `app_settings_modify_admin_only` is `FOR ALL` guarded by `public.is_admin_or_owner()`. | Broad read policy is unsafe for secrets. Any role with table SELECT privilege can read all rows; effective grants must be verified against the actual database |
+| Grants | The inspected baseline RLS/schema files contain no explicit table-level GRANT/REVOKE for `app_settings`. The inspected sensitive-table grant hardening migration does not include it. | Effective privileges remain unverified; do not infer them from RLS alone |
+| Runtime readers/writers | The inspected delivery config service reads `delivery_slots`; delivery clock uses a fixed Asia/Kolkata constant; pricing service uses typed constants/vendor pricing. No `app_settings` access was found in these inspected files. | Not exhaustive: GitHub code-search returned zero matches with `incomplete_results=true`; every application reader/writer is **not yet verified** |
+| Live rows | Only four seed keys are evidenced in migration history. | Seed data is not proof of current live rows; live database contents unavailable in this repository-only audit |
+| Admin UI | No `src/app/admin/settings` route or settings service exists in the inspected branch tree. | Read-only settings UI remains blocked pending complete inventory and grant review |
+
+### P7.5 safety gate
+
+1. Obtain a complete source search for every `app_settings` read/write path and inspect all migrations that can alter its grants/policies.
+2. Read live `app_settings` rows and effective table privileges from the intended Supabase environment; do not substitute seed rows for live data.
+3. Classify each key by owner, type/schema, default/current value, operational impact, validation, effective-time semantics, and whether it is safe to display.
+4. Keep unknown keys and all credentials/secrets hidden and non-editable. No generic JSON editor.
+5. Keep service areas, delivery slots, catalogue, vendor pricing, inventory, COD and refunds in their dedicated domain modules.
+6. Only after steps 1–4 pass, design a Primary Admin-only read-only UI. Settings writes remain a separate P7.6 gate with narrow operations and atomic audit logging.
+
+**P7.5 result so far:** schema and four historical seed keys identified; baseline RLS policy identified; effective grants, live rows, and exhaustive runtime reader/writer inventory remain open. No settings code or database state changed.
