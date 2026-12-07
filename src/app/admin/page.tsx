@@ -128,6 +128,11 @@ export default async function AdminHomePage() {
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <ModuleLink
+              href="/admin/reports"
+              title="Reports & analytics"
+              description="Review date-filtered one-time order counts and gross order value, with COD reconciliation kept separate from wallet credit."
+            />
+            <ModuleLink
               href="/admin/orders"
               title="One-time orders"
               description="Review COD orders, filter by date, delivery slot, service area and status, then open individual order details."

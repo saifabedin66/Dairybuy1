@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/services/admin-authorization";
 
 const navigation = [
   { href: "/admin", label: "Overview", shortLabel: "Home" },
+  { href: "/admin/reports", label: "Reports", shortLabel: "Reports" },
   { href: "/admin/orders", label: "One-time orders", shortLabel: "Orders" },
   { href: "/admin/subscription-deliveries", label: "Subscription deliveries", shortLabel: "Deliveries" },
   { href: "/admin/subscription-refunds", label: "Subscription refunds", shortLabel: "Refunds" },
