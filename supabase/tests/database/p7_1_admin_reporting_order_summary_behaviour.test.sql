@@ -1,0 +1,137 @@
+-- P7.1 reporting order-summary behavior and Primary Admin isolation.
+BEGIN;
+SELECT extensions.plan(10);
+
+INSERT INTO auth.users
+  (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+VALUES
+  ('d7111111-1111-4111-8111-111111111111','authenticated','authenticated',
+   'Dairybuy@gmail.com','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
+  ('d7222222-2222-4222-8222-222222222222','authenticated','authenticated',
+   'p7-1-report-customer@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
+
+UPDATE public.user_roles SET role='admin'::public.user_role_enum
+WHERE user_id='d7111111-1111-4111-8111-111111111111';
+
+INSERT INTO public.customer_addresses
+  (id,customer_id,service_area_id,address_type,recipient_name,phone,address_line1,city,state,pincode,is_default)
+VALUES
+  ('d7222222-0000-4000-8000-000000000001','d7222222-2222-4222-8222-222222222222',
+   '00000000-0000-0000-0000-000000000001','home','P7.1 reporting test','9000000071',
+   'P7.1 reporting test address','Kolkata','West Bengal','700046',true);
+
+INSERT INTO public.orders
+  (id,customer_id,customer_address_id,service_area_id,delivery_slot_id,delivery_date,created_at,
+   idempotency_key,order_type,status,subtotal_paise,delivery_fee_paise,total_paise,
+   wallet_applied_paise,payment_status,payment_method)
+VALUES
+  ('d7222222-0000-4000-8000-000000000002','d7222222-2222-4222-8222-222222222222',
+   'd7222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
+   '00000000-0000-0000-0000-000000000011',
+   (now() AT TIME ZONE 'Asia/Kolkata')::date,
+   (((now() AT TIME ZONE 'Asia/Kolkata')::date::timestamp + interval '00:30') AT TIME ZONE 'Asia/Kolkata'),
+   'd7222222-aaaa-4aaa-8aaa-000000000002','one_time','delivered',10000,0,10000,0,'pending','cod'),
+  ('d7222222-0000-4000-8000-000000000003','d7222222-2222-4222-8222-222222222222',
+   'd7222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
+   '00000000-0000-0000-0000-000000000011',
+   (now() AT TIME ZONE 'Asia/Kolkata')::date,
+   (((now() AT TIME ZONE 'Asia/Kolkata')::date::timestamp + interval '00:30') AT TIME ZONE 'Asia/Kolkata'),
+   'd7222222-aaaa-4aaa-8aaa-000000000003','one_time','pending_confirmation',5000,0,5000,0,'pending','cod'),
+  ('d7222222-0000-4000-8000-000000000004','d7222222-2222-4222-8222-222222222222',
+   'd7222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
+   '00000000-0000-0000-0000-000000000011',
+   (now() AT TIME ZONE 'Asia/Kolkata')::date,
+   (((now() AT TIME ZONE 'Asia/Kolkata')::date::timestamp + interval '00:30') AT TIME ZONE 'Asia/Kolkata'),
+   'd7222222-aaaa-4aaa-8aaa-000000000004','one_time','delivered',0,0,0,5000,'captured','cod'),
+  ('d7222222-0000-4000-8000-000000000005','d7222222-2222-4222-8222-222222222222',
+   'd7222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
+   '00000000-0000-0000-0000-000000000011',
+   (now() AT TIME ZONE 'Asia/Kolkata')::date,now(),
+   'd7222222-aaaa-4aaa-8aaa-000000000005','subscription','delivered',3000,0,3000,0,'pending','cod');
+
+SELECT set_config('request.jwt.claim.sub','d7111111-1111-4111-8111-111111111111',true);
+SELECT set_config('request.jwt.claims',
+  '{"sub":"d7111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+
+SELECT extensions.is(
+  (SELECT created_order_count FROM public.get_admin_reporting_order_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,NULL)),
+  3::bigint,
+  'created cohort includes all one-time orders in the Kolkata business date'
+);
+SELECT extensions.is(
+  (SELECT created_order_value_paise FROM public.get_admin_reporting_order_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,NULL)),
+  15000::bigint,
+  'created cohort sums authoritative order totals in integer paise'
+);
+SELECT extensions.is(
+  (SELECT delivered_order_count FROM public.get_admin_reporting_order_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,NULL)),
+  2::bigint,
+  'delivered cohort counts only delivered one-time orders by delivery date'
+);
+SELECT extensions.is(
+  (SELECT delivered_order_value_paise FROM public.get_admin_reporting_order_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,NULL)),
+  10000::bigint,
+  'delivered value excludes zero-payable wallet order value without treating it as COD cash'
+);
+SELECT extensions.is(
+  (SELECT created_order_count FROM public.get_admin_reporting_order_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,'pending_confirmation')),
+  1::bigint,
+  'status filter applies consistently to the created-order cohort'
+);
+SELECT extensions.is(
+  (SELECT delivered_order_count FROM public.get_admin_reporting_order_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,'pending_confirmation')),
+  0::bigint,
+  'pending status filter cannot leak delivered orders into delivered cohort'
+);
+SELECT extensions.is(
+  (SELECT created_order_count FROM public.get_admin_reporting_order_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    '00000000-0000-0000-0000-000000000099',NULL,NULL)),
+  0::bigint,
+  'service-area filter is applied before aggregation'
+);
+SELECT extensions.is(
+  (SELECT created_order_count FROM public.get_admin_reporting_order_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    NULL,'00000000-0000-0000-0000-000000000099',NULL)),
+  0::bigint,
+  'delivery-slot filter is applied before aggregation'
+);
+SELECT extensions.is(
+  (SELECT created_order_count FROM public.get_admin_reporting_order_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date - 1,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date - 1,NULL,NULL,NULL)),
+  0::bigint,
+  'Kolkata date boundary excludes orders outside the selected business date'
+);
+
+SELECT set_config('request.jwt.claim.sub','d7222222-2222-4222-8222-222222222222',true);
+SELECT set_config('request.jwt.claims',
+  '{"sub":"d7222222-2222-4222-8222-222222222222","role":"authenticated"}',true);
+SELECT extensions.throws_ok(
+  $$SELECT * FROM public.get_admin_reporting_order_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,NULL)$$,
+  '42501',
+  'Only Primary Admin can view reporting summaries',
+  'ordinary customer cannot read the Primary Admin reporting aggregate'
+);
+
+RESET ROLE;
+SELECT * FROM extensions.finish();
+ROLLBACK;
