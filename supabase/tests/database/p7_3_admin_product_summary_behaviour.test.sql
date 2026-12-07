@@ -228,6 +228,8 @@ SELECT extensions.is(
 SELECT set_config('request.jwt.claim.sub','d7222222-2222-4222-8222-222222222222',true);
 SELECT set_config('request.jwt.claims',
   '{"sub":"d7222222-2222-4222-8222-222222222222","role":"authenticated"}',true);
+RESET ROLE;
+SET LOCAL ROLE authenticated;
 SELECT extensions.throws_ok(
   $pgtap$SELECT * FROM public.get_admin_reporting_order_summary(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,
@@ -247,6 +249,13 @@ SELECT extensions.throws_ok(
 );
 
 RESET ROLE;
+
+-- Restore the Primary Admin identity for the product report assertions after the
+-- preceding customer-denial checks changed the request JWT claims.
+SELECT set_config('request.jwt.claim.sub','d7111111-1111-4111-8111-111111111111',true);
+SELECT set_config('request.jwt.claims',
+  '{"sub":"d7111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
 
 SELECT extensions.is(
   (SELECT count(*)::bigint FROM public.get_admin_reporting_product_summary(
@@ -277,7 +286,7 @@ SELECT extensions.is(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL)
    WHERE sales_channel='one_time'),
   2000::bigint,
-  'one-time product value uses frozen order-item total, not current catalogue price'
+  'one-time product value subtracts the separately recorded delivery fee from the frozen item total'
 );
 SELECT extensions.is(
   (SELECT product_name FROM public.get_admin_reporting_product_summary(
