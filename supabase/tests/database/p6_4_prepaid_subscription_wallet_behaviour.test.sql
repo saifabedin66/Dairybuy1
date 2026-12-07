@@ -501,9 +501,9 @@ SELECT pg_catalog.set_config('request.jwt.claims',
   '{"sub":"e6400000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
 SELECT extensions.throws_ok(
-  $SELECT * FROM public.get_admin_reporting_subscription_summary(
+  $pgtap$SELECT * FROM public.get_admin_reporting_subscription_summary(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,
-    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,NULL,NULL)$,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,NULL,NULL)$pgtap$,
   '42501',
   'Only Primary Admin can view subscription reporting summaries',
   'ordinary customer cannot read subscription reporting aggregates'
