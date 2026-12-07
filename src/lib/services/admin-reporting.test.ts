@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   validateAdminReportingOrderFilters,
   type AdminReportingOrderFilters,
-} from "@/lib/services/admin-reporting";
+} from "@/lib/services/admin-reporting-filters";
 
 const validFilters: AdminReportingOrderFilters = {
   fromDate: "2026-12-01",
