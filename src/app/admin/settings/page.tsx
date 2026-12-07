@@ -27,7 +27,7 @@ export default async function AdminSettingsPage() {
     .in("key", [...ADMIN_SETTING_KEYS])
     .order("key", { ascending: true });
 
-  const rows = new Map((data ?? []).map((row) => [row.key, row]));
+  const rows = new Map((data ?? []).map((row) => [row.key, row] as const));
 
   return (
     <main className="db-page py-(--section-y)">
