@@ -137,8 +137,8 @@ SELECT extensions.is(
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')
      AND p.prosrc ILIKE '%auth.uid()%'
      AND (p.prosrc ILIKE '%raise exception%' OR p.prosrc ILIKE '%42501%')),
-  18,
-  '18 authenticated-callable private guarded implementations remain; COD cash, COD order lifecycle, physical inventory receipt and P7 order reporting implementations remain guarded behind public wrappers'
+  17,
+  '17 authenticated-callable private guarded implementations remain; the new P7.3 private report implementation is deliberately not directly executable by authenticated callers'
 );
 
 SELECT extensions.ok(
