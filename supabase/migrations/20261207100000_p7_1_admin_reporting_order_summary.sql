@@ -14,10 +14,8 @@ CREATE OR REPLACE FUNCTION private.get_admin_reporting_order_summary(
 RETURNS TABLE(
   created_order_count bigint,
   created_order_value_paise bigint,
-  created_order_payable_paise bigint,
   delivered_order_count bigint,
-  delivered_order_value_paise bigint,
-  delivered_order_payable_paise bigint
+  delivered_order_value_paise bigint
 )
 LANGUAGE plpgsql
 STABLE
@@ -58,9 +56,6 @@ BEGIN
     COALESCE(sum((o.subtotal_paise::bigint + o.delivery_fee_paise::bigint)) FILTER (
       WHERE o.created_at >= v_from AND o.created_at < v_to_exclusive
     ),0)::bigint,
-    COALESCE(sum(o.total_paise::bigint) FILTER (
-      WHERE o.created_at >= v_from AND o.created_at < v_to_exclusive
-    ),0)::bigint,
     count(*) FILTER (
       WHERE o.delivery_date BETWEEN p_from_date AND p_to_date
         AND o.status = 'delivered'
@@ -69,7 +64,7 @@ BEGIN
       WHERE o.delivery_date BETWEEN p_from_date AND p_to_date
         AND o.status = 'delivered'
     ),0)::bigint,
-    COALESCE(sum(o.total_paise::bigint) FILTER (
+    COALESCE(sum((o.subtotal_paise::bigint + o.delivery_fee_paise::bigint)) FILTER (
       WHERE o.delivery_date BETWEEN p_from_date AND p_to_date
         AND o.status = 'delivered'
     ),0)::bigint
@@ -105,7 +100,12 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $wrapper$
-  SELECT * FROM private.get_admin_reporting_order_summary(
+  SELECT
+    created_order_count,
+    created_order_value_paise,
+    delivered_order_count,
+    delivered_order_value_paise
+  FROM private.get_admin_reporting_order_summary(
     p_from_date,p_to_date,p_service_area_id,p_delivery_slot_id,p_order_status
   );
 $wrapper$;
@@ -116,6 +116,6 @@ GRANT EXECUTE ON FUNCTION public.get_admin_reporting_order_summary(date,date,uui
   TO authenticated;
 
 COMMENT ON FUNCTION public.get_admin_reporting_order_summary(date,date,uuid,uuid,text) IS
-'P7.1 Primary Admin-only aggregate for one-time orders. Created cohort is based on Asia/Kolkata created_at; delivered cohort is based on delivery_date and delivered status. Gross order value is subtotal plus delivery fee; payable total is the post-wallet order total. Excludes subscriptions and does not report COD cash or wallet credits.';
+'P7.1 Primary Admin-only aggregate for one-time orders. Created cohort is based on Asia/Kolkata created_at; delivered cohort is based on delivery_date and delivered status. Gross order value is subtotal plus delivery fee, independent of post-wallet payable amount. Excludes subscriptions and does not report COD cash or wallet credits.';
 
 COMMIT;
