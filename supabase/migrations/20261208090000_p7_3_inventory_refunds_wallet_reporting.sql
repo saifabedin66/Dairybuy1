@@ -13,6 +13,7 @@ RETURNS TABLE(
   record_count bigint,
   quantity_delta bigint,
   inventory_sku_count bigint,
+  on_hand_units bigint,
   available_units bigint,
   reserved_units bigint,
   safety_stock_units bigint,
@@ -32,7 +33,8 @@ BEGIN
   RETURN QUERY
   WITH stock AS (
     SELECT count(*)::bigint AS sku_count,
-      COALESCE(sum(i.available_stock::bigint),0)::bigint AS available_units,
+      COALESCE(sum(i.available_stock::bigint),0)::bigint AS on_hand_units,
+      COALESCE(sum(greatest(i.available_stock - i.reserved_stock,0)::bigint),0)::bigint AS available_units,
       COALESCE(sum(i.reserved_stock::bigint),0)::bigint AS reserved_units,
       COALESCE(sum(i.safety_stock::bigint),0)::bigint AS safety_stock_units,
       count(*) FILTER (WHERE i.available_stock < i.safety_stock)::bigint AS below_safety_count
@@ -50,11 +52,11 @@ BEGIN
     GROUP BY im.movement_type
   )
   SELECT 'stock_snapshot'::text, NULL::text, 0::bigint, 0::bigint,
-    s.sku_count,s.available_units,s.reserved_units,s.safety_stock_units,s.below_safety_count
+    s.sku_count,s.on_hand_units,s.available_units,s.reserved_units,s.safety_stock_units,s.below_safety_count
   FROM stock s
   UNION ALL
   SELECT 'movement'::text,m.movement_type,m.record_count,m.quantity_delta,
-    s.sku_count,s.available_units,s.reserved_units,s.safety_stock_units,s.below_safety_count
+    s.sku_count,s.on_hand_units,s.available_units,s.reserved_units,s.safety_stock_units,s.below_safety_count
   FROM movements m CROSS JOIN stock s
   ORDER BY 1,2;
 END;
@@ -70,7 +72,7 @@ CREATE OR REPLACE FUNCTION public.get_admin_reporting_inventory_summary(
 )
 RETURNS TABLE(
   section text,movement_type text,record_count bigint,quantity_delta bigint,
-  inventory_sku_count bigint,available_units bigint,reserved_units bigint,
+  inventory_sku_count bigint,on_hand_units bigint,available_units bigint,reserved_units bigint,
   safety_stock_units bigint,below_safety_count bigint
 )
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
