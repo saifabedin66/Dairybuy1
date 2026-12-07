@@ -237,6 +237,26 @@ export default async function AdminReportsPage({
         <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
+              <h2 className="text-lg font-bold text-slate-950">Inventory report</h2>
+              <p className="mt-1 text-sm text-slate-600">Review current physical stock, safety-stock exceptions and immutable movement activity.</p>
+            </div>
+            <Link href="/admin/reports/inventory" className="inline-flex min-h-10 items-center rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white no-underline hover:bg-sky-800">Open inventory report</Link>
+          </div>
+        </section>
+
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-950">Refunds & wallet report</h2>
+              <p className="mt-1 text-sm text-slate-600">Review refund decisions, wallet credits/debits and current wallet liability reconciliation.</p>
+            </div>
+            <Link href="/admin/reports/refunds-wallet" className="inline-flex min-h-10 items-center rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white no-underline hover:bg-sky-800">Open refunds & wallet</Link>
+          </div>
+        </section>
+
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
               <h2 className="text-lg font-bold text-slate-950">Delivery report</h2>
               <p className="mt-1 text-sm text-slate-600">Review one-time and subscription delivery outcomes separately by scheduled date, area and slot.</p>
             </div>
