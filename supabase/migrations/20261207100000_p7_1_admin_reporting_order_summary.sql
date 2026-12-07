@@ -63,10 +63,6 @@ BEGIN
     COALESCE(sum((o.subtotal_paise::bigint + o.delivery_fee_paise::bigint)) FILTER (
       WHERE o.delivery_date BETWEEN p_from_date AND p_to_date
         AND o.status = 'delivered'
-    ),0)::bigint,
-    COALESCE(sum((o.subtotal_paise::bigint + o.delivery_fee_paise::bigint)) FILTER (
-      WHERE o.delivery_date BETWEEN p_from_date AND p_to_date
-        AND o.status = 'delivered'
     ),0)::bigint
   FROM public.orders AS o
   WHERE o.order_type = 'one_time'
