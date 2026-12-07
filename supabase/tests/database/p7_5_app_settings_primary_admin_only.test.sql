@@ -10,7 +10,7 @@ SELECT extensions.ok(
       AND policyname='app_settings_select_primary_admin'
       AND cmd='SELECT'
       AND roles = ARRAY['authenticated']::name[]
-      AND qual ILIKE '%private.is_admin_or_owner%'
+      AND qual ILIKE '%public.is_admin_or_owner%'
   ),
   'app_settings SELECT is limited to authenticated Primary Admin'
 );
