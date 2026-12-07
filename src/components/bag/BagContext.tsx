@@ -121,7 +121,7 @@ export function BagProvider({ children }: { children: ReactNode }) {
   // temporarily pending, without borrowing another account's session marker.
   const lastSyncedUserIdRef = useRef<string | null>(null);
   const lastSyncedMutationRevisionRef = useRef(0);
-  const cartSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cartSyncTimerRef = useRef<number | null>(null);
   const inFlightCartSyncRef = useRef<Promise<void> | null>(null);
 
   // The server cookie session is authoritative. A 401 means guest mode; a
