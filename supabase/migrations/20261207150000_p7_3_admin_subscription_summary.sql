@@ -152,7 +152,26 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $wrapper$
-  SELECT *
+  SELECT
+    subscription_count,
+    active_count,
+    paused_count,
+    cancelled_count,
+    completed_count,
+    pending_payment_count,
+    legacy_subscription_count,
+    prepaid_subscription_count,
+    package_cod_collection_count,
+    package_cod_collected_paise,
+    delivery_count,
+    scheduled_delivery_count,
+    assigned_delivery_count,
+    out_for_delivery_delivery_count,
+    delivered_delivery_count,
+    skipped_delivery_count,
+    failed_delivery_count,
+    wallet_refund_credit_count,
+    wallet_refund_credit_paise
   FROM private.get_admin_reporting_subscription_summary(
     p_from_date,p_to_date,p_service_area_id,p_delivery_slot_id
   );
