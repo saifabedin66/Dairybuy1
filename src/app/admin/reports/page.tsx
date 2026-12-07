@@ -222,6 +222,17 @@ export default async function AdminReportsPage({
             </Link>
           </div>
         </section>
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-950">Products report</h2>
+              <p className="mt-1 text-sm text-slate-600">Review historical product and variant mix, with one-time and subscription per-delivery figures separated.</p>
+            </div>
+            <Link href="/admin/reports/products" className="inline-flex min-h-10 items-center rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white no-underline hover:bg-sky-800">
+              Open products report
+            </Link>
+          </div>
+        </section>
 
         <section className="mt-7 rounded-2xl border border-sky-100 bg-sky-50 p-5">
           <h2 className="text-sm font-bold text-sky-950">Financial metric definitions</h2>
@@ -229,7 +240,7 @@ export default async function AdminReportsPage({
             <li>Gross order value is not the same as cash recorded or cash verified.</li>
             <li>Wallet credits are non-withdrawable customer credit, not a cash refund.</li>
             <li>COD collection and closeout figures remain in the existing COD reconciliation module.</li>
-            <li>Subscription package billing and wallet/refund reporting will appear only after their separate reconciliation contracts are completed.</li>
+            <li>Subscription package collections and wallet/refund figures are shown separately in the subscriptions report; product mix is not cash reconciliation.</li>
           </ul>
         </section>
       </Container>

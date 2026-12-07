@@ -1960,6 +1960,25 @@ export type Database = {
           wallet_refund_credit_paise: number
         }[]
       }
+      get_admin_reporting_product_summary: {
+        Args: {
+          p_from_date: string
+          p_to_date: string
+          p_service_area_id?: string | null
+          p_delivery_slot_id?: string | null
+        }
+        Returns: {
+          sales_channel: string
+          product_name: string
+          variant_name: string
+          pack_size: string | null
+          line_count: number
+          item_quantity: number
+          quantity_litres: number
+          line_value_paise: number
+          fallback_value_line_count: number
+        }[]
+      }
 
       audit_inventory_reservations: {
         Args: never
