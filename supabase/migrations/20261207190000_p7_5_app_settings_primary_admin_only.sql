@@ -14,7 +14,7 @@ CREATE POLICY app_settings_select_primary_admin
 ON public.app_settings
 FOR SELECT
 TO authenticated
-USING ((SELECT private.is_admin_or_owner()));
+USING ((SELECT public.is_admin_or_owner()));
 
 -- No direct table writes from API roles. P7.6 will introduce a bounded,
 -- security-definer write RPC with optimistic concurrency and atomic audit.
