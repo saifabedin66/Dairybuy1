@@ -199,6 +199,18 @@ export default async function AdminReportsPage({
           </>
         ) : null}
 
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-950">Orders & sales report</h2>
+              <p className="mt-1 text-sm text-slate-600">Review created orders by current status and delivered orders by delivery date.</p>
+            </div>
+            <Link href="/admin/reports/orders" className="inline-flex min-h-10 items-center rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white no-underline hover:bg-sky-800">
+              Open orders report
+            </Link>
+          </div>
+        </section>
+
         <section className="mt-7 rounded-2xl border border-sky-100 bg-sky-50 p-5">
           <h2 className="text-sm font-bold text-sky-950">Financial metric definitions</h2>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-sky-900">
