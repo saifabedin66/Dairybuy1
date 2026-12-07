@@ -128,3 +128,28 @@ This is a repository-derived preliminary inventory, **not a complete live-databa
 6. Only after steps 1–4 pass, design a Primary Admin-only read-only UI. Settings writes remain a separate P7.6 gate with narrow operations and atomic audit logging.
 
 **P7.5 result so far:** schema and four historical seed keys identified; baseline RLS policy identified; effective grants, live rows, and exhaustive runtime reader/writer inventory remain open. No settings code or database state changed.
+
+
+### Live Supabase verification — 2026-12-07 (read-only)
+
+Queried both `Dairybuy-dev` and `Dairybuy-production`. No SQL writes, migrations, or settings changes were made.
+
+| Key | Dev current value | Production current value | Type | Notes |
+|---|---:|---:|---|---|
+| `currency_code` | `INR` | `INR` | string | Both seeded values unchanged |
+| `default_timezone` | `Asia/Kolkata` | `Asia/Kolkata` | string | Both seeded values unchanged |
+| `delivery_fee_paise` | `0` | `0` | number | Both descriptions state free delivery; final supplied milk prices include no extra delivery charge |
+| `min_milk_litres` | `0.5` | `0.5` | number | Both seeded values unchanged |
+
+All four rows have `updated_by IS NULL`. The delivery fee row was last updated on 2026-11-25 in both environments; other three rows retain their initial seed timestamps (dev 2026-11-05; production 2026-11-22).
+
+**Effective table privileges (both environments):** `anon`, `authenticated`, `service_role` and `postgres` each have table-level SELECT, INSERT, UPDATE and DELETE privileges.
+
+**Effective RLS policies (both environments):**
+- SELECT: `app_settings_read_all`, role `PUBLIC`, predicate `true` — anonymous and authenticated users can read every row because both roles also have SELECT privilege.
+- INSERT/UPDATE/DELETE: separate `authenticated` policies guarded by `is_admin_or_owner()`.
+- No app_settings trigger, view, or stored function reference was found in either database catalog query.
+
+**Security finding:** the current public SELECT policy exposes all present and future `app_settings` rows to unauthenticated callers. Current live rows contain only the four non-secret configuration values listed above, but the table's generic JSONB design means adding a secret later would expose it. Do not store secrets in this table. A policy/grant hardening migration should be separately reviewed after all application reader paths are confirmed; no production change was made.
+
+**Still open:** exhaustive repository-wide application reader/writer search. GitHub code-search returned zero results with `incomplete_results=true`; selected service files inspected so far do not use `app_settings`, but that is not proof that no other source file does. The read-only Settings UI remains blocked until this source inventory is complete.
