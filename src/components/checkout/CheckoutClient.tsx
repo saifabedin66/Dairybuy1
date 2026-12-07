@@ -106,7 +106,7 @@ function tomorrowKolkata(): string {
 
 export function CheckoutClient({ customer, initialWalletBalance = 0 }: { customer: CustomerProfile; initialWalletBalance?: number }) {
   const router = useRouter();
-  const { items, clearBag } = useBag();
+  const { items, clearBag, flushCart } = useBag();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [addressId, setAddressId] = useState("");
@@ -259,6 +259,11 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
     setSubmitting(true);
     setMessage("");
     try {
+      // Ensure the latest authenticated cart snapshot is saved before the
+      // server validates and creates an order from it.
+      if (!(await flushCart())) {
+        throw new Error("Your bag could not be saved. Please retry before placing the order.");
+      }
       await validateSelection();
       const key = idempotencyKey || crypto.randomUUID();
       if (!idempotencyKey) setIdempotencyKey(key);
@@ -298,6 +303,11 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
         );
       }
       clearBag();
+      if (!(await flushCart())) {
+        throw new Error(
+          "Your order was placed, but your bag could not be cleared on the server. Please refresh your orders page before retrying.",
+        );
+      }
       router.push(`/orders/${encodeURIComponent(data.orderId)}${data.walletAppliedPaise > 0 ? "?wallet=applied" : ""}`);
     } catch (error) {
       setMessage(

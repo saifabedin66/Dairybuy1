@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Container } from "@/components/brand/Container";
+import { buildAdminReportExportHref } from "@/lib/services/admin-report-export";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 import { getAdminReportingSubscriptionSummary } from "@/lib/services/admin-subscription-reporting";
 
@@ -80,6 +81,7 @@ export default async function AdminSubscriptionsReportPage({
     serviceAreaId: areaCandidate || null,
     deliverySlotId: slotCandidate || null,
   };
+  const exportHref = buildAdminReportExportHref("subscriptions", filters);
   const report = await getAdminReportingSubscriptionSummary(filters);
   const invalidFilter = !report.ok && report.reason === "invalid_filters";
   const queryError = !report.ok && !invalidFilter;
@@ -103,7 +105,10 @@ export default async function AdminSubscriptionsReportPage({
               Subscription lifecycle, package COD collections, delivery outcomes and approved wallet refund credits. Each figure uses its own labelled business-date cohort.
             </p>
           </div>
-          <Link href="/admin/reports" className="text-sm font-semibold text-sky-800 underline underline-offset-4">Back to Reports</Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <a href={exportHref} className="inline-flex min-h-10 items-center rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white no-underline hover:bg-sky-800">Download CSV</a>
+            <Link href="/admin/reports" className="text-sm font-semibold text-sky-800 underline underline-offset-4">Back to Reports</Link>
+          </div>
         </header>
 
         <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">

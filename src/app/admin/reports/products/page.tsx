@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Container } from "@/components/brand/Container";
+import { buildAdminReportExportHref } from "@/lib/services/admin-report-export";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 import { getAdminReportingProductSummary } from "@/lib/services/admin-product-reporting";
 
@@ -68,12 +69,14 @@ export default async function AdminProductsReportPage({
     supabase.from("service_areas").select("id,name").eq("is_active", true).order("name"),
     supabase.from("delivery_slots").select("id,label").eq("is_active", true).order("start_time"),
   ]);
-  const report = await getAdminReportingProductSummary({
+  const filters = {
     fromDate,
     toDate,
     serviceAreaId: areaCandidate || null,
     deliverySlotId: slotCandidate || null,
-  });
+  };
+  const exportHref = buildAdminReportExportHref("products", filters);
+  const report = await getAdminReportingProductSummary(filters);
   const invalidFilter = !report.ok && report.reason === "invalid_filters";
   const queryError = !report.ok && !invalidFilter;
   const areas = (areasResult.data ?? []) as Option[];
@@ -96,7 +99,10 @@ export default async function AdminProductsReportPage({
               Product mix from frozen order and subscription item snapshots. One-time orders and subscription per-delivery quantities are shown separately.
             </p>
           </div>
-          <Link href="/admin/reports" className="text-sm font-semibold text-sky-800 underline underline-offset-4">Back to Reports</Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <a href={exportHref} className="inline-flex min-h-10 items-center rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white no-underline hover:bg-sky-800">Download CSV</a>
+            <Link href="/admin/reports" className="text-sm font-semibold text-sky-800 underline underline-offset-4">Back to Reports</Link>
+          </div>
         </header>
 
         <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">

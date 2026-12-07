@@ -121,6 +121,8 @@ export function BagProvider({ children }: { children: ReactNode }) {
   // temporarily pending, without borrowing another account's session marker.
   const lastSyncedUserIdRef = useRef<string | null>(null);
   const lastSyncedMutationRevisionRef = useRef(0);
+  const cartSyncTimerRef = useRef<number | null>(null);
+  const inFlightCartSyncRef = useRef<Promise<void> | null>(null);
 
   // The server cookie session is authoritative. A 401 means guest mode; a
   // successful GET hydrates the account cart and performs a one-time guest merge.
@@ -250,18 +252,22 @@ export function BagProvider({ children }: { children: ReactNode }) {
         !currentAuth.ready || currentAuth.userId !== remoteState.userId) return;
     const snapshot = items.map((item) => ({ ...item }));
     const snapshotRevision = localMutationRevisionRef.current;
-    const controller = new AbortController();
     const timeout = window.setTimeout(() => {
+      cartSyncTimerRef.current = null;
       const currentAuthAtSend = remoteStateRef.current;
       if (!currentAuthAtSend.ready || currentAuthAtSend.userId !== remoteState.userId) return;
       window.sessionStorage.setItem(PENDING_CART_USER_KEY, remoteState.userId as string);
-      void fetch("/api/cart", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        signal: controller.signal,
-        body: JSON.stringify({ items: snapshot }),
-      }).then(async (response) => {
+      const syncPromise = (inFlightCartSyncRef.current ?? Promise.resolve())
+        .catch(() => undefined)
+        .then(async () => {
+          const latestAuthAtSend = remoteStateRef.current;
+          if (!latestAuthAtSend.ready || latestAuthAtSend.userId !== remoteState.userId) return;
+          const response = await fetch("/api/cart", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            cache: "no-store",
+            body: JSON.stringify({ items: snapshot }),
+          });
         const currentAuthAtResponse = remoteStateRef.current;
         if (!currentAuthAtResponse.ready || currentAuthAtResponse.userId !== remoteState.userId) return;
         if (response.ok) {
@@ -322,13 +328,20 @@ export function BagProvider({ children }: { children: ReactNode }) {
           remoteStateRef.current = { ready: true, userId: null };
           setRemoteState({ ready: true, userId: null });
         }
-      }).catch(() => {
-        // Keep the local snapshot and pending marker; retry after the next change/reload.
+        }).catch(() => {
+          // Keep the local snapshot and pending marker; retry after the next change/reload.
+        });
+      inFlightCartSyncRef.current = syncPromise;
+      void syncPromise.finally(() => {
+        if (inFlightCartSyncRef.current === syncPromise) {
+          inFlightCartSyncRef.current = null;
+        }
       });
     }, 400);
+    cartSyncTimerRef.current = timeout;
     return () => {
       window.clearTimeout(timeout);
-      controller.abort();
+      if (cartSyncTimerRef.current === timeout) cartSyncTimerRef.current = null;
     };
   }, [items, pathname, remoteState.ready, remoteState.userId]);
 
@@ -353,6 +366,18 @@ export function BagProvider({ children }: { children: ReactNode }) {
 
   const flushCart = useCallback(async (): Promise<boolean> => {
     try {
+      if (cartSyncTimerRef.current !== null) {
+        window.clearTimeout(cartSyncTimerRef.current);
+        cartSyncTimerRef.current = null;
+      }
+      // Wait for an older full-snapshot PUT before writing the latest snapshot.
+      await inFlightCartSyncRef.current?.catch(() => undefined);
+      // The completed request may have refreshed authoritative prices and
+      // triggered a new debounce; cancel it before taking the final snapshot.
+      if (cartSyncTimerRef.current !== null) {
+        window.clearTimeout(cartSyncTimerRef.current);
+        cartSyncTimerRef.current = null;
+      }
       let currentAuth = remoteStateRef.current;
       if (!currentAuth.ready) {
         const sessionResponse = await fetch("/api/cart", { cache: "no-store" });
@@ -374,12 +399,20 @@ export function BagProvider({ children }: { children: ReactNode }) {
       const snapshot = readInitialStorage().map((item) => ({ ...item }));
       const snapshotRevision = localMutationRevisionRef.current;
       markCartSyncPending(window.sessionStorage, ownerUserId);
-      const response = await fetch("/api/cart", {
+      const explicitSync = fetch("/api/cart", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
         body: JSON.stringify({ items: snapshot }),
       });
+      const trackedExplicitSync = explicitSync.then(() => undefined);
+      inFlightCartSyncRef.current = trackedExplicitSync;
+      let response: Response;
+      try {
+        response = await explicitSync;
+      } finally {
+        if (inFlightCartSyncRef.current === trackedExplicitSync) inFlightCartSyncRef.current = null;
+      }
       if (!response.ok) return false;
       const latestAuth = remoteStateRef.current;
       if (latestAuth.ready && latestAuth.userId && latestAuth.userId !== ownerUserId) return false;
