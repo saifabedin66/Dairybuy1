@@ -368,6 +368,8 @@ jobs:
         run: grep -RInE --exclude-dir=node_modules --exclude-dir=.next 'app_settings|appSettings|app-settings' src scripts supabase/migrations supabase/tests
       - name: Run P7.5 app settings Primary Admin access regression
         run: supabase test db supabase/tests/database/p7_5_app_settings_primary_admin_only.test.sql
+      - name: Run P7.6 append-only audit log security regression
+        run: supabase test db supabase/tests/database/p7_6_audit_logs_append_only.test.sql
       - name: Run Admin vendor pricing and primary product image security regression
         run: supabase test db supabase/tests/database/admin_vendor_price_write.test.sql
       - name: Run P4.2 physical receipt eligibility contract regression
