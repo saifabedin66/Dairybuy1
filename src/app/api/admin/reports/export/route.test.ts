@@ -83,7 +83,7 @@ describe("GET /api/admin/reports/export", () => {
     mocks.getAdminReportingInventorySummary.mockResolvedValue({
       ok: true,
       data: [
-        { section: "stock_snapshot", movement_type: null, record_count: 0, quantity_delta: 0, inventory_sku_count: 4, available_units: 30, reserved_units: 5, safety_stock_units: 8, below_safety_count: 1 },
+        { section: "stock_snapshot", movement_type: null, record_count: 0, quantity_delta: 0, inventory_sku_count: 4, on_hand_units: 35, available_units: 30, reserved_units: 5, safety_stock_units: 8, below_safety_count: 1 },
         { section: "movement", movement_type: "receipt", record_count: 2, quantity_delta: 12, inventory_sku_count: 4, available_units: 30, reserved_units: 5, safety_stock_units: 8, below_safety_count: 1 },
       ],
     });
