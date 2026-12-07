@@ -50,7 +50,7 @@ SELECT extensions.ok(
 SELECT extensions.is(
   CASE WHEN to_regprocedure('private.get_admin_reporting_product_summary(date,date,uuid,uuid)') IS NULL THEN 'missing'
   ELSE pg_get_function_result(to_regprocedure('private.get_admin_reporting_product_summary(date,date,uuid,uuid)')) END,
-  'TABLE(sales_channel text, product_name text, variant_name text, pack_size text, line_count bigint, item_quantity bigint, quantity_litres numeric, line_value_paise bigint, missing_snapshot_value_line_count bigint)',
+  'TABLE(sales_channel text, product_name text, variant_name text, pack_size text, line_count bigint, item_quantity bigint, quantity_litres numeric, line_value_paise bigint, fallback_value_line_count bigint)',
   'RPC returns stable aggregate product metrics without customer PII'
 );
 SELECT extensions.ok(
