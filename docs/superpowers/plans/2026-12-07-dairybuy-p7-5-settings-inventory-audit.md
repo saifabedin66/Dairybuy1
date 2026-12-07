@@ -63,3 +63,14 @@ Live development database inspection found:
 ## Explicit exclusions
 
 No production database was queried or changed. No hosted migration, production deployment, settings mutation, payment configuration, or secret value was accessed. P7.6 write/audit workflow remains separate.
+
+
+## Follow-up source/policy hardening (2026-12-07)
+
+The repository tree confirms the Admin Settings page is the only directly inspected application consumer so far: `src/app/admin/settings/page.tsx` performs a bounded SELECT of the four allowlisted keys after `requireAdmin()`. The inspected source contains no settings write action or mutation call. The earlier GitHub code-search result was incomplete, so this is not treated as an exhaustive scan.
+
+A dedicated CI step now runs a full-text `rg` scan over `src/`, `scripts/`, `supabase/migrations/` and `supabase/tests/` for `app_settings`, `appSettings` and `app-settings`; its complete match list will be retained in the Auth PR Checks run logs. This replaces reliance on GitHub's incomplete code-search index.
+
+A separate migration now removes the public SELECT policy, replaces it with an authenticated-only policy guarded by `private.is_admin_or_owner()`, revokes all direct table privileges from API roles, and re-grants SELECT only to authenticated sessions. Direct INSERT/UPDATE/DELETE are revoked from both anon and authenticated; P7.6 writes must use a narrowly scoped Primary-Admin RPC and atomic audit. A pgTAP regression checks policy role/qualifier, grants, and absence of direct write policies. The existing permissive-policy regression was updated to expect this protected SELECT policy rather than the legacy public policy.
+
+This is a migration/test change on a feature branch only. It has not been applied to hosted development or production Supabase. The CI source scan and database regression must pass before the audit can be marked complete.
