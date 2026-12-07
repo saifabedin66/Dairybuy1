@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Container } from "@/components/brand/Container";
+import { buildAdminReportExportHref } from "@/lib/services/admin-report-export";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 import { getAdminReportingOrderSummary } from "@/lib/services/admin-reporting";
 import { getAdminReportingOrderStatusBreakdown } from "@/lib/services/admin-order-status-reporting";
@@ -84,6 +85,7 @@ export default async function AdminOrdersReportPage({
     serviceAreaId: areaCandidate || null,
     deliverySlotId: slotCandidate || null,
   };
+  const exportHref = buildAdminReportExportHref("orders", filters);
   const [statusReport, summaryReport] = await Promise.all([
     getAdminReportingOrderStatusBreakdown(filters),
     getAdminReportingOrderSummary(filters),
@@ -121,7 +123,10 @@ export default async function AdminOrdersReportPage({
               One-time order cohorts with created-date and delivery-date definitions kept separate. Gross order value is before wallet settlement, not cash collected.
             </p>
           </div>
-          <Link href="/admin/reports" className="text-sm font-semibold text-sky-800 underline underline-offset-4">Back to Reports</Link>
+          <div className="flex flex-wrap items-center gap-4">
+            <a href={exportHref} className="inline-flex min-h-10 items-center rounded-xl bg-sky-700 px-4 text-sm font-semibold text-white no-underline hover:bg-sky-800">Download CSV</a>
+            <Link href="/admin/reports" className="text-sm font-semibold text-sky-800 underline underline-offset-4">Back to Reports</Link>
+          </div>
         </header>
 
         <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
