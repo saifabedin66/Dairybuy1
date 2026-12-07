@@ -1,6 +1,6 @@
 -- P7.1 reporting order-summary behavior and Primary Admin isolation.
 BEGIN;
-SELECT extensions.plan(16);
+SELECT extensions.plan(17);
 
 INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
@@ -157,6 +157,14 @@ SELECT extensions.is(
     NULL,'00000000-0000-0000-0000-000000000099')),
   0::bigint,
   'delivery-slot filter is applied before status aggregation'
+);
+
+SELECT extensions.is(
+  (SELECT COALESCE(sum(order_count),0) FROM public.get_admin_reporting_order_status_breakdown(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date - 1,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date - 1,NULL,NULL)),
+  0::bigint,
+  'Kolkata created-date boundary excludes orders outside the selected business date'
 );
 SELECT extensions.is(
   (SELECT created_order_count FROM public.get_admin_reporting_order_summary(
