@@ -1,6 +1,6 @@
 # Dairybuy P7 — Reports & Settings Master Implementation Plan
 
-**Status:** P7 authorized by owner on 2026-12-07. P7.1 PR #4 and P7.2 PR #5 are merged to `main`. P7.3 Orders & Sales and Subscriptions first slices passed CI on `f5e1148f1a718c6b1bf4dda8bf880ba7f74c1758`; PR #6 remains open after reconciliation, with fresh CI pending on merge head `225e29816f922e56c53008eb39d37ac051e67f30`.  
+**Status:** P7 authorized by owner on 2026-12-07. P7.1 PR #4 and P7.2 PR #5 are merged to `main`. P7.3 Orders & Sales and Subscriptions passed fresh CI on reconciled head `78823877f91f48169b3bd2224cd4d8faafb15593` (Auth PR checks and Storefront performance regression). PR #6 is open and mergeable; not merged.  
 **Planning branch:** `feat/p7-reports-settings` (documentation-only, retained). **Current implementation branch:** `feat/p7-3-orders-sales-report`, carrying the P7.1/P7.2 prerequisites plus P7.3 modules.  
 **P6 dependency:** PR #3 merged on 2026-12-07 as `525573a2520bb1925c3eb1c8bb0af4f5cc27844c`.  
 **Timezone:** Asia/Kolkata. **Money:** integer paise in database; INR only at display/export boundary.
@@ -129,7 +129,7 @@ Do not create empty placeholder routes; final paths may change after P7.1 design
 1. **Done:** P6 PR #3 merged; P7 implementation branch refreshed from `main` and exact P6 schema rechecked.
 2. Complete remaining P7.0 settings key/grant/reader/writer inventory; do not enable settings UI until complete.
 3. P7.1 reporting contracts/security/tests and P7.2 Reports overview have passed CI and are merged to `main` via PRs #4 and #5.
-4. P7.3 Orders & Sales and Subscriptions first slices have passed CI on `f5e1148f1a718c6b1bf4dda8bf880ba7f74c1758`; branch reconciled with `main` at merge head `225e29816f922e56c53008eb39d37ac051e67f30`, awaiting fresh CI before further modules.
+4. P7.3 Orders & Sales and Subscriptions passed fresh CI on reconciled head `78823877f91f48169b3bd2224cd4d8faafb15593`; PR #6 is open and mergeable. P7.4 export implementation CI passed on `4c6737b5766f990c2514dfc97f198dadf39d4618`; its subsequent 10 commits changed only the three documentation files, with no CSV implementation changes. PR #7 is open and mergeable, stacked on PR #6.
 5. P7.4 exports reuse report query/filter contracts.
 6. P7.5 settings inventory/read UI; P7.6 writes only after allowlist review.
 7. P7.7 full regression and closeout.
