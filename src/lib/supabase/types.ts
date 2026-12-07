@@ -1997,7 +1997,7 @@ export type Database = {
         Args: { p_from_date: string; p_to_date: string; p_service_area_id?: string | null }
         Returns: {
           section: string; movement_type: string | null; record_count: number; quantity_delta: number;
-          inventory_sku_count: number; available_units: number; reserved_units: number;
+          inventory_sku_count: number; on_hand_units: number; available_units: number; reserved_units: number;
           safety_stock_units: number; below_safety_count: number
         }[]
       }
