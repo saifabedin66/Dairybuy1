@@ -2,7 +2,7 @@
 
 **Branch:** `feat/p7-6-settings-audit-writes`  
 **Base:** `main` after P7.5 merge `61231f95b5a909bff1aca20aee20754e98de1727`  
-**Status:** planning and source review; no settings write implementation or hosted migration yet.
+**Status:** source audit completed; append-only audit hardening migration and pgTAP regression added on the feature branch. No settings write implementation or hosted migration.
 
 ## 1. Confirmed repository facts
 
@@ -45,23 +45,18 @@ No existing key is automatically approved for editing. Unknown keys remain hidde
 
 **Exit:** no unreviewed reader/writer, no ambiguous runtime authority, audit table policy verified.
 
-### P7.6.1 — Typed database write boundary
-- Add a fixed-key RPC with strict JSON type/range validation.
-- Derive actor from `auth.uid()`; call the existing private Primary Admin audit helper inside the same transaction.
-- Use `updated_at` optimistic concurrency; update `updated_by` and timestamp atomically.
-- Revoke execution from PUBLIC/anon; grant only authenticated, with Primary Admin checked inside.
-- Add pgTAP for unauthorized callers, unknown keys, wrong types, bounds, stale versions, unchanged values, successful writes, and exactly-one audit event.
-- Add rollback tests proving audit failure also rolls back the setting update.
+### P7.6.1 — Audit-log immutability hardening (current implementation)
+- Drop the legacy permissive `audit_logs_insert_all` policy.
+- Revoke direct INSERT/UPDATE/DELETE/TRUNCATE from PUBLIC, anon and authenticated; retain the existing guarded private SECURITY DEFINER writer.
+- Add pgTAP checks for API-role privileges, write policies, RLS state and the private writer's table-owner execution boundary.
+- Do not add a settings mutation RPC because all four existing keys remain read-only.
 
-### P7.6.2 — Server action and minimal UI
-- Use a typed server action with `requireAdmin()`; never expose direct table DML.
-- Render controls only for keys explicitly approved after P7.6.0.
-- Send expected version and reason; show conflict/reload state and a confirmation summary.
-- Display stored-vs-effective status and when the change takes effect.
-- Keep all other keys visibly read-only.
+### P7.6.2 — Deferred until a future setting is explicitly approved
+- No server action or edit control for the four current keys.
+- If a future key is approved, first document its authoritative runtime consumers, strict type/range, concurrency behavior and effective-time semantics.
 
 ### P7.6.3 — Verification
-- Lint, typecheck, unit tests, build, local Supabase migration/lint, pgTAP, auth E2E and mobile Admin smoke.
+- Lint, typecheck, unit tests, build, local Supabase migration/lint, pgTAP (including the new append-only audit test), auth E2E and mobile Admin smoke.
 - Verify customers/anon cannot read restricted settings or invoke writes.
 - Verify every successful mutation has one matching immutable audit event and every failed mutation has no partial side effect.
 - Run full CI on the PR head; no merge until reviewed.
