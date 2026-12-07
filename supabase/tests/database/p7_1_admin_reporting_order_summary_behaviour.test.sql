@@ -1,6 +1,6 @@
 -- P7.1 reporting order-summary behavior and Primary Admin isolation.
 BEGIN;
-SELECT extensions.plan(13);
+SELECT extensions.plan(15);
 
 INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
@@ -140,6 +140,23 @@ SELECT extensions.is(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL)),
   3::bigint,
   'status breakdown covers all created one-time orders without subscription duplication'
+);
+
+SELECT extensions.is(
+  (SELECT COALESCE(sum(order_count),0) FROM public.get_admin_reporting_order_status_breakdown(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    '00000000-0000-0000-0000-000000000099',NULL)),
+  0::bigint,
+  'service-area filter is applied before status aggregation'
+);
+SELECT extensions.is(
+  (SELECT COALESCE(sum(order_count),0) FROM public.get_admin_reporting_order_status_breakdown(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    NULL,'00000000-0000-0000-0000-000000000099')),
+  0::bigint,
+  'delivery-slot filter is applied before status aggregation'
 );
 SELECT extensions.is(
   (SELECT created_order_count FROM public.get_admin_reporting_order_summary(
