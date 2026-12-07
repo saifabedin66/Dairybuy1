@@ -39,9 +39,19 @@ VALUES
    (SELECT to_jsonb(a) FROM public.customer_addresses a
     WHERE a.id='d7222222-0000-4000-8000-000000000001'));
 
+-- A subscription order must reference a real delivery row. Keep it scheduled/pending
+-- so the fixture represents an upcoming COD delivery, not a fabricated settlement.
+INSERT INTO public.subscription_deliveries
+  (id,subscription_id,delivery_date,delivery_slot_id,status,subtotal_paise,discount_paise,total_paise)
+VALUES
+  ('d7222222-0000-4000-8000-000000000021',
+   'd7222222-0000-4000-8000-000000000020',
+   (now() AT TIME ZONE 'Asia/Kolkata')::date,
+   '00000000-0000-0000-0000-000000000011','scheduled',3000,0,3000);
+
 INSERT INTO public.orders
   (id,customer_id,customer_address_id,service_area_id,delivery_slot_id,delivery_date,created_at,
-   idempotency_key,order_type,subscription_id,status,subtotal_paise,delivery_fee_paise,total_paise,
+   idempotency_key,order_type,subscription_id,subscription_delivery_id,status,subtotal_paise,delivery_fee_paise,total_paise,
    wallet_applied_paise,payment_status,payment_method)
 VALUES
   ('d7222222-0000-4000-8000-000000000002','d7222222-2222-4222-8222-222222222222',
@@ -49,25 +59,30 @@ VALUES
    '00000000-0000-0000-0000-000000000011',
    (now() AT TIME ZONE 'Asia/Kolkata')::date,
    (((now() AT TIME ZONE 'Asia/Kolkata')::date::timestamp + interval '00:30') AT TIME ZONE 'Asia/Kolkata'),
-   'd7222222-aaaa-4aaa-8aaa-000000000002','one_time',NULL,'delivered',10000,0,10000,0,'pending','cod'),
+   'd7222222-aaaa-4aaa-8aaa-000000000002','one_time',NULL,NULL,'delivered',10000,0,10000,0,'pending','cod'),
   ('d7222222-0000-4000-8000-000000000003','d7222222-2222-4222-8222-222222222222',
    'd7222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
    '00000000-0000-0000-0000-000000000011',
    (now() AT TIME ZONE 'Asia/Kolkata')::date,
    (((now() AT TIME ZONE 'Asia/Kolkata')::date::timestamp + interval '00:30') AT TIME ZONE 'Asia/Kolkata'),
-   'd7222222-aaaa-4aaa-8aaa-000000000003','one_time',NULL,'pending_confirmation',5000,0,5000,0,'pending','cod'),
+   'd7222222-aaaa-4aaa-8aaa-000000000003','one_time',NULL,NULL,'pending_confirmation',5000,0,5000,0,'pending','cod'),
   ('d7222222-0000-4000-8000-000000000004','d7222222-2222-4222-8222-222222222222',
    'd7222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
    '00000000-0000-0000-0000-000000000011',
    (now() AT TIME ZONE 'Asia/Kolkata')::date,
    (((now() AT TIME ZONE 'Asia/Kolkata')::date::timestamp + interval '00:30') AT TIME ZONE 'Asia/Kolkata'),
-   'd7222222-aaaa-4aaa-8aaa-000000000004','one_time',NULL,'delivered',5000,0,0,5000,'captured','cod'),
+   'd7222222-aaaa-4aaa-8aaa-000000000004','one_time',NULL,NULL,'delivered',5000,0,0,5000,'captured','cod'),
   ('d7222222-0000-4000-8000-000000000005','d7222222-2222-4222-8222-222222222222',
    'd7222222-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000001',
    '00000000-0000-0000-0000-000000000011',
    (now() AT TIME ZONE 'Asia/Kolkata')::date,now(),
    'd7222222-aaaa-4aaa-8aaa-000000000005','subscription',
-   'd7222222-0000-4000-8000-000000000020','delivered',3000,0,3000,0,'pending','cod');
+   'd7222222-0000-4000-8000-000000000020','d7222222-0000-4000-8000-000000000021',
+   'pending_confirmation',3000,0,3000,0,'pending','cod');
+
+UPDATE public.subscription_deliveries
+SET order_id='d7222222-0000-4000-8000-000000000005'
+WHERE id='d7222222-0000-4000-8000-000000000021';
 
 SELECT set_config('request.jwt.claim.sub','d7111111-1111-4111-8111-111111111111',true);
 SELECT set_config('request.jwt.claims',
