@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Container } from "@/components/brand/Container";
+import { requireAdmin } from "@/lib/services/admin-authorization";
 import { getAdminReportingRefundsWalletSummary } from "@/lib/services/admin-inventory-wallet-reporting";
 import { buildAdminReportExportHref } from "@/lib/services/admin-report-export";
 
@@ -19,6 +20,7 @@ function formatInr(paise: number) { return new Intl.NumberFormat("en-IN", { styl
 
 export default async function AdminRefundsWalletReportPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
+  await requireAdmin();
   const today = kolkataToday();
   const fromCandidate = param(params, "from");
   const toCandidate = param(params, "to");
