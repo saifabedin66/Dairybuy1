@@ -158,7 +158,7 @@ This is a repository-derived preliminary inventory, **not a complete live-databa
 | Seed: `default_timezone` | JSONB string `Asia/Kolkata`. | Application business-date logic currently hard-codes Asia/Kolkata in inspected delivery-time/reporting services; changing this generically could break cohort/cutoff semantics |
 | Seed: `currency_code` | JSONB string `INR`. | Display/business invariant; not currently approved as editable |
 | RLS | RLS is enabled. Baseline `app_settings_read_all` SELECT policy is `USING (TRUE)`; `app_settings_modify_admin_only` is `FOR ALL` guarded by `public.is_admin_or_owner()`. | Broad read policy is unsafe for secrets. Any role with table SELECT privilege can read all rows; effective grants must be verified against the actual database |
-| Grants | The inspected baseline RLS/schema files contain no explicit table-level GRANT/REVOKE for `app_settings`. The inspected sensitive-table grant hardening migration does not include it. | Effective privileges remain unverified; do not infer them from RLS alone |
+| Grants | The inspected baseline RLS/schema files contain no explicit table-level GRANT/REVOKE for `app_settings`. The inspected sensitive-table grant hardening migration does not include it. | Effective privileges were subsequently verified read-only in both Dev and Production; see the Live Supabase verification section below |
 | Runtime readers/writers | The inspected delivery config service reads `delivery_slots`; delivery clock uses a fixed Asia/Kolkata constant; pricing service uses typed constants/vendor pricing. No `app_settings` access was found in these inspected files. | Not exhaustive: GitHub code-search returned zero matches with `incomplete_results=true`; every application reader/writer is **not yet verified** |
 | Live rows | Only four seed keys are evidenced in migration history. | Seed data is not proof of current live rows; live database contents unavailable in this repository-only audit |
 | Admin UI | No `src/app/admin/settings` route or settings service exists in the inspected branch tree. | Read-only settings UI remains blocked pending complete inventory and grant review |
@@ -172,7 +172,7 @@ This is a repository-derived preliminary inventory, **not a complete live-databa
 5. Keep service areas, delivery slots, catalogue, vendor pricing, inventory, COD and refunds in their dedicated domain modules.
 6. Only after steps 1–4 pass, design a Primary Admin-only read-only UI. Settings writes remain a separate P7.6 gate with narrow operations and atomic audit logging.
 
-**P7.5 result so far:** schema and four historical seed keys identified; baseline RLS policy identified; effective grants, live rows, and exhaustive runtime reader/writer inventory remain open. No settings code or database state changed.
+**P7.5 result so far:** schema and four historical seed keys identified; baseline RLS policy identified; effective grants and live rows are verified in both environments; exhaustive runtime reader/writer inventory remains open. No settings code or database state changed.
 
 
 ### Live Supabase verification — 2026-12-07 (read-only)
