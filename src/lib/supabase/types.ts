@@ -1918,6 +1918,68 @@ export type Database = {
           delivered_order_value_paise: number
         }[]
       }
+      get_admin_reporting_order_status_breakdown: {
+        Args: {
+          p_from_date: string
+          p_to_date: string
+          p_service_area_id?: string | null
+          p_delivery_slot_id?: string | null
+        }
+        Returns: {
+          order_status: string
+          order_count: number
+          gross_order_value_paise: number
+        }[]
+      }
+      get_admin_reporting_subscription_summary: {
+        Args: {
+          p_from_date: string
+          p_to_date: string
+          p_service_area_id?: string | null
+          p_delivery_slot_id?: string | null
+        }
+        Returns: {
+          subscription_count: number
+          active_count: number
+          paused_count: number
+          cancelled_count: number
+          completed_count: number
+          pending_payment_count: number
+          legacy_subscription_count: number
+          prepaid_subscription_count: number
+          package_cod_collection_count: number
+          package_cod_collected_paise: number
+          delivery_count: number
+          scheduled_delivery_count: number
+          assigned_delivery_count: number
+          out_for_delivery_delivery_count: number
+          delivered_delivery_count: number
+          skipped_delivery_count: number
+          failed_delivery_count: number
+          wallet_refund_credit_count: number
+          wallet_refund_credit_paise: number
+        }[]
+      }
+      get_admin_reporting_product_summary: {
+        Args: {
+          p_from_date: string
+          p_to_date: string
+          p_service_area_id?: string | null
+          p_delivery_slot_id?: string | null
+        }
+        Returns: {
+          sales_channel: string
+          product_name: string
+          variant_name: string
+          pack_size: string | null
+          line_count: number
+          item_quantity: number
+          quantity_litres: number
+          line_value_paise: number
+          fallback_value_line_count: number
+        }[]
+      }
+
       audit_inventory_reservations: {
         Args: never
         Returns: {

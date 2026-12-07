@@ -1,7 +1,7 @@
 -- P6.4 behavior regression: prepaid package COD, cancelled-day refund and wallet credit.
 -- All synthetic Auth/database rows are rolled back at the end.
 BEGIN;
-SELECT extensions.plan(36);
+SELECT extensions.plan(49);
 
 CREATE TEMP TABLE p6_4_context ON COMMIT DROP AS
 SELECT (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 1 AS first_delivery_date;
@@ -400,6 +400,113 @@ SELECT extensions.is(
      AND status='cancelled'),
   5,
   'all remaining undelivered package days become eligible after full cancellation'
+);
+
+
+RESET ROLE;
+SELECT pg_catalog.set_config('request.jwt.claim.sub','e6400000-0000-4000-8000-000000000002',true);
+SELECT pg_catalog.set_config('request.jwt.claims',
+  '{"sub":"e6400000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+
+SELECT extensions.is(
+  (SELECT subscription_count FROM public.get_admin_reporting_subscription_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,NULL,NULL)),
+  2::bigint,
+  'subscription created cohort counts each subscription once'
+);
+SELECT extensions.is(
+  (SELECT active_count FROM public.get_admin_reporting_subscription_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,NULL,NULL)),
+  1::bigint,
+  'subscription status snapshot reports the remaining active package'
+);
+SELECT extensions.is(
+  (SELECT cancelled_count FROM public.get_admin_reporting_subscription_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,NULL,NULL)),
+  1::bigint,
+  'subscription status snapshot reports the cancelled package'
+);
+SELECT extensions.is(
+  (SELECT prepaid_subscription_count FROM public.get_admin_reporting_subscription_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,NULL,NULL)),
+  2::bigint,
+  'new prepaid package subscriptions are separated from legacy billing'
+);
+SELECT extensions.is(
+  (SELECT legacy_subscription_count FROM public.get_admin_reporting_subscription_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,NULL,NULL)),
+  0::bigint,
+  'legacy per-delivery subscriptions are not counted as prepaid packages'
+);
+SELECT extensions.is(
+  (SELECT package_cod_collection_count FROM public.get_admin_reporting_subscription_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,NULL,NULL)),
+  1::bigint,
+  'package COD collection is counted once per collected subscription'
+);
+SELECT extensions.is(
+  (SELECT package_cod_collected_paise FROM public.get_admin_reporting_subscription_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,NULL,NULL)),
+  56000::bigint,
+  'package COD amount comes from the authoritative full-package cash collection'
+);
+SELECT extensions.is(
+  (SELECT delivery_count FROM public.get_admin_reporting_subscription_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,NULL,NULL)),
+  1::bigint,
+  'delivery outcomes count subscription delivery rows, not parent subscriptions'
+);
+SELECT extensions.is(
+  (SELECT delivered_delivery_count FROM public.get_admin_reporting_subscription_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,NULL,NULL)),
+  1::bigint,
+  'delivery outcome uses the delivery business date and final delivery status'
+);
+SELECT extensions.is(
+  (SELECT wallet_refund_credit_count FROM public.get_admin_reporting_subscription_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,NULL,NULL)),
+  1::bigint,
+  'approved subscription refunds count only persisted wallet credit ledger entries'
+);
+SELECT extensions.is(
+  (SELECT wallet_refund_credit_paise FROM public.get_admin_reporting_subscription_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,NULL,NULL)),
+  8000::bigint,
+  'wallet refund amount is a non-withdrawable credit, not cash paid out'
+);
+SELECT extensions.is(
+  (SELECT subscription_count FROM public.get_admin_reporting_subscription_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,
+    '00000000-0000-0000-0000-000000000099',NULL)),
+  0::bigint,
+  'service-area filter is applied consistently to subscription cohorts'
+);
+
+RESET ROLE;
+SELECT pg_catalog.set_config('request.jwt.claim.sub','e6400000-0000-4000-8000-000000000001',true);
+SELECT pg_catalog.set_config('request.jwt.claims',
+  '{"sub":"e6400000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+SELECT extensions.throws_ok(
+  $pgtap$SELECT * FROM public.get_admin_reporting_subscription_summary(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date+1,NULL,NULL)$pgtap$,
+  '42501',
+  'Only Primary Admin can view subscription reporting summaries',
+  'ordinary customer cannot read subscription reporting aggregates'
 );
 
 RESET ROLE;

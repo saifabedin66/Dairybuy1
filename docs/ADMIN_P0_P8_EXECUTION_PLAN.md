@@ -13,10 +13,10 @@ Runtime: Next.js, Node.js 22.x, Supabase
 ## 1. Locked Git workflow
 
 - P6 PR #3 (`feat/p5-closeout`) merged into `main` on 2026-12-07 at `525573a2520bb1925c3eb1c8bb0af4f5cc27844c`.
-- P7 planning/audit documentation remains on `feat/p7-reports-settings`; P7.1 implementation is isolated on `feat/p7-1-reporting-foundation`, created from the merged P6 `main` baseline.
+- P7 planning/audit documentation remains on `feat/p7-reports-settings`; P7.1/P7.2 prerequisites and P7.3 report modules are carried on `feat/p7-3-orders-sales-report`, created from the merged P6 `main` baseline.
 - The former `feat/admin-p0-p8` branch diverged after PR #1 was squash-merged; do not force-reset or reuse that history.
 - Commit each completed logical phase to the current authorized branch.
-- P7.1 first implementation adds a bounded Primary-Admin-only one-time-order summary RPC, typed server filters and pgTAP/unit tests; CI validation is pending.
+- P7.1 reporting foundation and P7.2 Reports overview passed CI. P7.3 Orders & Sales and Subscriptions first slices passed full CI on `f5e1148f1a718c6b1bf4dda8bf880ba7f74c1758`; PRs #4, #5 and #6 remain unmerged.
 - After every phase, run and record relevant lint, typecheck, unit, database/RLS, integration and regression tests.
 - Review the phase results with the project owner before moving to the next phase.
 - Do not merge intermediate phase work into `main`.
