@@ -1,6 +1,6 @@
 -- P7.1 reporting order-summary behavior and Primary Admin isolation.
 BEGIN;
-SELECT extensions.plan(15);
+SELECT extensions.plan(16);
 
 INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
@@ -200,12 +200,21 @@ SELECT set_config('request.jwt.claim.sub','d7222222-2222-4222-8222-222222222222'
 SELECT set_config('request.jwt.claims',
   '{"sub":"d7222222-2222-4222-8222-222222222222","role":"authenticated"}',true);
 SELECT extensions.throws_ok(
-  $$SELECT * FROM public.get_admin_reporting_order_summary(
+  $SELECT * FROM public.get_admin_reporting_order_summary(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,
-    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,NULL)$$,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,NULL)$,
   '42501',
   'Only Primary Admin can view reporting summaries',
   'ordinary customer cannot read the Primary Admin reporting aggregate'
+);
+
+SELECT extensions.throws_ok(
+  $SELECT * FROM public.get_admin_reporting_order_status_breakdown(
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL)$,
+  '42501',
+  'Only Primary Admin can view reporting summaries',
+  'ordinary customer cannot read the Primary Admin order status breakdown'
 );
 
 RESET ROLE;
