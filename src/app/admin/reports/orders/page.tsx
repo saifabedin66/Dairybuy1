@@ -108,6 +108,7 @@ export default async function AdminOrdersReportPage({
   const deliveredCount = summaryReport.ok ? summaryReport.data.delivered_order_count : 0;
   const deliveredValue = summaryReport.ok ? summaryReport.data.delivered_order_value_paise : 0;
   const byStatus = new Map(rows.map((row) => [row.order_status, row]));
+  const reportAvailable = statusReport.ok && summaryReport.ok;
 
   return (
     <main className="db-page py-(--section-y)">
@@ -169,13 +170,13 @@ export default async function AdminOrdersReportPage({
         <section aria-label="Order cohort metrics" className="mb-7 grid gap-3 sm:grid-cols-2">
           <article className="rounded-2xl border border-slate-200 bg-white p-5">
             <p className="text-sm font-medium text-slate-600">Orders created in selected period</p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-slate-950">{createdCount}</p>
-            <p className="mt-1 text-sm text-slate-500">Gross value: {formatInr(createdValue)} · grouped by current status</p>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-slate-950">{reportAvailable ? createdCount : "—"}</p>
+            <p className="mt-1 text-sm text-slate-500">Gross value: {reportAvailable ? formatInr(createdValue) : "Unavailable"} · grouped by current status</p>
           </article>
           <article className="rounded-2xl border border-slate-200 bg-white p-5">
             <p className="text-sm font-medium text-slate-600">Orders delivered in selected period</p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-slate-950">{deliveredCount}</p>
-            <p className="mt-1 text-sm text-slate-500">Gross value: {formatInr(deliveredValue)} · grouped by delivery date</p>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-slate-950">{reportAvailable ? deliveredCount : "—"}</p>
+            <p className="mt-1 text-sm text-slate-500">Gross value: {reportAvailable ? formatInr(deliveredValue) : "Unavailable"} · grouped by delivery date</p>
           </article>
         </section>
 
@@ -186,7 +187,9 @@ export default async function AdminOrdersReportPage({
               This is a current-status snapshot of one-time orders created during the selected Kolkata date range. Status may change after the report is viewed.
             </p>
           </div>
-          {rows.length === 0 ? (
+          {!statusReport.ok ? (
+            <p className="py-6 text-sm text-slate-500">The order status breakdown is unavailable for this filter selection.</p>
+          ) : rows.length === 0 ? (
             <p className="py-6 text-sm text-slate-500">No one-time orders were created in this period for the selected filters.</p>
           ) : (
             <div className="overflow-x-auto">
