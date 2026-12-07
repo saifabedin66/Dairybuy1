@@ -200,6 +200,7 @@ jobs:
           src/lib/services/admin-inventory.ts
           src/lib/services/admin-inventory.test.ts
           src/lib/services/admin-reporting.ts
+          src/lib/services/admin-reporting-filters.ts
           src/lib/services/admin-reporting.test.ts
 
       - name: Run TypeScript checks
