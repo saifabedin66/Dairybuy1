@@ -1918,6 +1918,19 @@ export type Database = {
           delivered_order_value_paise: number
         }[]
       }
+      get_admin_reporting_order_status_breakdown: {
+        Args: {
+          p_from_date: string
+          p_to_date: string
+          p_service_area_id?: string | null
+          p_delivery_slot_id?: string | null
+        }
+        Returns: {
+          order_status: string
+          order_count: number
+          gross_order_value_paise: number
+        }[]
+      }
       audit_inventory_reservations: {
         Args: never
         Returns: {
