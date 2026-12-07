@@ -73,3 +73,33 @@ No hosted development or production migration, production deployment, payment in
 ## 6. Owner decision required before enabling any control
 
 Which of the four existing keys, if any, should become editable after the runtime-impact audit? Until explicitly approved, keep all four read-only. Recommended default: retain currency and timezone as fixed platform constants; consider delivery fee and minimum milk volume only after their full runtime paths are unified and regression-tested.
+
+## 7. P7.6.0 source-audit findings (2026-12-07)
+
+### Settings decision
+The approved approach is to keep **all four current keys read-only**. No write RPC, edit form, or settings mutation is to be shipped for these keys in this phase.
+
+| Key | Verified implementation evidence | Decision |
+|---|---|---|
+| `currency_code` | The settings catalog describes the row as reference-only; application formatting uses INR directly. | Read-only |
+| `default_timezone` | Date helpers and the settings page use Asia/Kolkata directly. | Read-only |
+| `delivery_fee_paise` | `pricing-service.ts` contains a zero legacy/default constant, but actual milk delivery fees are read from effective `vendor_prices`; cart/order/subscription snapshots and SQL RPCs preserve those calculated values. The setting row is not authoritative. | Read-only |
+| `min_milk_litres` | The shared pricing helper uses 0.5 L; database-cart validation, subscription quote/checkout APIs and SQL quantity/pricing logic also encode 0.5 L assumptions. | Read-only |
+
+### Audit-log boundary finding — unresolved and must be fixed before future writes
+- The original Phase 4 RLS migration creates `audit_logs_insert_all` with `WITH CHECK (TRUE)`.
+- The P0 audit migration installs a SECURITY DEFINER private writer that derives the actor from `auth.uid()`, verifies the Primary Admin, and redacts sensitive keys. Its public wrapper is SECURITY INVOKER.
+- The P0 security regression verifies the wrapper/private writer grants and actor/redaction behavior, but does **not** assert that direct API-role INSERT/UPDATE/DELETE on `public.audit_logs` are denied.
+- The sensitive-table grants migration does not include `public.audit_logs`.
+- Therefore, do not assume audit history is immutable. Before any future settings-write RPC, add a dedicated hardening migration and pgTAP assertions that API roles cannot directly insert, update, delete, or truncate audit rows, while the guarded private writer still works. Verify the table owner's SECURITY DEFINER/RLS behavior in the local database; do not rely on an assumption about BYPASSRLS.
+
+### Runtime trace details
+- Cart validation reads effective vendor price rows and calculates line delivery components; the order/subscription migrations freeze those values into transactional snapshots.
+- `pricing-service.ts` exposes `DELIVERY_FEE_PAISE = 0` as a default/legacy constant, but also calculates fees from the vendor-provided 500 ml/1 L delivery components.
+- Minimum volume is enforced in shared pricing/cart validation and subscription quote/checkout request validation, with additional half-litre assumptions in SQL pricing and cart validation.
+- Existing admin vendor pricing and delivery configuration modules are the operational controls; the generic app_settings values must not override them.
+
+### P7.6.0 exit decision
+- All four existing settings remain read-only; P7.6 must not add a settings mutation path for them.
+- Keep P7.6 implementation work limited to closing the audit-log immutability gap and documenting the settings inventory. Any future editable setting must first have an explicitly approved business owner, runtime source of truth, effective-time semantics, and end-to-end regression coverage.
+- No hosted/production migration or deployment is authorized.
