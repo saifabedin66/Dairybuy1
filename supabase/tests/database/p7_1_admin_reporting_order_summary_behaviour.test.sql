@@ -208,18 +208,18 @@ SELECT set_config('request.jwt.claim.sub','d7222222-2222-4222-8222-222222222222'
 SELECT set_config('request.jwt.claims',
   '{"sub":"d7222222-2222-4222-8222-222222222222","role":"authenticated"}',true);
 SELECT extensions.throws_ok(
-  $SELECT * FROM public.get_admin_reporting_order_summary(
+  $pgtap$SELECT * FROM public.get_admin_reporting_order_summary(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,
-    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,NULL)$,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL,NULL)$pgtap$,
   '42501',
   'Only Primary Admin can view reporting summaries',
   'ordinary customer cannot read the Primary Admin reporting aggregate'
 );
 
 SELECT extensions.throws_ok(
-  $SELECT * FROM public.get_admin_reporting_order_status_breakdown(
+  $pgtap$SELECT * FROM public.get_admin_reporting_order_status_breakdown(
     (now() AT TIME ZONE 'Asia/Kolkata')::date,
-    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL)$,
+    (now() AT TIME ZONE 'Asia/Kolkata')::date,NULL,NULL)$pgtap$,
   '42501',
   'Only Primary Admin can view reporting summaries',
   'ordinary customer cannot read the Primary Admin order status breakdown'
