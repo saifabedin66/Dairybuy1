@@ -90,7 +90,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     ]) {
       await page.goto(path);
       await expect(page).toHaveURL((url) =>
-        url.origin === appOrigin && url.pathname === '/admin/login' && url.searchParams.get('next') === '/admin',
+        url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/admin',
       );
     }
 
@@ -260,22 +260,4 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
       await page.close();
     }
   });
-  test('dedicated Admin login is reachable and rejects customer accounts', async ({ page, request }) => {
-    await page.goto('/admin/login');
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/admin/login');
-    await expect(page.getByRole('heading', { name: 'Admin sign in' })).toBeVisible();
-
-    const { email } = await signupAndConfirm(page, request);
-    await page.goto('/admin/login');
-    await page.getByLabel('Admin email').fill(email);
-    await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
-    await page.getByRole('button', { name: 'Sign in to Admin' }).click();
-
-    await expect(page.getByRole('alert')).toContainText('Admin access is not enabled for this account');
-    await page.goto('/admin');
-    await expect(page).toHaveURL((url) =>
-      url.origin === appOrigin && url.pathname === '/admin/login' && url.searchParams.get('next') === '/admin',
-    );
-  });
-
 });

@@ -10,6 +10,7 @@ import {
   createSupabaseServerClient,
   isServerSupabaseConfigured,
 } from "@/lib/supabase/server";
+import { hasExpectedAuthUser } from "@/lib/supabase/verify-session";
 
 const deniedMessage =
   "Admin access is not enabled for this account. Please use the customer login if you are a customer.";
@@ -41,6 +42,13 @@ export async function adminSignInAction(
     });
     if (error || !data.user) {
       return { error: "The email or password is incorrect." };
+    }
+
+    // Verify that the credential exchange was persisted in this request's
+    // cookie-scoped session before checking any privileged role.
+    if (!await hasExpectedAuthUser(supabase.auth, data.user.id)) {
+      await supabase.auth.signOut();
+      return { error: "The Admin sign-in could not be verified. Please try again." };
     }
 
     if (!isPrimaryAdminEmail(data.user.email)) {
