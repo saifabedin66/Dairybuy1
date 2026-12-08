@@ -55,7 +55,7 @@ jobs:
           version: 3.5.0
 
       - name: Start disposable local database
-        run: bash .github/scripts/start-supabase-with-retry.sh --exclude realtime,imgproxy,inbucket,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: bash .github/scripts/start-supabase-with-retry.sh --exclude realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Export loopback-only database credentials
         shell: bash
