@@ -69,6 +69,9 @@ jobs:
       - name: Test migration manifest and exact-prefix guards
         run: npm run test:migrations
 
+      - name: Validate the checked-in migration chain
+        run: node scripts/verify-migration-manifest.mjs --manifest-output /tmp/dairybuy-migration-manifest.txt
+
       - name: Set up Go for actionlint
         uses: actions/setup-go@v6
         with:
