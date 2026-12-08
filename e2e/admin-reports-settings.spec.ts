@@ -36,32 +36,34 @@ test.describe("Primary Admin reports and settings", () => {
     await expect(page.getByRole("link", { name: "Open COD reconciliation" }).first()).toBeVisible();
 
     const reportPages = [
-      { path: "/admin/reports/orders", heading: "Orders & sales" },
-      { path: "/admin/reports/subscriptions", heading: "Subscriptions report" },
-      { path: "/admin/reports/products", heading: "Products report" },
-      { path: "/admin/reports/deliveries", heading: "Delivery report" },
-      { path: "/admin/reports/inventory", heading: "Inventory report" },
-      { path: "/admin/reports/refunds-wallet", heading: "Refunds & wallet report" },
+      { key: "orders", path: "/admin/reports/orders", heading: "Orders & sales", header: "section" },
+      { key: "subscriptions", path: "/admin/reports/subscriptions", heading: "Subscriptions report", header: "metric" },
+      { key: "products", path: "/admin/reports/products", heading: "Products report", header: "sales_channel" },
+      { key: "deliveries", path: "/admin/reports/deliveries", heading: "Delivery report", header: "delivery_status" },
+      { key: "inventory", path: "/admin/reports/inventory", heading: "Inventory report", header: "movement_type" },
+      { key: "refunds-wallet", path: "/admin/reports/refunds-wallet", heading: "Refunds & wallet report", header: "metric" },
     ];
 
     for (const report of reportPages) {
-      await page.goto(report.path);
+      await page.goto(`${report.path}?from=2026-12-01&to=2026-12-08`);
       await expect(page.getByRole("heading", { name: report.heading, exact: true, level: 1 })).toBeVisible();
-      await expect(page.getByLabel("From date (Kolkata)")).toBeVisible();
-      await expect(page.getByLabel("To date (Kolkata)")).toBeVisible();
+      await expect(page.getByLabel("From date (Kolkata)")).toHaveValue("2026-12-01");
+      await expect(page.getByLabel("To date (Kolkata)")).toHaveValue("2026-12-08");
 
       const [download] = await Promise.all([
         page.waitForEvent("download"),
         page.getByRole("link", { name: "Download CSV" }).click(),
       ]);
 
-      expect(download.suggestedFilename()).toMatch(/\.csv$/);
+      expect(download.suggestedFilename()).toBe(`dairybuy-report-${report.key}-2026-12-01-2026-12-08.csv`);
       const filePath = await download.path();
       if (!filePath) throw new Error(`${report.path} CSV download did not produce a file.`);
       const csv = await readFile(filePath, "utf8");
       expect(csv.trim().length).toBeGreaterThan(0);
       const header = csv.split(/\r?\n/, 1)[0] ?? "";
-      expect(header).toContain(",");
+      expect(header).toContain(report.header);
+      expect(header).toContain("from_date_kolkata");
+      expect(header).toContain("to_date_kolkata");
     }
 
     await page.goto("/admin/reports");
