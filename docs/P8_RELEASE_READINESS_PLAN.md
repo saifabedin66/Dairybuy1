@@ -26,7 +26,7 @@ Each task is implemented and reviewed separately. Run the relevant checks and in
    - Improved mobile Admin navigation with explicit accessible labels, 44px minimum touch targets and visible keyboard focus.
    - Exact-head Auth PR checks run `48037885316` and Storefront performance regression run `48037885243` passed on `afa98d83d8a11d4ae78341357010647f78ad6aad`; Auth jobs `verify`, `database-rbac`, `auth-e2e` and performance job `load-smoke` all succeeded.
    - Supabase startup exclusion regression guard now rejects legacy `inbucket` in favour of current CLI service name `mailpit`.
-5. **P8.5 — Security/RLS and regression** (IMPLEMENTED; exact-head CI revalidation in progress)
+5. **P8.5 — Security/RLS and regression** (COMPLETE)
    - Disposable local schema lint passed; Supabase security advisor reported no issues.
    - Database/RBAC regression job passed, including Primary Admin boundary, customer isolation, sensitive grants, SECURITY DEFINER and audit immutability coverage.
    - Added server-only guards to the service-role client and storefront server loader, plus a static regression test. SUPABASE_SERVICE_ROLE_KEY remains server-side; no secret values were read or logged.
@@ -38,10 +38,22 @@ Each task is implemented and reviewed separately. Run the relevant checks and in
    - Hostinger's automatic deployment is currently connected to aryankhanstudent19-a11y/Dairybuy1 main, while this P8 PR is in saifabedin66/Dairybuy1. Merging PR #12 in the latter repository will not update the currently connected Hostinger source unless that integration is deliberately reconciled.
    - Hostinger's current deployed build is from 2026-12-03 at commit 331146d4a4e48585a1b8878b5740ae0f64e4d088; runtime logs contain repeated outbound redirect-fetch failures and COD stock rejections for sweet-firni-1pc. These are production observations only; no live data or settings were changed.
    - Hostinger's periodic scan reports cross-spawn@7.0.6 (critical), js-yaml@4.3.2 (high), flatted@3.4.4 (high) and minimatch@11.0.9 (low) on the deployed artifact. The scanner says these are not auto-patchable and may lag; source/deployed lockfile reconciliation remains a release task.
-7. **P8.7 — Release documentation and final gate** (IN PROGRESS)
+7. **P8.7 — Release documentation and final gate** (DOCUMENTATION COMPLETE; PRODUCTION RELEASE GATES STILL OPEN)
    - Produce exact release notes, ordered migration manifest, rollback/recovery checklist, deployment-source reconciliation steps, health checks and post-release smoke plan.
    - Final P8 PR must have green exact-head CI and complete diff/security review. Merge requires owner approval; production rollout still requires separate explicit approval.
 
+
+## P8 final exact-head verification (2026-12-08)
+
+- Final reviewed PR head at the time of verification: 005109680046105ff40e7019fb2050bc34e81106.
+- Auth PR checks run 48049007308 and Storefront performance regression run 48049007403 both concluded success on that exact head.
+- Auth jobs verify, database-rbac and auth-e2e all concluded success. Storefront performance job load-smoke concluded success.
+- The verify job passed locked dependency installation, full and production npm audit (0 vulnerabilities in both scopes), all 4 server-only boundary tests, CI helper shell checks, migration-manifest tests, exact migration-chain validation, actionlint, workflow YAML validation, lint, TypeScript checks, unit tests and production build.
+- The database-rbac job completed all 80 workflow steps successfully. Public schema lint reported no schema errors; Supabase security advisors reported no issues; all RBAC, RLS/customer isolation, sensitive grants, SECURITY DEFINER and append-only audit regression suites passed.
+- The auth-e2e job passed customer auth/checkout, mobile navigation, customer COD and Primary Admin cash lifecycle, Admin P3 mobile, catalogue/vendor/pricing, Reports/Settings and CSV exports, all 3 P8 mobile/accessibility tests, subscription checkout/lifecycle and Primary Admin subscription delivery queue journeys.
+- The performance workflow passed the 100-concurrent-connection storefront smoke benchmark.
+- PR #12 remains open and unmerged. No Production migration, live data mutation, Hostinger build/restart/deployment, environment replacement, Git integration change or DNS update was performed.
+- P8 implementation and CI acceptance are complete. Production release readiness is **not yet cleared**: the Hostinger Git source mismatch, deployed-artifact dependency scan findings, runtime log observations and unverified Production migration parity remain explicit release blockers in P8_RELEASE_RUNBOOK.md.
 
 ## P8.5–P8.6 audit evidence (2026-12-08)
 
@@ -50,7 +62,7 @@ Each task is implemented and reviewed separately. Run the relevant checks and in
 - Added scripts/verify-server-only-boundaries.test.mjs to assert both privileged modules remain server-only and the service-role key is not read from a public-prefixed variable.
 - The static boundary test passed in CI; locked dependency installation also passed after the transitive lockfile update.
 - The full npm audit before remediation identified cross-spawn@7.0.6 (critical; Windows command-injection advisories) and minimatch@11.0.9 (low; matcher-cache poisoning advisory), both transitive development dependencies. npm audit --omit=dev reported zero production dependency vulnerabilities.
-- Updated the lockfile to cross-spawn@7.1.1 and minimatch@11.0.10; a subsequent npm ci succeeded. Final audit counts are being rechecked on the current exact PR head.
+- Updated the lockfile to cross-spawn@7.1.1 and minimatch@11.0.10; a subsequent npm ci succeeded. Final exact-head audit on 2026-12-08 reported zero vulnerabilities across all dependencies and zero across production dependencies.
 - Disposable local supabase db lint --schema public --fail-on error reported no schema errors. supabase db advisors --type security --fail-on error reported no issues.
 - Database/RBAC job passed on the P8 security audit run, including the 16-check customer/Admin boundary test and 52-check single Primary Admin security boundary test, followed by the full RLS/security regression sequence.
 - No Production database or live secrets were queried or changed.
