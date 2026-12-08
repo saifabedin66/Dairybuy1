@@ -70,7 +70,7 @@ test.describe("Primary Admin P3 mobile operations", () => {
     await page.getByLabel("Email").fill(email!);
     await page.getByRole("textbox", { name: "Password", exact: true }).fill(password!);
     await page.getByRole("button", { name: "Login" }).tap();
-    await expect(page).toHaveURL(/\\/account$/);
+    await expect(page).toHaveURL((url) => url.pathname === "/account");
 
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: "Admin dashboard", exact: true })).toBeVisible();
