@@ -76,7 +76,15 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
   });
 
   test('the complete admin route tree requires authentication and rejects customer accounts', async ({ page, request }) => {
-    for (const path of ['/admin', '/admin/orders', '/admin/inventory', '/admin/customers', '/admin/customers/a5555555-0000-4000-8000-000000000002', '/admin/subscription-deliveries', '/admin/subscription-deliveries/a5555555-0000-4000-8000-000000000002', '/admin/catalogue', '/admin/vendors', '/admin/pricing']) {
+    for (const path of [
+      '/admin', '/admin/orders', '/admin/inventory', '/admin/customers',
+      '/admin/customers/a5555555-0000-4000-8000-000000000002',
+      '/admin/subscription-deliveries', '/admin/subscription-deliveries/a5555555-0000-4000-8000-000000000002',
+      '/admin/catalogue', '/admin/vendors', '/admin/pricing',
+      '/admin/reports', '/admin/reports/orders', '/admin/reports/subscriptions',
+      '/admin/reports/products', '/admin/reports/deliveries', '/admin/reports/inventory',
+      '/admin/reports/refunds-wallet', '/admin/settings',
+    ]) {
       await page.goto(path);
       await expect(page).toHaveURL((url) =>
         url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/admin',
@@ -96,6 +104,14 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
       '/admin/catalogue',
       '/admin/vendors',
       '/admin/pricing',
+      '/admin/reports',
+      '/admin/reports/orders',
+      '/admin/reports/subscriptions',
+      '/admin/reports/products',
+      '/admin/reports/deliveries',
+      '/admin/reports/inventory',
+      '/admin/reports/refunds-wallet',
+      '/admin/settings',
     ]) {
       await page.goto(path);
       await expectAccountRoute(page);
