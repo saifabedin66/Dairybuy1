@@ -66,6 +66,7 @@ async function main() {
   const migrationsDir = path.resolve(argumentValue(args, "--migrations-dir") ?? "supabase/migrations");
   const remoteFile = argumentValue(args, "--remote-file");
   const manifestOutput = argumentValue(args, "--manifest-output");
+  const requireExact = args.includes("--require-exact");
 
   const entries = await readdir(migrationsDir);
   const migrations = parseMigrationFilenames(entries);
@@ -83,6 +84,9 @@ async function main() {
   const remoteContents = await readFile(path.resolve(remoteFile), "utf8");
   const remoteVersions = parseVersionManifest(remoteContents);
   const pending = compareMigrationPrefix(localVersions, remoteVersions);
+  if (requireExact && pending.length > 0) {
+    throw new Error(`Remote migration history is behind by ${pending.length} migration(s): ${pending.join(",")}`);
+  }
 
   process.stdout.write(
     [
