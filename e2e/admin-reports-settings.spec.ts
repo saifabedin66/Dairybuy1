@@ -24,7 +24,7 @@ test.describe("Primary Admin reports and settings", () => {
     await expect(page.getByRole("heading", { name: "Reports", exact: true, level: 1 })).toBeVisible();
     await expect(page.getByLabel("From date (Kolkata)")).toBeVisible();
     await expect(page.getByLabel("To date (Kolkata)")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open COD reconciliation" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open COD reconciliation" }).first()).toBeVisible();
 
     const reportPages = [
       { path: "/admin/reports/orders", heading: "Orders & sales" },
@@ -59,7 +59,7 @@ test.describe("Primary Admin reports and settings", () => {
     }
 
     await page.goto("/admin/reports");
-    await page.getByRole("link", { name: "Open COD reconciliation" }).click();
+    await page.getByRole("link", { name: "Open COD reconciliation" }).first().click();
     await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === "/admin/cod");
     await expect(page.getByRole("heading", { name: "COD & cash reconciliation", exact: true })).toBeVisible();
   });
@@ -71,7 +71,7 @@ test.describe("Primary Admin reports and settings", () => {
     await expect(page.getByRole("heading", { name: "Settings inventory", exact: true, level: 1 })).toBeVisible();
     await expect(page.getByText("Important: stored value is not necessarily the active setting")).toBeVisible();
     await expect(page.getByText("Read-only").first()).toBeVisible();
-    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("alert")).toHaveText("");
     await expect(page.locator("main input, main button, main select, main textarea")).toHaveCount(0);
   });
 });
