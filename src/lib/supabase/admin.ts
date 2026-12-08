@@ -1,3 +1,4 @@
+import "server-only";
 // SERVER-ONLY: import this module exclusively from Next.js route handlers/services.
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./types";
