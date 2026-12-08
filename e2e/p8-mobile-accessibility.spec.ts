@@ -79,7 +79,7 @@ test.describe("P8 mobile and accessibility verification", () => {
     await email.fill("invalid@example.com");
     await password.fill("invalid-password");
     await page.getByRole("button", { name: "Login" }).click();
-    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "The email or password is incorrect." })).toBeVisible();
     await expectNoHorizontalOverflow(page, "/login");
   });
 
