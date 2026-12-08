@@ -68,7 +68,7 @@ test.describe("P8 mobile and accessibility verification", () => {
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Hide password" })).toHaveAttribute("aria-pressed", "true");
 
-    await email.fill("not-an-email");
+    await email.fill("invalid@example.com");
     await password.fill("invalid-password");
     await page.getByRole("button", { name: "Login" }).click();
     await expect(page.getByRole("alert")).toBeVisible();
