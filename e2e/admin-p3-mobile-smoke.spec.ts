@@ -75,10 +75,10 @@ test.describe("Primary Admin P3 mobile operations", () => {
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: "Admin dashboard", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "View customer website" })).toHaveAttribute("href", "/");
-    await expect(details.getByText(email!, { exact: true })).toBeVisible();
 
     const details = page.locator("header details");
     await details.locator("summary").tap();
+    await expect(details.getByText(email!, { exact: true })).toBeVisible();
     for (const label of ["Overview", "One-time orders", "Deliveries", "Reports", "Refunds", "COD & cash", "Inventory", "Customers", "Catalogue", "Vendors", "Pricing", "Settings"]) {
       await expect(details.getByRole("link", { name: label, exact: true })).toBeVisible();
     }
