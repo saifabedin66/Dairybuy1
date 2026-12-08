@@ -156,6 +156,7 @@ jobs:
           e2e/checkout-validation.spec.ts
           e2e/cod-customer-journey.spec.ts
           e2e/admin-p3-mobile-smoke.spec.ts
+          e2e/p8-mobile-accessibility.spec.ts
           'src/app/admin/subscription-deliveries/[id]/actions.test.ts'
           src/app/api/subscriptions/quote/route.ts
           src/app/api/subscriptions/quote/route.test.ts
@@ -694,6 +695,9 @@ jobs:
 
       - name: Run Primary Admin reports and settings E2E
         run: npx playwright test e2e/admin-reports-settings.spec.ts
+
+      - name: Run P8 mobile and accessibility browser checks
+        run: npx playwright test e2e/p8-mobile-accessibility.spec.ts
 
       - name: Assert the customer COD lifecycle persisted exactly as expected
         shell: bash
