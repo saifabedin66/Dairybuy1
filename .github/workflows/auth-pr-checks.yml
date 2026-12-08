@@ -7,6 +7,7 @@ on:
     branches: [main, import/dairybuy-source-audit]
     paths:
       - "src/**"
+      - "scripts/**"
       - "e2e/**"
       - "src/components/**"
       - "src/lib/**"
@@ -59,11 +60,55 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Report full and production dependency advisories
+        shell: bash
+        run: |
+          npm audit --json > /tmp/dairybuy-npm-audit-full.json || true
+          npm audit --omit=dev --json > /tmp/dairybuy-npm-audit-production.json || true
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          for (const [label, path] of [
+            ["all dependencies", "/tmp/dairybuy-npm-audit-full.json"],
+            ["production dependencies", "/tmp/dairybuy-npm-audit-production.json"],
+          ]) {
+            const report = JSON.parse(readFileSync(path, "utf8"));
+            const vulnerabilities = Object.entries(report.vulnerabilities ?? {}).map(([name, item]) => ({
+              name,
+              severity: item.severity,
+              direct: item.isDirect,
+              range: item.range,
+              nodes: item.nodes,
+              fixAvailable: item.fixAvailable,
+              advisories: (item.via ?? []).filter((entry) => typeof entry === "object").map((entry) => ({
+                title: entry.title,
+                url: entry.url,
+                severity: entry.severity,
+                range: entry.range,
+              })),
+            }));
+            console.log(JSON.stringify({
+              scope: label,
+              counts: report.metadata?.vulnerabilities ?? null,
+              vulnerabilities,
+            }, null, 2));
+          }
+          NODE
+
+      - name: Verify server-only service role boundaries
+        run: node --test scripts/verify-server-only-boundaries.test.mjs
+
+
       - name: Validate CI helper shell syntax
         run: bash -n .github/scripts/start-supabase-with-retry.sh .github/scripts/test-start-supabase-with-retry.sh supabase/tests/concurrency/subscription-delivery-generation-concurrency.sh
 
       - name: Test bounded Supabase startup retry contract
         run: bash .github/scripts/test-start-supabase-with-retry.sh
+
+      - name: Test migration manifest and exact-prefix guards
+        run: npm run test:migrations
+
+      - name: Validate the checked-in migration chain
+        run: node scripts/verify-migration-manifest.mjs --manifest-output /tmp/dairybuy-migration-manifest.txt
 
       - name: Set up Go for actionlint
         uses: actions/setup-go@v6
@@ -149,6 +194,7 @@ jobs:
           e2e/checkout-validation.spec.ts
           e2e/cod-customer-journey.spec.ts
           e2e/admin-p3-mobile-smoke.spec.ts
+          e2e/p8-mobile-accessibility.spec.ts
           'src/app/admin/subscription-deliveries/[id]/actions.test.ts'
           src/app/api/subscriptions/quote/route.ts
           src/app/api/subscriptions/quote/route.test.ts
@@ -231,7 +277,7 @@ jobs:
       # Starts a fresh local stack and applies only repository migrations.
       # No project ref, access token, DB password, or remote flag is supplied.
       - name: Start disposable local Supabase stack
-        run: bash .github/scripts/start-supabase-with-retry.sh --exclude gotrue,realtime,storage-api,imgproxy,kong,inbucket,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: bash .github/scripts/start-supabase-with-retry.sh --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       # Lint application-facing functions. The default scans every schema,
       # including pgTAP internals and private RPCs that use runtime temp
@@ -548,7 +594,7 @@ jobs:
           exit 1
 
       - name: Run customer authentication and checkout browser tests
-        run: npx playwright test --grep-invert "Customer subscription checkout|Customer subscription lifecycle and isolation|primary Admin can update catalogue metadata|Dairybuy full customer-facing one-time COD journey|Primary Admin P3 mobile operations|Primary Admin subscription delivery queue"
+        run: npx playwright test --grep-invert "Customer subscription checkout|Customer subscription lifecycle and isolation|primary Admin can update catalogue metadata|Dairybuy full customer-facing one-time COD journey|Primary Admin P3 mobile operations|Primary Admin subscription delivery queue|Primary Admin reports and settings|P8 mobile and accessibility verification"
 
       - name: Run mobile touch and navigation smoke tests
         run: npx playwright test e2e/mobile-touch-smoke.spec.ts
@@ -684,6 +730,12 @@ jobs:
 
       - name: Run primary Admin catalogue, vendor and pricing browser journey
         run: npx playwright test e2e/admin-p2-happy-path.spec.ts
+
+      - name: Run Primary Admin reports and settings E2E
+        run: npx playwright test e2e/admin-reports-settings.spec.ts
+
+      - name: Run P8 mobile and accessibility browser checks
+        run: npx playwright test e2e/p8-mobile-accessibility.spec.ts
 
       - name: Assert the customer COD lifecycle persisted exactly as expected
         shell: bash

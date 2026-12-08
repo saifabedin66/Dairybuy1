@@ -27,8 +27,9 @@ function AdminNavigation({ mobile = false }: { mobile?: boolean }) {
         <Link
           key={item.href}
           href={item.href}
+          aria-label={item.label}
           className={mobile
-            ? "min-h-10 shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 no-underline"
+            ? "min-h-11 shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
             : "flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium text-slate-700 no-underline transition hover:bg-sky-50 hover:text-sky-800 focus-visible:outline-2 focus-visible:outline-sky-600"}
         >
           {mobile ? (

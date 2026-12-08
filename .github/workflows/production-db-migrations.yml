@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_production_apply:
-        description: "Type YES to apply all pending migrations to Dairybuy-production"
+        description: "Type APPLY-FIRST-INSTALL-TO-EMPTY-PRODUCTION to apply the first-install migration chain"
         required: true
         type: string
 
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   migrate:
-    if: ${{ inputs.confirm_production_apply == 'YES' }}
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm_production_apply == 'APPLY-FIRST-INSTALL-TO-EMPTY-PRODUCTION' }}
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 45
@@ -46,8 +46,7 @@ jobs:
           test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DB_PASSWORD secret"; exit 1; }
           test "$SUPABASE_PROJECT_REF" = "wjnzlacgihdihqnrbflx"
           test "$SUPABASE_POOLER_HOST" = "aws-1-ap-south-1.pooler.supabase.com"
-          count=$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ')
-          test "$count" = "68" || { echo "::error::Expected 68 migration files, found $count"; exit 1; }
+          node scripts/verify-migration-manifest.mjs --manifest-output /tmp/dairybuy-local-migrations.txt
 
       - name: Build IPv4 session-pooler connection URL
         shell: bash
@@ -85,13 +84,10 @@ jobs:
       - name: Apply complete migration chain
         run: supabase db push --db-url "$SUPABASE_DB_URL" --yes
 
-      - name: Verify remote migration history
+      - name: Verify exact remote migration parity
         shell: bash
         run: |
           set -euo pipefail
-          supabase migration list --db-url "$SUPABASE_DB_URL" | tee migration-list.txt
-          grep -q "20261122124200" migration-list.txt
-          grep -q "20261128090000" migration-list.txt
-          applied_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM supabase_migrations.schema_migrations")
-          test "$applied_count" = "68" || { echo "::error::Expected 68 applied migrations, found $applied_count"; exit 1; }
-          echo "Verified all 68 migrations are recorded in Production."
+          psql "$SUPABASE_DB_URL" -Atqc "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" > /tmp/dairybuy-production-migrations.txt
+          node scripts/verify-migration-manifest.mjs --remote-file /tmp/dairybuy-production-migrations.txt --require-exact
+          echo "Verified exact Production migration parity against the reviewed local manifest."

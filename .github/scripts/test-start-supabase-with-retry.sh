@@ -75,4 +75,10 @@ set -e
 [[ "$status" -eq 9 ]]
 [[ "$(cat "$tmp/persistent-count")" -eq 3 ]]
 
+workflow_dir="$script_dir/../workflows"
+if grep -RInE --include='*.yml' --include='*.yaml' -- '--exclude[[:space:]]+[^[:space:]]*inbucket' "$workflow_dir"; then
+  echo "Supabase CLI 3.x uses 'mailpit', not the legacy 'inbucket' exclusion name." >&2
+  exit 1
+fi
+
 echo "Supabase startup retry contract passed."
