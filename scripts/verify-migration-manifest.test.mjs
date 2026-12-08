@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 
 import {
   assertExactMigrationParity,
@@ -100,3 +101,69 @@ test("accepts exact migration parity", () => {
   );
 });
 
+const pendingApplyWorkflow = readFileSync(
+  new URL("../.github/workflows/production-apply-pending-migrations.yml", import.meta.url),
+  "utf8",
+);
+const firstInstallWorkflow = readFileSync(
+  new URL("../.github/workflows/production-db-migrations.yml", import.meta.url),
+  "utf8",
+);
+const parityWorkflow = readFileSync(
+  new URL("../.github/workflows/production-incremental-db-migrations.yml", import.meta.url),
+  "utf8",
+);
+const legacyRepairWorkflow = readFileSync(
+  new URL("../.github/workflows/reconcile-production-migration-history.yml", import.meta.url),
+  "utf8",
+);
+
+test("pending Production apply confirmation description matches its execution gate", () => {
+  const describedToken = pendingApplyWorkflow.match(
+    /confirm_pending_apply:\\s*\\n\\s*description: "Type ([^"]+)"/,
+  )?.[1];
+  const requiredToken = pendingApplyWorkflow.match(
+    /inputs\\.confirm_pending_apply == '([^']+)'/,
+  )?.[1];
+  assert.ok(describedToken, "confirmation description must exist");
+  assert.equal(describedToken, requiredToken);
+  assert.match(pendingApplyWorkflow, /EXPECTED_PENDING_VERSIONS/);
+  assert.match(pendingApplyWorkflow, /environment: production/);
+  assert.match(pendingApplyWorkflow, /test "\\$remote_count" -gt 0/);
+  assert.match(pendingApplyWorkflow, /test "\\$public_table_count" -gt 0/);
+});
+
+test("first-install workflow is main-only and refuses non-empty targets", () => {
+  assert.match(firstInstallWorkflow, /github\\.ref == 'refs\\/heads\\/main'/);
+  assert.match(firstInstallWorkflow, /APPLY-FIRST-INSTALL-TO-EMPTY-PRODUCTION/);
+  assert.match(firstInstallWorkflow, /migration_count/);
+  assert.match(firstInstallWorkflow, /public_table_count/);
+  assert.match(firstInstallWorkflow, /environment: production/);
+});
+
+test("read-only migration parity workflow requires exact equality and never applies migrations", () => {
+  assert.match(parityWorkflow, /--require-exact/);
+  assert.doesNotMatch(parityWorkflow, /supabase db push/);
+  assert.doesNotMatch(parityWorkflow, /SUPABASE_ACCESS_TOKEN/);
+});
+
+test("legacy Production history repair cannot access secrets or write to the database", () => {
+  assert.match(legacyRepairWorkflow, /disabled/i);
+  assert.match(legacyRepairWorkflow, /exit 1/);
+  assert.doesNotMatch(legacyRepairWorkflow, /secrets\\./);
+  assert.doesNotMatch(legacyRepairWorkflow, /supabase db push|migration repair|psql/);
+});
+
+test("production workflows contain no stale fixed migration-count or pending-version assumptions", () => {
+  for (const workflow of [
+    pendingApplyWorkflow,
+    firstInstallWorkflow,
+    parityWorkflow,
+    legacyRepairWorkflow,
+  ]) {
+    assert.doesNotMatch(workflow, /Expected (?:67|68|69) (?:reviewed )?migrations?/i);
+    assert.doesNotMatch(workflow, /test "\\$count" = "(?:67|68|69)"/);
+    assert.doesNotMatch(workflow, /20261128090000,20261130210000/);
+    assert.doesNotMatch(workflow, /APPLY-ONE-PENDING-MIGRATION|APPLY-TWO-REVIEWED-MIGRATIONS/);
+  }
+});
