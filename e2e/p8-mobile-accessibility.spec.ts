@@ -25,23 +25,31 @@ async function expectNoHorizontalOverflow(page: Page, route: string) {
     .toBeLessThanOrEqual(dimensions.viewport + 1);
 }
 
-async function contrastRatio(foreground: string, background: string) {
-  const channel = (value: number) => {
-    const normalized = value / 255;
-    return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
-  };
-  const rgb = (value: string) => {
-    const match = value.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-    if (!match) throw new Error(`Unsupported computed color: ${value}`);
-    return [channel(Number(match[1])), channel(Number(match[2])), channel(Number(match[3]))];
-  };
-  const luminance = (value: string) => {
-    const [red, green, blue] = rgb(value);
-    return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
-  };
-  const first = luminance(foreground);
-  const second = luminance(background);
-  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+async function contrastRatio(page: Page, foreground: string, background: string) {
+  return page.evaluate(({ foreground, background }) => {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas 2D context is unavailable for CSS color conversion");
+
+    const rgb = (value: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = value;
+      context.fillRect(0, 0, 1, 1);
+      const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+      return [red!, green!, blue!];
+    };
+    const luminance = (value: string) => {
+      const [red, green, blue] = rgb(value).map((channel) => {
+        const normalized = channel / 255;
+        return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
+    };
+
+    const first = luminance(foreground);
+    const second = luminance(background);
+    return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+  }, { foreground, background });
 }
 
 test.describe("P8 mobile and accessibility verification", () => {
@@ -100,11 +108,21 @@ test.describe("P8 mobile and accessibility verification", () => {
       await expect(reportsLink).toBeFocused();
       await expectNoHorizontalOverflow(page, route.path);
 
-      const contrast = await reportsLink.evaluate((element) => ({
-        foreground: getComputedStyle(element).color,
-        background: getComputedStyle(element).backgroundColor,
-      }));
-      expect(await contrastRatio(contrast.foreground, contrast.background))
+      const contrast = await reportsLink.evaluate((element) => {
+        const foreground = getComputedStyle(element).color;
+        let ancestor: HTMLElement | null = element;
+        let background = "rgb(255, 255, 255)";
+        while (ancestor) {
+          const candidate = getComputedStyle(ancestor).backgroundColor;
+          if (candidate !== "rgba(0, 0, 0, 0)" && candidate !== "transparent") {
+            background = candidate;
+            break;
+          }
+          ancestor = ancestor.parentElement;
+        }
+        return { foreground, background };
+      });
+      expect(await contrastRatio(page, contrast.foreground, contrast.background))
         .toBeGreaterThanOrEqual(4.5);
     }
   });
