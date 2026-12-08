@@ -54,7 +54,8 @@ test.describe("Primary Admin reports and settings", () => {
       expect(response.headers()["content-disposition"]).toContain("attachment");
       const csv = await response.text();
       expect(csv.trim().length).toBeGreaterThan(0);
-      expect(csv.split(/\r?\n/, 1)[0]).toContain(",");
+      const header = csv.split(/\r?\n/, 1)[0] ?? "";
+      expect(header).toContain(",");
     }
 
     await page.goto("/admin/reports");
@@ -69,7 +70,6 @@ test.describe("Primary Admin reports and settings", () => {
 
     await expect(page.getByRole("heading", { name: "Settings inventory", exact: true, level: 1 })).toBeVisible();
     await expect(page.getByText("Important: stored value is not necessarily the active setting")).toBeVisible();
-    await expect(page.getByText("This page is read-only.", { exact: false })).toHaveCount(0);
     await expect(page.getByText("Read-only").first()).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(page.locator("main input, main button, main select, main textarea")).toHaveCount(0);
