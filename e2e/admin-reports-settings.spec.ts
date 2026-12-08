@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 const appOrigin = new URL(process.env["PLAYWRIGHT_BASE_URL"] ?? "http://127.0.0.1:3000").origin;
@@ -41,18 +42,15 @@ test.describe("Primary Admin reports and settings", () => {
       await expect(page.getByLabel("From date (Kolkata)")).toBeVisible();
       await expect(page.getByLabel("To date (Kolkata)")).toBeVisible();
 
-      const [response] = await Promise.all([
-        page.waitForResponse((candidate) =>
-          candidate.url().includes("/api/admin/reports/export") &&
-          candidate.request().method() === "GET",
-        ),
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
         page.getByRole("link", { name: "Download CSV" }).click(),
       ]);
 
-      expect(response.status(), `${report.path} CSV export must succeed`).toBe(200);
-      expect(response.headers()["content-type"]).toContain("text/csv");
-      expect(response.headers()["content-disposition"]).toContain("attachment");
-      const csv = await response.text();
+      expect(download.suggestedFilename()).toMatch(/\\.csv$/);
+      const filePath = await download.path();
+      if (!filePath) throw new Error(`${report.path} CSV download did not produce a file.`);
+      const csv = await readFile(filePath, "utf8");
       expect(csv.trim().length).toBeGreaterThan(0);
       const header = csv.split(/\r?\n/, 1)[0] ?? "";
       expect(header).toContain(",");
