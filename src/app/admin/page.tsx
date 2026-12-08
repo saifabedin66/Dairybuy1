@@ -150,7 +150,7 @@ export default async function AdminHomePage() {
         <section className="mt-8 rounded-2xl border border-sky-100 bg-sky-50 p-5">
           <h2 className="text-sm font-bold text-sky-950">Dairybuy operating model</h2>
           <p className="mt-2 text-sm leading-6 text-sky-900">
-            Dairybuy is centrally managed: vendors are internal suppliers, not marketplace sellers. Customer orders, subscriptions, delivery outcomes, COD collections and wallet credits remain separate operational and financial records. Admin does not expose staff-role creation or unrestricted settings editing.
+            Dairybuy is centrally managed: vendors are internal suppliers, not customer-facing sellers. Customer orders, subscriptions, delivery outcomes, COD collections and wallet credits remain separate operational and financial records. Admin does not expose staff-role creation or unrestricted settings editing.
           </p>
         </section>
       </Container>
