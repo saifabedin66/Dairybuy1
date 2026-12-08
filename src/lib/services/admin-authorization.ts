@@ -52,7 +52,7 @@ export async function requireAdmin() {
       context.reason === "unauthenticated" ||
       context.reason === "unconfigured"
     ) {
-      redirect("/login?next=%2Fadmin");
+      redirect("/admin/login?next=%2Fadmin");
     }
     redirect("/account");
   }
