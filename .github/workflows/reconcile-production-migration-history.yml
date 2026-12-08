@@ -17,7 +17,9 @@ concurrency:
 
 jobs:
   repair-ledger:
-    if: ${{ inputs.confirm_history_repair == 'REPAIR-PRODUCTION-HISTORY' }}
+    # Disabled during P8: the timestamp-alias map is historical and must not mutate
+    # Production until a fresh, exact schema/body reconciliation and separate owner approval.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 15
