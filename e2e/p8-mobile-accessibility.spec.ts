@@ -100,6 +100,7 @@ test.describe("P8 mobile and accessibility verification", () => {
       await page.goto(route.path);
       await expect(page.getByRole("main")).toBeVisible();
       await expect(page.getByRole("heading", { name: route.heading, exact: true, level: 1 })).toBeVisible();
+      await page.getByRole("button", { name: "Menu" }).click();
       const navigation = page.getByRole("navigation", { name: "Admin navigation" });
       await expect(navigation).toBeVisible();
       const reportsLink = navigation.getByRole("link", { name: "Reports", exact: true });

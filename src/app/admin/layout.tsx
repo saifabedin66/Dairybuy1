@@ -21,7 +21,7 @@ const groups = [
   {
     label: "Finance",
     links: [
-      { href: "/admin/reports", label: "Reports & analytics", short: "Reports", description: "Sales and order summaries" },
+      { href: "/admin/reports", label: "Reports", short: "Reports", description: "Sales and order summaries" },
       { href: "/admin/subscription-refunds", label: "Refunds", short: "Refunds", description: "Review subscription refunds" },
       { href: "/admin/cod", label: "COD & cash", short: "COD cash", description: "Cash collection and handover" },
     ],
