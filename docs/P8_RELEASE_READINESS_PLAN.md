@@ -8,15 +8,15 @@
 
 Each task is implemented and reviewed separately. Run the relevant checks and inspect CI on the exact task head before advancing.
 
-1. **P8.1 — Baseline and release-risk audit** (this document)
+1. **P8.1 — Baseline and release-risk audit** (COMPLETE)
    - Record exact main SHA, post-merge CI, current E2E inventory, migration count and release workflow hazards.
    - Separate repository evidence from hosted-state evidence; never infer schema parity from green application CI.
-2. **P8.2 — Migration workflow safety**
+2. **P8.2 — Migration workflow safety** (COMPLETE)
    - Replace hard-coded historical migration counts and pending-version assumptions with generated, ordered manifests and explicit fail-closed preflight contracts.
    - Fix contradictory confirmation tokens and ensure every production write workflow requires its exact environment/branch/approval gate.
    - Add offline/static regression tests for migration manifest generation, prefix checks, unexpected aliases, stale counts and confirmation-token mismatches.
    - Do not dispatch production workflows or access/write hosted databases.
-3. **P8.3 — Admin E2E completeness**
+3. **P8.3 — Admin E2E completeness** (NEXT)
    - Add authenticated Primary Admin browser coverage for Reports, report filters/CSV exports, COD reconciliation navigation, Inventory report, Refunds & Wallet report, Settings inventory and denial for anonymous/customer sessions.
    - Keep tests on disposable local Supabase only.
 4. **P8.4 — Mobile and accessibility**
@@ -32,6 +32,29 @@ Each task is implemented and reviewed separately. Run the relevant checks and in
 7. **P8.7 — Release documentation and final gate**
    - Produce exact release notes, migration manifest, rollback/recovery checklist, deployment sequence, health checks and post-release smoke plan.
    - Final P8 PR must have green exact-head CI and complete diff/security review. Merge requires owner approval; production rollout still requires separate explicit approval.
+
+
+## P8.2 closeout evidence (2026-12-08)
+
+- PR #12: https://github.com/saifabedin66/Dairybuy1/pull/12 — open for the full P8 phase review; intermediate P8 work has not been merged to `main`.
+- Exact reviewed PR head: `5aa0b3d9fb0da613f0aa6786f1da695cf9c90330`.
+- GitHub Actions: Auth PR checks run `48020039994` and Storefront performance regression run `48020040041`; both concluded `success` on that exact head.
+- Auth PR checks jobs `verify`, `database-rbac` and `auth-e2e` all concluded `success`.
+- The 16 Node migration safety tests passed. CI also validated all 111 checked-in migration filenames and versions.
+- Actionlint, workflow YAML validation, lint, typecheck, unit tests and production build passed.
+- Disposable local Supabase schema lint/security advisors and database/RLS regression suite passed.
+- Customer auth/checkout, mobile touch/navigation, COD lifecycle, Primary Admin mobile, catalogue/vendor/pricing, subscription checkout/lifecycle and Admin subscription delivery queue browser journeys passed.
+- The 100-concurrent-connection storefront performance smoke benchmark passed.
+- Production migration workflows were not dispatched. No hosted database reads/writes, migration repair, deployment, DNS/hosting change, scheduler invocation or live data mutation was performed by this task.
+- `npm ci` reported two dependency audit findings (one low and one critical). Package names, dependency paths, exploitability and safe remediation are not yet established; detailed read-only dependency review is required in P8.5 before any package update.
+
+### P8.2 implementation summary
+- Added `scripts/verify-migration-manifest.mjs` to validate timestamped migration filenames, duplicate versions, exact remote prefixes and exact parity.
+- Added `scripts/verify-migration-manifest.test.mjs` with manifest, alias/divergence, exact-parity, stale-count and confirmation-token regression coverage.
+- First-install workflow is main-only, typed-confirmation gated, and refuses non-empty Production targets; post-apply verification uses exact manifest parity.
+- Read-only Production parity audit uses the generated manifest and exact equality; it remains read-only.
+- Pending Production apply requires a typed confirmation, an exact user-supplied pending version list, a non-empty existing migration ledger/schema, main branch and the protected Production environment.
+- Legacy migration-history repair was replaced by a fail-closed refusal because its historical alias map is stale and requires a fresh exact schema/body audit.
 
 ## P8.1 baseline evidence (2026-12-08)
 
