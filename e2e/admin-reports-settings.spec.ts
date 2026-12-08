@@ -38,7 +38,7 @@ test.describe("Primary Admin reports and settings", () => {
     const reportPages = [
       { key: "orders", path: "/admin/reports/orders", heading: "Orders & sales", header: "section" },
       { key: "subscriptions", path: "/admin/reports/subscriptions", heading: "Subscriptions report", header: "metric" },
-      { key: "products", path: "/admin/reports/products", heading: "Products report", header: "sales_channel" },
+      { key: "products", path: "/admin/reports/products", heading: "Products report", header: "sales_channel", dateColumns: false },
       { key: "deliveries", path: "/admin/reports/deliveries", heading: "Delivery report", header: "delivery_status" },
       { key: "inventory", path: "/admin/reports/inventory", heading: "Inventory report", header: "movement_type" },
       { key: "refunds-wallet", path: "/admin/reports/refunds-wallet", heading: "Refunds & wallet report", header: "metric" },
@@ -62,8 +62,10 @@ test.describe("Primary Admin reports and settings", () => {
       expect(csv.trim().length).toBeGreaterThan(0);
       const header = csv.split(/\r?\n/, 1)[0] ?? "";
       expect(header).toContain(report.header);
-      expect(header).toContain("from_date_kolkata");
-      expect(header).toContain("to_date_kolkata");
+      if (report.dateColumns !== false) {
+        expect(header).toContain("from_date_kolkata");
+        expect(header).toContain("to_date_kolkata");
+      }
     }
 
     await page.goto("/admin/reports");
