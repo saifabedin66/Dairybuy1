@@ -110,7 +110,7 @@ test.describe("P8 mobile and accessibility verification", () => {
 
       const contrast = await reportsLink.evaluate((element) => {
         const foreground = getComputedStyle(element).color;
-        let ancestor: HTMLElement | null = element;
+        let ancestor: Element | null = element;
         let background = "rgb(255, 255, 255)";
         while (ancestor) {
           const candidate = getComputedStyle(ancestor).backgroundColor;
