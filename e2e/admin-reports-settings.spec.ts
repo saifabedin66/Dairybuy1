@@ -25,6 +25,14 @@ test.describe("Primary Admin reports and settings", () => {
     await expect(page.getByRole("heading", { name: "Reports", exact: true, level: 1 })).toBeVisible();
     await expect(page.getByLabel("From date (Kolkata)")).toBeVisible();
     await expect(page.getByLabel("To date (Kolkata)")).toBeVisible();
+    await page.getByLabel("From date (Kolkata)").fill("2026-12-01");
+    await page.getByLabel("To date (Kolkata)").fill("2026-12-08");
+    await page.getByRole("button", { name: "Apply filters" }).click();
+    await expect(page).toHaveURL((url) =>
+      url.searchParams.get("from") === "2026-12-01" && url.searchParams.get("to") === "2026-12-08",
+    );
+    await expect(page.getByLabel("From date (Kolkata)")).toHaveValue("2026-12-01");
+    await expect(page.getByLabel("To date (Kolkata)")).toHaveValue("2026-12-08");
     await expect(page.getByRole("link", { name: "Open COD reconciliation" }).first()).toBeVisible();
 
     const reportPages = [
