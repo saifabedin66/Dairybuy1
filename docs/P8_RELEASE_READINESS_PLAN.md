@@ -16,9 +16,10 @@ Each task is implemented and reviewed separately. Run the relevant checks and in
    - Fix contradictory confirmation tokens and ensure every production write workflow requires its exact environment/branch/approval gate.
    - Add offline/static regression tests for migration manifest generation, prefix checks, unexpected aliases, stale counts and confirmation-token mismatches.
    - Do not dispatch production workflows or access/write hosted databases.
-3. **P8.3 — Admin E2E completeness** (NEXT)
-   - Add authenticated Primary Admin browser coverage for Reports, report filters/CSV exports, COD reconciliation navigation, Inventory report, Refunds & Wallet report, Settings inventory and denial for anonymous/customer sessions.
-   - Keep tests on disposable local Supabase only.
+3. **P8.3 — Admin E2E completeness** (COMPLETE)
+   - Added authenticated Primary Admin browser coverage for Reports, report filters/CSV exports, COD reconciliation navigation, Inventory report, Refunds & Wallet report, Settings inventory and denial for anonymous/customer sessions.
+   - Strengthened CSV assertions for all six exportable reports: exact filename, expected header fields and date-filter columns where the export schema includes them.
+   - Tests run on disposable local Supabase only.
 4. **P8.4 — Mobile and accessibility**
    - Exercise Admin navigation and critical report/settings screens at phone and tablet viewports.
    - Add automated accessibility checks for key customer and Admin routes; cover labels, keyboard access, focus, landmarks, contrast-sensitive semantics and error announcements.
@@ -33,6 +34,16 @@ Each task is implemented and reviewed separately. Run the relevant checks and in
    - Produce exact release notes, migration manifest, rollback/recovery checklist, deployment sequence, health checks and post-release smoke plan.
    - Final P8 PR must have green exact-head CI and complete diff/security review. Merge requires owner approval; production rollout still requires separate explicit approval.
 
+
+## P8.3 closeout evidence (2026-12-08)
+
+- Exact reviewed PR head: `2ecd93e625e1eb0b816c59ef99503ed196b58eb4` on `feat/p8-release-readiness`.
+- Auth PR checks run `48027249608` and Storefront performance regression run `48027249614`; both concluded `success` on this exact head.
+- Auth PR checks jobs `verify`, `database-rbac` and `auth-e2e` all concluded `success`.
+- The Primary Admin Reports and Settings E2E step passed, including all six report pages and CSV downloads, report filters, COD reconciliation navigation, Settings inventory and anonymous/customer access denial.
+- The updated CSV assertions verified each export's filename and report-specific header; date columns were checked where present in that report's CSV schema.
+- The full disposable local Supabase database/RLS suite, lint, typecheck, unit tests, build, customer/Admin browser journeys and storefront performance smoke all passed.
+- No production database, hosted migration, deployment, DNS/hosting change or live customer data was accessed or changed.
 
 ## P8.2 closeout evidence (2026-12-08)
 
