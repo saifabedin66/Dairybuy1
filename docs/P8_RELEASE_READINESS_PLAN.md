@@ -20,9 +20,12 @@ Each task is implemented and reviewed separately. Run the relevant checks and in
    - Added authenticated Primary Admin browser coverage for Reports, report filters/CSV exports, COD reconciliation navigation, Inventory report, Refunds & Wallet report, Settings inventory and denial for anonymous/customer sessions.
    - Strengthened CSV assertions for all six exportable reports: exact filename, expected header fields and date-filter columns where the export schema includes them.
    - Tests run on disposable local Supabase only.
-4. **P8.4 — Mobile and accessibility**
-   - Exercise Admin navigation and critical report/settings screens at phone and tablet viewports.
-   - Add automated accessibility checks for key customer and Admin routes; cover labels, keyboard access, focus, landmarks, contrast-sensitive semantics and error announcements.
+4. **P8.4 — Mobile and accessibility** (COMPLETE)
+   - Added `e2e/p8-mobile-accessibility.spec.ts` for customer login and Primary Admin phone/tablet journeys.
+   - Verified accessible labels/autocomplete, keyboard focus, password-toggle state, error announcements, landmarks, no horizontal overflow and Reports navigation contrast.
+   - Improved mobile Admin navigation with explicit accessible labels, 44px minimum touch targets and visible keyboard focus.
+   - Exact-head Auth PR checks run `48037885316` and Storefront performance regression run `48037885243` passed on `afa98d83d8a11d4ae78341357010647f78ad6aad`; Auth jobs `verify`, `database-rbac`, `auth-e2e` and performance job `load-smoke` all succeeded.
+   - Supabase startup exclusion regression guard now rejects legacy `inbucket` in favour of current CLI service name `mailpit`.
 5. **P8.5 — Security/RLS and regression**
    - Re-run and extend database/RBAC/RLS, SECURITY DEFINER, grants, customer isolation, audit immutability and CSV access checks.
    - Review dependency advisories and secret-handling boundaries; never print secret values or expose them in client bundles/logs.
@@ -34,6 +37,16 @@ Each task is implemented and reviewed separately. Run the relevant checks and in
    - Produce exact release notes, migration manifest, rollback/recovery checklist, deployment sequence, health checks and post-release smoke plan.
    - Final P8 PR must have green exact-head CI and complete diff/security review. Merge requires owner approval; production rollout still requires separate explicit approval.
 
+
+## P8.4 closeout evidence (2026-12-08)
+
+- Exact reviewed PR head: `afa98d83d8a11d4ae78341357010647f78ad6aad`.
+- Auth PR checks run `48037885316` and Storefront performance regression run `48037885243`; both concluded `success` on this exact head.
+- Auth jobs `verify`, `database-rbac`, `auth-e2e` and performance job `load-smoke` all concluded `success`.
+- The new mobile/accessibility browser suite passed for customer login at 390×844, Primary Admin reports/settings/COD routes at 390×844 and Admin reports at 768×1024.
+- The E2E contrast helper supports CSS Color 4 values through browser canvas parsing and handles SVG/HTML element types correctly.
+- Workflow Supabase startup now excludes Mailpit using the Supabase CLI 3.5.0 service identifier; a regression guard rejects the obsolete `inbucket` name.
+- No production database, hosted migration, deployment, DNS/hosting change or live customer data was accessed or changed.
 
 ## P8.3 closeout evidence (2026-12-08)
 
