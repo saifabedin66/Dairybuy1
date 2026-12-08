@@ -56,6 +56,14 @@ export function compareMigrationPrefix(localVersions, remoteVersions) {
   return localVersions.slice(remoteVersions.length);
 }
 
+export function assertExactMigrationParity(localVersions, remoteVersions) {
+  const pending = compareMigrationPrefix(localVersions, remoteVersions);
+  if (pending.length > 0) {
+    throw new Error(`Remote migration history is behind by ${pending.length} migration(s): ${pending.join(",")}`);
+  }
+  return true;
+}
+
 function argumentValue(args, name) {
   const index = args.indexOf(name);
   return index < 0 ? null : args[index + 1] ?? null;
@@ -84,9 +92,7 @@ async function main() {
   const remoteContents = await readFile(path.resolve(remoteFile), "utf8");
   const remoteVersions = parseVersionManifest(remoteContents);
   const pending = compareMigrationPrefix(localVersions, remoteVersions);
-  if (requireExact && pending.length > 0) {
-    throw new Error(`Remote migration history is behind by ${pending.length} migration(s): ${pending.join(",")}`);
-  }
+  if (requireExact) assertExactMigrationParity(localVersions, remoteVersions);
 
   process.stdout.write(
     [
