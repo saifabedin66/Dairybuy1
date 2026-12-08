@@ -1,8 +1,8 @@
 # Dairybuy Admin P0–P8 Execution Plan
 
-Status: P0–P7 AUTHORIZED; P8 ROADMAP ONLY
+Status: P0–P8 AUTHORIZED (P8 owner approval received 2026-12-08)
 Long-term roadmap: P0 through P8, subject to phase-specific owner approval.
-Currently authorized implementation scope: P0–P7. P8 remains roadmap-only and requires separate explicit owner approval.
+Currently authorized implementation scope: P0–P8. P8 owner approval was explicitly received on 2026-12-08. Production migration and deployment remain separately gated.
 Repository: saifabedin66/Dairybuy1
 Production branch: main
 Long-lived P5 closeout branch: feat/p5-closeout (created from merged main because the former pre-squash branch diverged)
@@ -13,10 +13,10 @@ Runtime: Next.js, Node.js 22.x, Supabase
 ## 1. Locked Git workflow
 
 - P6 PR #3 (`feat/p5-closeout`) merged into `main` on 2026-12-07 at `525573a2520bb1925c3eb1c8bb0af4f5cc27844c`.
-- P7 planning/audit documentation remains on `feat/p7-reports-settings`; P7.1/P7.2 prerequisites and P7.3 report modules are carried on `feat/p7-3-orders-sales-report`, created from the merged P6 `main` baseline.
+- P7.1–P7.6 implementation is complete and merged. Expanded P7.3 reporting was squash-merged via PR #11 as `1e39f0cde2eedf366d3b6783c2519ab86e5e9adc` on 2026-12-08.
 - The former `feat/admin-p0-p8` branch diverged after PR #1 was squash-merged; do not force-reset or reuse that history.
 - Commit each completed logical phase to the current authorized branch.
-- P7.1 PR #4 and P7.2 PR #5 are merged to `main`. P7.3 PR #6 is open; its branch has been reconciled with the current `main` ancestry and the new merge head requires fresh CI validation.
+- P7.1–P7.6 are merged to `main`; PR #11 completed the expanded P7.3 reporting scope. Post-merge `main` checks for commit `1e39f0cde2eedf366d3b6783c2519ab86e5e9adc` passed `Auth PR checks` and `Production health verification`.
 - After every phase, run and record relevant lint, typecheck, unit, database/RLS, integration and regression tests.
 - Review the phase results with the project owner before moving to the next phase.
 - Do not merge intermediate phase work into `main`.
@@ -41,7 +41,7 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 3. Phase roadmap and exit criteria
 
-**Scope control (2026-12-07):** P0–P6 implementation is complete and merged. The owner explicitly authorized P7 on 2026-12-07. P8 remains roadmap-only and requires separate explicit owner approval.
+**Scope control (2026-12-08):** P0–P7 implementation is complete and merged. The owner explicitly authorized P8 on 2026-12-08. P8 is active on `feat/p8-release-readiness`. Production migration, production deployment, DNS/hosting changes and live data changes remain separately gated.
 
 ### P0 — Security and database readiness
 - Reconcile migration files and migration ledgers across GitHub, Supabase Dev and Supabase Production.
