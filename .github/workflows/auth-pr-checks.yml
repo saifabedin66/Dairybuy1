@@ -7,6 +7,7 @@ on:
     branches: [main, import/dairybuy-source-audit]
     paths:
       - "src/**"
+      - "scripts/**"
       - "e2e/**"
       - "src/components/**"
       - "src/lib/**"
@@ -64,6 +65,9 @@ jobs:
 
       - name: Test bounded Supabase startup retry contract
         run: bash .github/scripts/test-start-supabase-with-retry.sh
+
+      - name: Test migration manifest and exact-prefix guards
+        run: npm run test:migrations
 
       - name: Set up Go for actionlint
         uses: actions/setup-go@v6
