@@ -26,17 +26,43 @@ Each task is implemented and reviewed separately. Run the relevant checks and in
    - Improved mobile Admin navigation with explicit accessible labels, 44px minimum touch targets and visible keyboard focus.
    - Exact-head Auth PR checks run `48037885316` and Storefront performance regression run `48037885243` passed on `afa98d83d8a11d4ae78341357010647f78ad6aad`; Auth jobs `verify`, `database-rbac`, `auth-e2e` and performance job `load-smoke` all succeeded.
    - Supabase startup exclusion regression guard now rejects legacy `inbucket` in favour of current CLI service name `mailpit`.
-5. **P8.5 — Security/RLS and regression**
-   - Re-run and extend database/RBAC/RLS, SECURITY DEFINER, grants, customer isolation, audit immutability and CSV access checks.
-   - Review dependency advisories and secret-handling boundaries; never print secret values or expose them in client bundles/logs.
-6. **P8.6 — Performance and deployment compatibility**
-   - Review storefront/Admin performance budgets and current performance workflow evidence.
-   - Validate Node 22 / Next.js standalone or standard Node server assumptions against Hostinger's supported deployment model using read-only checks.
-   - Reconcile release checklist facts with current repository state and mark all unverified hosted facts explicitly.
-7. **P8.7 — Release documentation and final gate**
-   - Produce exact release notes, migration manifest, rollback/recovery checklist, deployment sequence, health checks and post-release smoke plan.
+5. **P8.5 — Security/RLS and regression** (IMPLEMENTED; exact-head CI revalidation in progress)
+   - Disposable local schema lint passed; Supabase security advisor reported no issues.
+   - Database/RBAC regression job passed, including Primary Admin boundary, customer isolation, sensitive grants, SECURITY DEFINER and audit immutability coverage.
+   - Added server-only guards to the service-role client and storefront server loader, plus a static regression test. SUPABASE_SERVICE_ROLE_KEY remains server-side; no secret values were read or logged.
+   - Full npm audit initially found two transitive dev-tool advisories: cross-spawn critical and minimatch low. Production-only audit reported zero vulnerabilities. PR lockfile now pins patched cross-spawn@7.1.1 and minimatch@11.0.10; npm ci passed after the lockfile update.
+   - Hostinger's periodic scanner also reported additional dev-tool findings on the older deployed artifact (js-yaml and flatted); those findings are recorded under P8.6 for source/deployed-artifact reconciliation and must not be silently treated as cleared by the repository npm audit.
+6. **P8.6 — Performance and deployment compatibility** (COMPATIBILITY VERIFIED; DEPLOYMENT SOURCE BLOCKER FOUND)
+   - Storefront performance regression workflow passed on the reviewed branch commits.
+   - Read-only Hostinger inspection confirms Node 22, Next.js app type, npm, build script and .next output are configured; environment variable names are present with values masked.
+   - Hostinger's automatic deployment is currently connected to aryankhanstudent19-a11y/Dairybuy1 main, while this P8 PR is in saifabedin66/Dairybuy1. Merging PR #12 in the latter repository will not update the currently connected Hostinger source unless that integration is deliberately reconciled.
+   - Hostinger's current deployed build is from 2026-12-03 at commit 331146d4a4e48585a1b8878b5740ae0f64e4d088; runtime logs contain repeated outbound redirect-fetch failures and COD stock rejections for sweet-firni-1pc. These are production observations only; no live data or settings were changed.
+   - Hostinger's periodic scan reports cross-spawn@7.0.6 (critical), js-yaml@4.3.2 (high), flatted@3.4.4 (high) and minimatch@11.0.9 (low) on the deployed artifact. The scanner says these are not auto-patchable and may lag; source/deployed lockfile reconciliation remains a release task.
+7. **P8.7 — Release documentation and final gate** (IN PROGRESS)
+   - Produce exact release notes, ordered migration manifest, rollback/recovery checklist, deployment-source reconciliation steps, health checks and post-release smoke plan.
    - Final P8 PR must have green exact-head CI and complete diff/security review. Merge requires owner approval; production rollout still requires separate explicit approval.
 
+
+## P8.5–P8.6 audit evidence (2026-12-08)
+
+### Repository security and dependency review
+- Added server-only as a locked production marker dependency and imported it from src/lib/supabase/admin.ts and src/lib/services/storefront-server.ts.
+- Added scripts/verify-server-only-boundaries.test.mjs to assert both privileged modules remain server-only and the service-role key is not read from a public-prefixed variable.
+- The static boundary test passed in CI; locked dependency installation also passed after the transitive lockfile update.
+- The full npm audit before remediation identified cross-spawn@7.0.6 (critical; Windows command-injection advisories) and minimatch@11.0.9 (low; matcher-cache poisoning advisory), both transitive development dependencies. npm audit --omit=dev reported zero production dependency vulnerabilities.
+- Updated the lockfile to cross-spawn@7.1.1 and minimatch@11.0.10; a subsequent npm ci succeeded. Final audit counts are being rechecked on the current exact PR head.
+- Disposable local supabase db lint --schema public --fail-on error reported no schema errors. supabase db advisors --type security --fail-on error reported no issues.
+- Database/RBAC job passed on the P8 security audit run, including the 16-check customer/Admin boundary test and 52-check single Primary Admin security boundary test, followed by the full RLS/security regression sequence.
+- No Production database or live secrets were queried or changed.
+
+### Hostinger deployment compatibility and live-source reconciliation
+- Hostinger read-only website listing identifies dairybuy.com as an enabled Node.js website.
+- Stored build settings: Node.js 22, Next.js app, npm, build script build, output directory .next, Node runtime; latest recorded build state was completed.
+- Masked environment-variable inventory confirms configured key names including NEXT_PUBLIC_SITE_URL, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and CRON_SECRET. Values were not retrieved.
+- Hostinger Git auto-deployment is enabled for aryankhanstudent19-a11y/Dairybuy1 on main, latest recorded commit 331146d4a4e48585a1b8878b5740ae0f64e4d088. P8 PR #12 belongs to saifabedin66/Dairybuy1; the source mismatch is a release blocker until the intended repository connection is confirmed and deliberately reconciled.
+- Hostinger's latest deployment timestamp is 2026-12-03. Its periodic dependency scan reports deployed-artifact findings for cross-spawn@7.0.6, js-yaml@4.3.2, flatted@3.4.4 and minimatch@11.0.9. The scanner marks these as not auto-patchable and warns that scan data can lag. The current branch fixes the npm-audit findings for cross-spawn and minimatch; js-yaml/flatted still require explicit source/deployed-artifact triage before declaring the deployed build clean.
+- Runtime logs (read-only, last 24h) include repeated Next.js redirect-response fetch failed messages and COD order rejections due to insufficient stock for sweet-firni-1pc. These observations need a targeted live smoke/ops review; they were not changed in this phase.
+- No Hostinger build, restart, environment update, deployment, repository integration change, DNS edit, production migration, scheduler call or live inventory/order mutation was performed.
 
 ## P8.4 closeout evidence (2026-12-08)
 
