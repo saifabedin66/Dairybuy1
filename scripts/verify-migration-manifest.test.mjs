@@ -120,7 +120,7 @@ const legacyRepairWorkflow = readFileSync(
 
 test("pending Production apply confirmation description matches its execution gate", () => {
   const describedToken = pendingApplyWorkflow.match(
-    /confirm_pending_apply:\s*\n\s*description: "Type ([^"]+)"/,
+    /confirm_pending_apply:\s*\n\s*description: "Type ([A-Z0-9-]+)/,
   )?.[1];
   const requiredToken = pendingApplyWorkflow.match(
     /inputs\.confirm_pending_apply == '([^']+)'/,
