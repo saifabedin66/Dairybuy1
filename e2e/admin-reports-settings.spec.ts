@@ -47,7 +47,7 @@ test.describe("Primary Admin reports and settings", () => {
         page.getByRole("link", { name: "Download CSV" }).click(),
       ]);
 
-      expect(download.suggestedFilename()).toMatch(/\\.csv$/);
+      expect(download.suggestedFilename()).toMatch(/\.csv$/);
       const filePath = await download.path();
       if (!filePath) throw new Error(`${report.path} CSV download did not produce a file.`);
       const csv = await readFile(filePath, "utf8");
