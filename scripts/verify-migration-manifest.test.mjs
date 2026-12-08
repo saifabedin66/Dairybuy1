@@ -120,21 +120,21 @@ const legacyRepairWorkflow = readFileSync(
 
 test("pending Production apply confirmation description matches its execution gate", () => {
   const describedToken = pendingApplyWorkflow.match(
-    /confirm_pending_apply:\\s*\\n\\s*description: "Type ([^"]+)"/,
+    /confirm_pending_apply:\s*\n\s*description: "Type ([^"]+)"/,
   )?.[1];
   const requiredToken = pendingApplyWorkflow.match(
-    /inputs\\.confirm_pending_apply == '([^']+)'/,
+    /inputs\.confirm_pending_apply == '([^']+)'/,
   )?.[1];
   assert.ok(describedToken, "confirmation description must exist");
   assert.equal(describedToken, requiredToken);
   assert.match(pendingApplyWorkflow, /EXPECTED_PENDING_VERSIONS/);
   assert.match(pendingApplyWorkflow, /environment: production/);
-  assert.match(pendingApplyWorkflow, /test "\\$remote_count" -gt 0/);
-  assert.match(pendingApplyWorkflow, /test "\\$public_table_count" -gt 0/);
+  assert.match(pendingApplyWorkflow, /test "\$remote_count" -gt 0/);
+  assert.match(pendingApplyWorkflow, /test "\$public_table_count" -gt 0/);
 });
 
 test("first-install workflow is main-only and refuses non-empty targets", () => {
-  assert.match(firstInstallWorkflow, /github\\.ref == 'refs\\/heads\\/main'/);
+  assert.match(firstInstallWorkflow, /github\.ref == 'refs\/heads\/main'/);
   assert.match(firstInstallWorkflow, /APPLY-FIRST-INSTALL-TO-EMPTY-PRODUCTION/);
   assert.match(firstInstallWorkflow, /migration_count/);
   assert.match(firstInstallWorkflow, /public_table_count/);
@@ -150,7 +150,7 @@ test("read-only migration parity workflow requires exact equality and never appl
 test("legacy Production history repair cannot access secrets or write to the database", () => {
   assert.match(legacyRepairWorkflow, /disabled/i);
   assert.match(legacyRepairWorkflow, /exit 1/);
-  assert.doesNotMatch(legacyRepairWorkflow, /secrets\\./);
+  assert.doesNotMatch(legacyRepairWorkflow, /secrets\./);
   assert.doesNotMatch(legacyRepairWorkflow, /supabase db push|migration repair|psql/);
 });
 
@@ -162,7 +162,7 @@ test("production workflows contain no stale fixed migration-count or pending-ver
     legacyRepairWorkflow,
   ]) {
     assert.doesNotMatch(workflow, /Expected (?:67|68|69) (?:reviewed )?migrations?/i);
-    assert.doesNotMatch(workflow, /test "\\$count" = "(?:67|68|69)"/);
+    assert.doesNotMatch(workflow, /test "\$count" = "(?:67|68|69)"/);
     assert.doesNotMatch(workflow, /20261128090000,20261130210000/);
     assert.doesNotMatch(workflow, /APPLY-ONE-PENDING-MIGRATION|APPLY-TWO-REVIEWED-MIGRATIONS/);
   }
