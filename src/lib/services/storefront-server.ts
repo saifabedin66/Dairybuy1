@@ -1,3 +1,4 @@
+import "server-only";
 import { unstable_cache } from "next/cache";
 import { singleFlight } from "@/lib/services/singleflight";
 import { getDatabaseCatalogue } from "@/lib/services/catalogue-db-service";
