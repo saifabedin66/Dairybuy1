@@ -9,19 +9,22 @@ function Metric({
   label,
   value,
   detail,
+  href,
 }: {
   label: string;
   value: number | string;
   detail: string;
+  href: string;
 }) {
   return (
-    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-      <p className="text-sm font-medium text-[#64748B]">{label}</p>
-      <p className="mt-2 text-3xl font-bold tracking-tight text-[#141923] tabular-nums">
-        {value}
-      </p>
-      <p className="mt-1 text-xs text-[#64748B]">{detail}</p>
-    </section>
+    <Link href={href} className="group rounded-2xl border border-slate-200 bg-white p-5 no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">
+      <p className="text-sm font-medium text-slate-600">{label}</p>
+      <p className="mt-2 text-3xl font-bold tracking-tight text-slate-950 tabular-nums">{value}</p>
+      <div className="mt-1 flex items-center justify-between gap-2">
+        <p className="text-xs text-slate-500">{detail}</p>
+        <span aria-hidden="true" className="text-sky-700 transition-transform group-hover:translate-x-1">→</span>
+      </div>
+    </Link>
   );
 }
 
@@ -37,14 +40,14 @@ function ModuleLink({
   return (
     <Link
       href={href}
-      className="group rounded-2xl border border-[#E2E8F0] bg-white p-5 no-underline shadow-sm transition hover:border-[#7DD3FC] hover:bg-[#F0F9FF]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
+      className="group rounded-2xl border border-slate-200 bg-white p-5 no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
     >
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-base font-bold text-[#141923]">{title}</h2>
-        <span aria-hidden="true" className="text-lg text-[#0284C7] transition-transform group-hover:translate-x-1">→</span>
+        <h2 className="text-base font-bold text-slate-950">{title}</h2>
+        <span aria-hidden="true" className="text-lg text-sky-700 transition-transform group-hover:translate-x-1">→</span>
       </div>
-      <p className="mt-2 text-sm leading-6 text-[#64748B]">{description}</p>
-      <span className="mt-4 inline-flex min-h-10 items-center text-sm font-semibold text-[#0284C7]">
+      <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
+      <span className="mt-4 inline-flex min-h-10 items-center text-sm font-semibold text-sky-700">
         Open module
       </span>
     </Link>
@@ -74,106 +77,80 @@ export default async function AdminHomePage() {
 
   return (
     <main className="db-page min-h-[70vh] py-(--section-y)">
-      <Container className="max-w-6xl">
+      <Container className="max-w-7xl">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold tracking-[0.16em] text-[#0284C7] uppercase">
-              Dairybuy · Operations
+            <p className="text-xs font-semibold tracking-[0.16em] text-sky-700 uppercase">
+              Dairybuy · Operations workspace
             </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#141923] sm:text-4xl">
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
               Admin dashboard
             </h1>
-            <p className="mt-2 text-sm text-[#64748B]">
-              Daily order and subscription delivery overview
+            <p className="mt-2 text-sm text-slate-600">
+              Live operational queues for orders and subscription deliveries
             </p>
           </div>
           <Link
-            href="/account"
-            className="inline-flex min-h-10 items-center rounded-xl border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-[#334155] no-underline hover:bg-[#F8FAFC]"
+            href="/"
+            className="inline-flex min-h-10 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 no-underline transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
           >
-            Back to account
+            View customer website
           </Link>
         </header>
 
-        <section aria-label="Operations overview" className="grid gap-3 sm:grid-cols-3">
+        <section aria-label="Live operations overview" className="grid gap-3 sm:grid-cols-3">
           <Metric
             label="Open one-time orders"
             value={metricsError ? "—" : ordersResult.count ?? 0}
-            detail="Placed, confirmed and in preparation"
+            detail="Open order queue"
+            href="/admin/orders"
           />
           <Metric
             label="Upcoming deliveries"
             value={metricsError ? "—" : scheduledResult.count ?? 0}
-            detail="Scheduled, assigned or out for delivery"
+            detail="Subscription delivery queue"
+            href="/admin/subscription-deliveries"
           />
           <Metric
             label="Failed deliveries"
             value={metricsError ? "—" : failedResult.count ?? 0}
-            detail="Requires operations review"
+            detail="Needs operations review"
+            href="/admin/subscription-deliveries"
           />
         </section>
 
         {metricsError ? (
           <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-            Some live counts are temporarily unavailable. Open the relevant module to inspect its queue.
+            Some live counts are temporarily unavailable. The dash indicates unavailable data, not a zero count. Open the relevant module to inspect its queue.
           </p>
         ) : null}
 
         <section className="mt-9">
           <div className="mb-4">
-            <h2 className="text-xl font-bold text-[#141923]">Operations modules</h2>
-            <p className="mt-1 text-sm text-[#64748B]">
-              Existing protected workflows. Access remains limited to the single primary Dairybuy Admin.
+            <h2 className="text-xl font-bold text-slate-950">Operations modules</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Admin actions use the existing protected workflows and audited database operations.
             </p>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            <ModuleLink
-              href="/admin/reports"
-              title="Reports & analytics"
-              description="Review date-filtered one-time order counts and gross order value, with COD reconciliation kept separate from wallet credit."
-            />
-            <ModuleLink
-              href="/admin/orders"
-              title="One-time orders"
-              description="Review COD orders, filter by date, delivery slot, service area and status, then open individual order details."
-            />
-            <ModuleLink
-              href="/admin/subscription-deliveries"
-              title="Subscription deliveries"
-              description="Review generated subscription deliveries, inspect customer delivery details and process guarded dispatch outcomes."
-            />
-            <ModuleLink
-              href="/admin/inventory"
-              title="Physical inventory"
-              description="Record vendor receipts, manage audited stock adjustments and review available, reserved and free stock by service area."
-            />
-            <ModuleLink
-              href="/admin/customers"
-              title="Customer management"
-              description="Search registered customer accounts, review contact details and inspect recent authentication activity."
-            />
-            <ModuleLink
-              href="/admin/catalogue"
-              title="Catalogue management"
-              description="Manage product categories, products, variants, pack sizes and image references."
-            />
-            <ModuleLink
-              href="/admin/vendors"
-              title="Vendor management"
-              description="Manage internal milk suppliers, approval state and vendor-product mappings."
-            />
-            <ModuleLink
-              href="/admin/pricing"
-              title="Vendor pricing"
-              description="Review current and historical vendor rates, effective dates and customer-facing totals."
-            />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <ModuleLink href="/admin/orders" title="One-time orders" description="Review COD orders, filter by date, delivery slot, area and status, and open order details." />
+            <ModuleLink href="/admin/subscription-deliveries" title="Subscription deliveries" description="Inspect generated delivery runs, customer delivery details and guarded dispatch outcomes." />
+            <ModuleLink href="/admin/customers" title="Customers" description="Search customer accounts and review contact details and recent account activity." />
+            <ModuleLink href="/admin/catalogue" title="Catalogue" description="Manage product categories, products, variants, pack sizes and image references." />
+            <ModuleLink href="/admin/vendors" title="Vendors" description="Manage internal supplier records and vendor-to-product mappings." />
+            <ModuleLink href="/admin/pricing" title="Vendor pricing" description="Review current and historical vendor rates and effective pricing." />
+            <ModuleLink href="/admin/inventory" title="Physical inventory" description="Record receipts, audited stock adjustments and review available and reserved stock. Milk remains outside this physical-stock ledger." />
+            <ModuleLink href="/admin/cod" title="COD & cash" description="Review cash collection, verification, discrepancies and handover records." />
+            <ModuleLink href="/admin/subscription-refunds" title="Refunds" description="Review subscription cancellation calculations and approved customer wallet credits." />
+            <ModuleLink href="/admin/reports" title="Reports & analytics" description="Review order, subscription, product, delivery, inventory, COD and wallet reporting with financial measures kept distinct." />
+            <ModuleLink href="/admin/settings" title="Settings inventory" description="Inspect reviewed stored settings and their runtime ownership. This page is read-only." />
           </div>
         </section>
 
-        <section className="mt-8 rounded-2xl border border-[#BAE6FD] bg-[#F0F9FF] p-5">
-          <h2 className="text-sm font-bold text-[#075985]">Operational access policy</h2>
-          <p className="mt-2 text-sm leading-6 text-[#0C4A6E]">
-            This dashboard does not grant new staff permissions or perform financial reconciliation. Inventory, procurement, cash handover, role management and reporting will be added only after their database authorization and audit workflows are complete.
+        <section className="mt-8 rounded-2xl border border-sky-100 bg-sky-50 p-5">
+          <h2 className="text-sm font-bold text-sky-950">Dairybuy operating model</h2>
+          <p className="mt-2 text-sm leading-6 text-sky-900">
+            Dairybuy is centrally managed: vendors are internal suppliers, not marketplace sellers. Customer orders, subscriptions, delivery outcomes, COD collections and wallet credits remain separate operational and financial records. Admin does not expose staff-role creation or unrestricted settings editing.
           </p>
         </section>
       </Container>
