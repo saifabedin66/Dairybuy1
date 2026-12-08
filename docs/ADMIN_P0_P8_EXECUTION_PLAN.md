@@ -103,11 +103,11 @@ Exit: COD collection/closeout, package settlement, allocation, cancellation, ref
 - Admin settings with validation, authorization and audit trail.
 Exit: report totals reconcile to source records; exports enforce Admin access; settings changes are audited.
 
-### P8 — Final verification and release readiness
+### P8 — Final verification and release readiness (OWNER APPROVED 2026-12-08)
 - Full Admin E2E, mobile, security, RLS, regression, accessibility and performance checks.
-- Review migrations, secrets, dependency warnings and Hostinger deployment compatibility.
+- Review migration-chain safety, production workflow guards, secret exposure/configuration boundaries, dependency warnings and Hostinger deployment compatibility.
 - Prepare final release notes and production runbook.
-Exit: all phase gates pass, final PR CI is green, owner approves final squash merge and separately authorizes production rollout.
+Exit: all phase gates pass, final P8 PR CI is green, owner approves final squash merge and separately authorizes production rollout.
 
 ## 4. Phase execution protocol
 
@@ -140,7 +140,7 @@ No production deployment or migration is part of routine phase completion. The f
 - PR #2 is merged and closed; PR #1 is also merged and closed. P0–P5 are now on `main`.
 - Both completion and failure RPCs reject stale physical reservation movements on centrally supplied milk before inventory mutation; disposable database behavioral regression passes.
 - No production deployment, hosted Supabase migration, scheduler configuration, or production setting was changed. The former `feat/admin-p0-p8` branch remains untouched.
-- P6 COD-only implementation is authorized; Razorpay/online payments are explicitly excluded. P7 is authorized; P8 remains roadmap-only.
+- P6 COD-only implementation is merged; Razorpay/online payments remain explicitly excluded. P7 is complete and merged. P8 was explicitly authorized by the owner on 2026-12-08 and is active on `feat/p8-release-readiness`.
 
 
 ## P6.4 implementation closeout (2026-12-06)
