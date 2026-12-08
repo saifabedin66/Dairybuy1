@@ -271,7 +271,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
     await page.getByRole('button', { name: 'Sign in to Admin' }).click();
 
-    await expect(page.getByRole('alert')).toContainText('Admin access is not enabled for this account');
+    await expect(page.locator('p[role="alert"]')).toContainText('Admin access is not enabled for this account');
     await page.goto('/admin');
     await expect(page).toHaveURL((url) =>
       url.origin === appOrigin && url.pathname === '/admin/login' && url.searchParams.get('next') === '/admin',
