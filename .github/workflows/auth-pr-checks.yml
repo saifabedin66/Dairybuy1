@@ -555,7 +555,7 @@ jobs:
           exit 1
 
       - name: Run customer authentication and checkout browser tests
-        run: npx playwright test --grep-invert "Customer subscription checkout|Customer subscription lifecycle and isolation|primary Admin can update catalogue metadata|Dairybuy full customer-facing one-time COD journey|Primary Admin P3 mobile operations|Primary Admin subscription delivery queue"
+        run: npx playwright test --grep-invert "Customer subscription checkout|Customer subscription lifecycle and isolation|primary Admin can update catalogue metadata|Dairybuy full customer-facing one-time COD journey|Primary Admin P3 mobile operations|Primary Admin subscription delivery queue|Primary Admin reports and settings"
 
       - name: Run mobile touch and navigation smoke tests
         run: npx playwright test e2e/mobile-touch-smoke.spec.ts
@@ -691,6 +691,9 @@ jobs:
 
       - name: Run primary Admin catalogue, vendor and pricing browser journey
         run: npx playwright test e2e/admin-p2-happy-path.spec.ts
+
+      - name: Run Primary Admin reports and settings E2E
+        run: npx playwright test e2e/admin-reports-settings.spec.ts
 
       - name: Assert the customer COD lifecycle persisted exactly as expected
         shell: bash
