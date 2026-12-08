@@ -5,6 +5,9 @@ const mocks = vi.hoisted(() => ({
   getAdminReportingOrderStatusBreakdown: vi.fn(),
   getAdminReportingProductSummary: vi.fn(),
   getAdminReportingSubscriptionSummary: vi.fn(),
+  getAdminReportingDeliverySummary: vi.fn(),
+  getAdminReportingInventorySummary: vi.fn(),
+  getAdminReportingRefundsWalletSummary: vi.fn(),
 }));
 
 vi.mock("@/lib/services/admin-reporting", () => ({
@@ -18,6 +21,13 @@ vi.mock("@/lib/services/admin-product-reporting", () => ({
 }));
 vi.mock("@/lib/services/admin-subscription-reporting", () => ({
   getAdminReportingSubscriptionSummary: mocks.getAdminReportingSubscriptionSummary,
+}));
+vi.mock("@/lib/services/admin-delivery-reporting", () => ({
+  getAdminReportingDeliverySummary: mocks.getAdminReportingDeliverySummary,
+}));
+vi.mock("@/lib/services/admin-inventory-wallet-reporting", () => ({
+  getAdminReportingInventorySummary: mocks.getAdminReportingInventorySummary,
+  getAdminReportingRefundsWalletSummary: mocks.getAdminReportingRefundsWalletSummary,
 }));
 
 import { GET } from "./route";
@@ -62,6 +72,29 @@ describe("GET /api/admin/reports/export", () => {
         line_value_paise: 17000,
         fallback_value_line_count: 0,
       }],
+    });
+    mocks.getAdminReportingDeliverySummary.mockResolvedValue({
+      ok: true,
+      data: [
+        { sales_channel: "one_time", delivery_status: "delivered", delivery_count: 2 },
+        { sales_channel: "subscription", delivery_status: "skipped", delivery_count: 1 },
+      ],
+    });
+    mocks.getAdminReportingInventorySummary.mockResolvedValue({
+      ok: true,
+      data: [
+        { section: "stock_snapshot", movement_type: null, record_count: 0, quantity_delta: 0, inventory_sku_count: 4, on_hand_units: 35, available_units: 30, reserved_units: 5, safety_stock_units: 8, below_safety_count: 1 },
+        { section: "movement", movement_type: "receipt", record_count: 2, quantity_delta: 12, inventory_sku_count: 4, available_units: 30, reserved_units: 5, safety_stock_units: 8, below_safety_count: 1 },
+      ],
+    });
+    mocks.getAdminReportingRefundsWalletSummary.mockResolvedValue({
+      ok: true,
+      data: {
+        refund_request_count: 3, pending_request_count: 1, approved_request_count: 1, rejected_request_count: 1,
+        requested_amount_paise: 9000, approved_request_amount_paise: 3000, rejected_request_amount_paise: 2000,
+        wallet_credit_count: 1, wallet_credit_paise: 3000, wallet_debit_count: 1, wallet_debit_paise: 1000,
+        current_wallet_liability_paise: 2000, lifetime_wallet_ledger_net_paise: 2000, wallet_reconciliation_delta_paise: 0,
+      },
     });
     mocks.getAdminReportingSubscriptionSummary.mockResolvedValue({
       ok: true,
@@ -185,6 +218,50 @@ describe("GET /api/admin/reports/export", () => {
     expect(csv).toContain("wallet_refund_credit_paise");
     expect(csv).toContain("5000");
     expect(csv).toContain("non_withdrawable_wallet_credit");
+  });
+
+  it("exports delivery outcomes with source channels and original status values", async () => {
+    const response = await GET(request(
+      "report=deliveries&from=2026-12-01&to=2026-12-07" +
+      "&area=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" +
+      "&slot=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    ));
+    const csv = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(mocks.getAdminReportingDeliverySummary).toHaveBeenCalledWith(filters);
+    expect(csv).toContain("one_time");
+    expect(csv).toContain("subscription");
+    expect(csv).toContain("delivered");
+    expect(csv).toContain("skipped");
+    expect(csv).toContain("delivery_date");
+  });
+
+  it("exports inventory stock snapshot and movement ledger rows", async () => {
+    const response = await GET(request("report=inventory&from=2026-12-01&to=2026-12-07&area=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"));
+    const csv = await response.text();
+    expect(response.status).toBe(200);
+    expect(mocks.getAdminReportingInventorySummary).toHaveBeenCalledWith({
+      fromDate: "2026-12-01", toDate: "2026-12-07", serviceAreaId: filters.serviceAreaId,
+    });
+    expect(csv).toContain("stock_snapshot");
+    expect(csv).toContain("receipt");
+    expect(csv).toContain("available_units");
+    expect(csv).toContain("12");
+  });
+
+  it("exports refund requests, wallet ledger activity and current liability distinctly", async () => {
+    const response = await GET(request("report=refunds-wallet&from=2026-12-01&to=2026-12-07"));
+    const csv = await response.text();
+    expect(response.status).toBe(200);
+    expect(mocks.getAdminReportingRefundsWalletSummary).toHaveBeenCalledWith({
+      fromDate: "2026-12-01", toDate: "2026-12-07",
+    });
+    expect(csv).toContain("approved_request_amount_paise");
+    expect(csv).toContain("wallet_credit_paise");
+    expect(csv).toContain("current_wallet_liability_paise");
+    expect(csv).toContain("wallet_reconciliation_delta_paise");
+    expect(csv).toContain("2000");
   });
 
   it("rejects an export above the 500-row cap rather than truncating", async () => {

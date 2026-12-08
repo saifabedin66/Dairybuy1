@@ -1980,6 +1980,39 @@ export type Database = {
         }[]
       }
 
+      get_admin_reporting_delivery_summary: {
+        Args: {
+          p_from_date: string
+          p_to_date: string
+          p_service_area_id?: string | null
+          p_delivery_slot_id?: string | null
+        }
+        Returns: {
+          sales_channel: string
+          delivery_status: string
+          delivery_count: number
+        }[]
+      }
+      get_admin_reporting_inventory_summary: {
+        Args: { p_from_date: string; p_to_date: string; p_service_area_id?: string | null }
+        Returns: {
+          section: string; movement_type: string | null; record_count: number; quantity_delta: number;
+          inventory_sku_count: number; on_hand_units: number; available_units: number; reserved_units: number;
+          safety_stock_units: number; below_safety_count: number
+        }[]
+      }
+      get_admin_reporting_refunds_wallet_summary: {
+        Args: { p_from_date: string; p_to_date: string }
+        Returns: {
+          refund_request_count: number; pending_request_count: number; approved_request_count: number;
+          rejected_request_count: number; requested_amount_paise: number;
+          approved_request_amount_paise: number; rejected_request_amount_paise: number;
+          wallet_credit_count: number; wallet_credit_paise: number; wallet_debit_count: number;
+          wallet_debit_paise: number; current_wallet_liability_paise: number;
+          lifetime_wallet_ledger_net_paise: number; wallet_reconciliation_delta_paise: number
+        }[]
+      }
+
       audit_inventory_reservations: {
         Args: never
         Returns: {

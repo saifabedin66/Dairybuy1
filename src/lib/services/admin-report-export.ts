@@ -1,4 +1,4 @@
-export type AdminReportExportType = "orders" | "products" | "subscriptions";
+export type AdminReportExportType = "orders" | "products" | "subscriptions" | "deliveries" | "inventory" | "refunds-wallet";
 
 export type AdminReportExportFilters = {
   fromDate: string;
@@ -22,4 +22,15 @@ export function buildAdminReportExportHref(
   if (filters.deliverySlotId) params.set("slot", filters.deliverySlotId);
 
   return `/api/admin/reports/export?${params.toString()}`;
+}
+
+/** Carries the shared reporting cohort into the canonical COD cash ledger. */
+export function buildAdminCodReportHref(filters: {
+  fromDate: string;
+  toDate: string;
+  serviceAreaId?: string | null;
+}): string {
+  const params = new URLSearchParams({ from: filters.fromDate, to: filters.toDate });
+  if (filters.serviceAreaId) params.set("area", filters.serviceAreaId);
+  return `/admin/cod?${params.toString()}`;
 }

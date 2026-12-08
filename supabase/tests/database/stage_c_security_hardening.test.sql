@@ -123,8 +123,8 @@ SELECT extensions.is(
    WHERE n.nspname='public'
      AND p.prosecdef
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  26,
-  'all twenty-six authenticated-callable public SECURITY DEFINER entry points remain present, including P6.4 package collection, refund request/review, wallet-aware checkout and all four guarded P7 reporting wrappers'
+  29,
+  'all twenty-nine authenticated-callable public SECURITY DEFINER entry points remain present, including P6.4 package collection, refund request/review, wallet-aware checkout and all seven guarded P7 reporting wrappers'
 );
 
 
