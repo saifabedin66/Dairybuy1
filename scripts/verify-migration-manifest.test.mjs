@@ -82,6 +82,16 @@ test("fails closed when a remote migration is missing or aliased", () => {
   );
 });
 
+test("fails closed when exact parity is required but remote is behind", () => {
+  const local = ["20261201000000", "20261202000000"];
+  const remote = ["20261201000000"];
+  const pending = compareMigrationPrefix(local, remote);
+  assert.equal(pending.length, 1);
+  assert.throws(() => {
+    if (pending.length > 0) throw new Error(`Remote migration history is behind by ${pending.length} migration(s)`);
+  }, /behind by 1 migration/);
+});
+
 test("fails closed when remote history is ahead of local source", () => {
   assert.throws(
     () => compareMigrationPrefix(
