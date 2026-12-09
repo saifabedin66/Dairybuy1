@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { Container } from "@/components/brand/Container";
 import { requireAdmin } from "@/lib/services/admin-authorization";
@@ -5,6 +6,7 @@ import {
   rejectVendorCollectionAction,
   reviewVendorCashHandoverAction,
   reviewVendorSettlementAction,
+  submitVendorCashHandoverAction,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -26,8 +28,11 @@ type Settlement = {
 };
 type Collection = {
   id: string; settlement_id: string; subscription_id: string; delivery_date: string;
-  amount_due_paise: number | string; amount_collected_paise: number | string | null; status: string;
+  delivery_id: string | null; amount_due_paise: number | string;
+  amount_collected_paise: number | string | null; status: string;
+  collected_by_staff_id: string | null; idempotency_key: string;
 };
+type HandoverItem = { collection_id: string };
 type Handover = {
   id: string; handover_number: string; business_date: string; staff_id: string;
   expected_amount_paise: number | string; received_amount_paise: number | string; status: string;
@@ -44,18 +49,21 @@ export default async function AdminSubscriptionVendorSettlementsPage({ searchPar
   const query = await searchParams;
   const { supabase } = await requireAdmin();
   const db = supabase as unknown as QueryClient;
-  const [settlementsResult, collectionsResult, handoversResult] = await Promise.all([
+  const [settlementsResult, collectionsResult, handoversResult, handoverItemsResult] = await Promise.all([
     db.from<Settlement>("subscription_vendor_change_settlements").select(
       "id,subscription_id,subscription_item_id,customer_id,old_vendor_id,new_vendor_id,effective_from,collection_delivery_date,quantity,eligible_delivery_count,difference_per_delivery_paise,total_difference_paise,settlement_direction,status,created_at"
     ).order("created_at", { ascending: false }).limit(100),
     db.from<Collection>("subscription_vendor_change_collections").select(
-      "id,settlement_id,subscription_id,delivery_date,amount_due_paise,amount_collected_paise,status"
-    ).order("delivery_date", { ascending: false }).limit(100),
+      "id,settlement_id,subscription_id,delivery_date,delivery_id,amount_due_paise,amount_collected_paise,status,collected_by_staff_id,idempotency_key"
+    ).order("delivery_date", { ascending: false }).limit(500),
     db.from<Handover>("subscription_vendor_change_cash_handovers").select(
       "id,handover_number,business_date,staff_id,expected_amount_paise,received_amount_paise,status"
     ).order("business_date", { ascending: false }).limit(100),
+    db.from<HandoverItem>("subscription_vendor_change_cash_handover_items").select(
+      "collection_id"
+    ).limit(500),
   ]);
-  if (settlementsResult.error || collectionsResult.error || handoversResult.error) {
+  if (settlementsResult.error || collectionsResult.error || handoversResult.error || handoverItemsResult.error) {
     throw new Error("Unable to load subscription vendor settlement records.");
   }
   const settlements = settlementsResult.data ?? [];
@@ -64,6 +72,10 @@ export default async function AdminSubscriptionVendorSettlementsPage({ searchPar
   const pendingWallet = settlements.filter((row) => row.status === "pending_admin_approval");
   const disputedCollections = collections.filter((row) => row.status === "disputed");
   const submittedHandovers = handovers.filter((row) => row.status === "submitted");
+  const handedOverIds = new Set((handoverItemsResult.data ?? []).map((row) => row.collection_id));
+  const availableHandoverCollections = collections.filter((row) =>
+    row.status === "collected" && row.amount_collected_paise !== null && !handedOverIds.has(row.id)
+  );
 
   return (
     <main className="db-page py-(--section-y)">
@@ -122,6 +134,37 @@ export default async function AdminSubscriptionVendorSettlementsPage({ searchPar
               </article>
             )) : <p className="rounded-xl border border-[#E2E8F0] bg-white p-4 text-sm text-[#64748B]">No disputed surcharge collections.</p>}
           </div>
+        </section>
+
+        <section className="mt-8">
+          <h2 className="text-xl font-bold text-[#141923]">Unhanded surcharge cash ({availableHandoverCollections.length})</h2>
+          <p className="mt-1 text-sm text-[#64748B]">Select collections for one staff member, delivery date, slot and service area. The database rejects mixed batches and duplicate handovers.</p>
+          {availableHandoverCollections.length ? (
+            <form action={submitVendorCashHandoverAction} className="mt-3 rounded-2xl border border-[#E2E8F0] bg-white p-4">
+              <div className="space-y-2">
+                {availableHandoverCollections.map((row) => (
+                  <label key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] p-3 text-sm">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <input type="checkbox" name="collectionIds" value={row.id} required={false} className="size-4" />
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-[#141923]">{row.delivery_date} · {row.subscription_id}</span>
+                        <span className="block text-xs text-[#64748B]">Staff {row.collected_by_staff_id ?? "Unknown"} · Delivery {row.delivery_id ?? "Unavailable"}</span>
+                      </span>
+                    </span>
+                    <span className="font-bold tabular-nums">{money(row.amount_collected_paise ?? 0)}</span>
+                  </label>
+                ))}
+              </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                <label className="grid gap-1 text-sm font-semibold text-[#141923]">Total cash physically handed over (₹)
+                  <input name="receivedAmountRupees" type="number" min="0" step="0.01" max="90071992547409.91" required className="min-h-11 rounded-xl border border-[#CBD5E1] px-3 font-normal" />
+                </label>
+                <input type="hidden" name="idempotencyKey" value={randomUUID()} />
+                <button type="submit" className="min-h-11 rounded-xl bg-[#0284C7] px-4 text-sm font-semibold text-white">Submit cash handover</button>
+              </div>
+              <p className="mt-2 text-xs text-[#64748B]">Only selected collected records are included. Expected cash is calculated by the database; any mismatch remains pending review/dispute and does not alter the package COD payment.</p>
+            </form>
+          ) : <p className="mt-3 rounded-xl border border-[#E2E8F0] bg-white p-4 text-sm text-[#64748B]">No collected surcharge cash is awaiting handover.</p>}
         </section>
 
         <section className="mt-8">
