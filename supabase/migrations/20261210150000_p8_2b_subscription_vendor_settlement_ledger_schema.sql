@@ -200,7 +200,7 @@ CREATE INDEX idx_subscription_vendor_change_settlements_created_by
 CREATE INDEX idx_subscription_vendor_change_settlements_reviewed_by
   ON public.subscription_vendor_change_settlements(reviewed_by_admin_id);
 
-CREATE INDEX idx_subscription_vendor_change_collections_delivery
+CREATE INDEX idx_subscription_vendor_change_collections_delivery_id
   ON public.subscription_vendor_change_collections(delivery_id);
 CREATE INDEX idx_subscription_vendor_change_collections_assigned_staff
   ON public.subscription_vendor_change_collections(assigned_staff_id);
