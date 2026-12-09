@@ -55,7 +55,7 @@ export default async function AdminCustomerDetailPage({
 
   const { supabase } = await requireAdmin();
 
-  const [profileResult, addressResult, ordersResult, subscriptionsResult, activityResult] =
+  const [profileResult, addressResult, ordersResult, subscriptionsResult, activityResult, walletResult, walletTransactionsResult, refundRequestsResult] =
     await Promise.all([
       supabase
         .from("profiles")
@@ -87,6 +87,23 @@ export default async function AdminCustomerDetailPage({
         .eq("user_id", id)
         .order("created_at", { ascending: false })
         .limit(25),
+      supabase
+        .from("customer_wallet_accounts")
+        .select("balance_paise")
+        .eq("customer_id", id)
+        .maybeSingle(),
+      supabase
+        .from("customer_wallet_transactions")
+        .select("id,direction,amount_paise,source_type,description,created_at")
+        .eq("customer_id", id)
+        .order("created_at", { ascending: false })
+        .limit(10),
+      supabase
+        .from("subscription_refund_requests")
+        .select("id,subscription_id,requested_amount_paise,eligible_amount_paise,status,customer_reason,decision_reason,created_at,reviewed_at")
+        .eq("customer_id", id)
+        .order("created_at", { ascending: false })
+        .limit(10),
     ]);
 
   if (profileResult.error) {
@@ -98,13 +115,19 @@ export default async function AdminCustomerDetailPage({
     addressResult.error ||
     ordersResult.error ||
     subscriptionsResult.error ||
-    activityResult.error
+    activityResult.error ||
+    walletResult.error ||
+    walletTransactionsResult.error ||
+    refundRequestsResult.error
   ) {
     console.error("[admin/customers/detail] Related data query failed:", {
       addresses: addressResult.error?.message,
       orders: ordersResult.error?.message,
       subscriptions: subscriptionsResult.error?.message,
       activity: activityResult.error?.message,
+      wallet: walletResult.error?.message,
+      walletTransactions: walletTransactionsResult.error?.message,
+      refundRequests: refundRequestsResult.error?.message,
     });
     throw new Error("Unable to load customer account history.");
   }
@@ -114,6 +137,9 @@ export default async function AdminCustomerDetailPage({
   const orders = ordersResult.data ?? [];
   const subscriptions = subscriptionsResult.data ?? [];
   const activities = activityResult.data ?? [];
+  const walletBalancePaise = Number(walletResult.data?.balance_paise ?? 0);
+  const walletTransactions = walletTransactionsResult.data ?? [];
+  const refundRequests = refundRequestsResult.data ?? [];
 
   return (
     <main className="db-page min-h-[70vh] py-(--section-y)">
@@ -247,6 +273,58 @@ export default async function AdminCustomerDetailPage({
             </div>
           ) : <p className="px-5 py-8 text-sm text-[#64748B]">No subscriptions recorded for this customer.</p>}
         </section>
+
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+          <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+            <div className="border-b border-[#E2E8F0] px-5 py-4">
+              <h2 className="font-bold text-[#141923]">Wallet overview</h2>
+              <p className="mt-1 text-xs text-[#64748B]">Read-only balance and latest ledger entries</p>
+            </div>
+            <div className="border-b border-[#E2E8F0] px-5 py-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">Available Dairybuy credit</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[#0369A1]">{formatInr(walletBalancePaise)}</p>
+              <p className="mt-1 text-xs text-[#64748B]">Non-withdrawable; redeemable only against future Dairybuy orders.</p>
+            </div>
+            {walletTransactions.length ? (
+              <ul className="divide-y divide-[#E2E8F0]">
+                {walletTransactions.map((transaction) => (
+                  <li key={transaction.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                    <div>
+                      <p className="text-sm font-semibold text-[#334155]">{transaction.description}</p>
+                      <p className="mt-1 text-xs text-[#64748B]">{readableStatus(transaction.source_type)} · {formatTimestamp(transaction.created_at)}</p>
+                    </div>
+                    <p className={transaction.direction === "credit" ? "font-bold text-emerald-700" : "font-bold text-[#141923]"}>
+                      {transaction.direction === "credit" ? "+" : "−"}{formatInr(transaction.amount_paise)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="px-5 py-6 text-sm text-[#64748B]">No wallet transactions recorded.</p>}
+          </section>
+
+          <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+            <div className="border-b border-[#E2E8F0] px-5 py-4">
+              <h2 className="font-bold text-[#141923]">Subscription refund requests</h2>
+              <p className="mt-1 text-xs text-[#64748B]">Read-only request history and current decision status</p>
+            </div>
+            {refundRequests.length ? (
+              <ul className="divide-y divide-[#E2E8F0]">
+                {refundRequests.map((request) => (
+                  <li key={request.id} className="px-5 py-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-semibold capitalize text-[#334155]">{readableStatus(request.status)}</p>
+                      <p className="text-sm font-bold tabular-nums text-[#141923]">{formatInr(request.requested_amount_paise)}</p>
+                    </div>
+                    <p className="mt-1 text-xs text-[#64748B]">Eligible amount: {formatInr(request.eligible_amount_paise)} · Requested {formatTimestamp(request.created_at)}</p>
+                    {request.customer_reason ? <p className="mt-2 text-sm text-[#475569]">Customer: {request.customer_reason}</p> : null}
+                    {request.decision_reason ? <p className="mt-1 text-sm text-[#475569]">Admin decision: {request.decision_reason}</p> : null}
+                    {request.reviewed_at ? <p className="mt-1 text-xs text-[#64748B]">Reviewed {formatTimestamp(request.reviewed_at)}</p> : null}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="px-5 py-6 text-sm text-[#64748B]">No subscription refund requests recorded.</p>}
+          </section>
+        </div>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-2">
           <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
