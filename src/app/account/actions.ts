@@ -15,9 +15,18 @@ export async function updateCustomerProfileAction(formData: FormData) {
     redirect("/account?profile=invalid");
   }
 
-  const { error } = await supabase.from("profiles")
+  // Contact numbers are not account identifiers: family members may share one.
+  const { data, error } = await supabase
+    .from("profiles")
     .update({ full_name: fullName, phone: phone || null, updated_at: new Date().toISOString() })
-    .eq("id", user.id);
-  if (error) redirect("/account?profile=failed");
+    .eq("id", user.id)
+    .select("id")
+    .maybeSingle();
+
+  if (error || !data) {
+    // Log only the database error code; never log customer contact details.
+    console.error("[account.profile.update] failed", { code: error?.code ?? "PROFILE_ROW_NOT_UPDATED" });
+    redirect("/account?profile=failed");
+  }
   redirect("/account?profile=updated");
 }
