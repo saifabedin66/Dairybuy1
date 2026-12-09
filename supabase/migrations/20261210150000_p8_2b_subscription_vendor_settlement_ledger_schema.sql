@@ -187,6 +187,35 @@ COMMENT ON TABLE public.subscription_vendor_change_cash_handovers IS
 COMMENT ON TABLE public.subscription_vendor_change_cash_handover_items IS
 'Links exact subscription vendor-change cash collection records to their dedicated staff handover batch.';
 
+-- Index every new foreign-key lookup path. Partial unique indexes are not
+-- substitutes for full FK indexes used by deletes, joins and security checks.
+CREATE INDEX idx_subscription_vendor_change_settlements_item
+  ON public.subscription_vendor_change_settlements(subscription_item_id);
+CREATE INDEX idx_subscription_vendor_change_settlements_old_vendor
+  ON public.subscription_vendor_change_settlements(old_vendor_id);
+CREATE INDEX idx_subscription_vendor_change_settlements_new_vendor
+  ON public.subscription_vendor_change_settlements(new_vendor_id);
+CREATE INDEX idx_subscription_vendor_change_settlements_created_by
+  ON public.subscription_vendor_change_settlements(created_by);
+CREATE INDEX idx_subscription_vendor_change_settlements_reviewed_by
+  ON public.subscription_vendor_change_settlements(reviewed_by_admin_id);
+
+CREATE INDEX idx_subscription_vendor_change_collections_delivery
+  ON public.subscription_vendor_change_collections(delivery_id);
+CREATE INDEX idx_subscription_vendor_change_collections_assigned_staff
+  ON public.subscription_vendor_change_collections(assigned_staff_id);
+CREATE INDEX idx_subscription_vendor_change_collections_reviewed_by
+  ON public.subscription_vendor_change_collections(reviewed_by_admin_id);
+
+CREATE INDEX idx_subscription_vendor_change_handovers_delivery_slot
+  ON public.subscription_vendor_change_cash_handovers(delivery_slot_id);
+CREATE INDEX idx_subscription_vendor_change_handovers_service_area
+  ON public.subscription_vendor_change_cash_handovers(service_area_id);
+CREATE INDEX idx_subscription_vendor_change_handovers_submitted_by
+  ON public.subscription_vendor_change_cash_handovers(submitted_by);
+CREATE INDEX idx_subscription_vendor_change_handovers_reviewed_by
+  ON public.subscription_vendor_change_cash_handovers(reviewed_by_admin_id);
+
 -- Guard immutable financial snapshots even against future SECURITY DEFINER
 -- code paths. Only lifecycle and review columns may change after creation.
 CREATE OR REPLACE FUNCTION private.guard_subscription_vendor_settlement_snapshot()
