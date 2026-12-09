@@ -371,6 +371,8 @@ jobs:
         run: supabase test db supabase/tests/database/p8_1_subscription_vendor_repricing_quote.test.sql
       - name: Run P8.2-A prepaid vendor quote behavior regression
         run: supabase test db supabase/tests/database/p8_2a_subscription_vendor_quote_behaviour.test.sql
+      - name: Run P8.2 settlement, collection, handover and wallet behavior regression
+        run: supabase test db supabase/tests/database/p8_2_subscription_vendor_settlement_behaviour.test.sql
       - name: Run P5 concurrent subscription delivery generation regression
         shell: bash
         run: |
