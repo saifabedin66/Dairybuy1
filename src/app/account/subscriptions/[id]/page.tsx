@@ -135,6 +135,7 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
         if (halfRows.length !== 1 || oneRows.length !== 1) return false;
         const half = halfRows[0];
         const one = oneRows[0];
+        if (!half || !one) return false;
         if (half.total_customer_delivery_paise !== half.price_per_delivery_paise + half.delivery_fee_paise ||
             one.total_customer_delivery_paise !== one.price_per_delivery_paise + one.delivery_fee_paise) return false;
         const litres = Number(item.quantity_litres ?? 1);
