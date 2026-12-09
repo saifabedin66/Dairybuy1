@@ -1911,6 +1911,23 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_manage_customer_address: {
+        Args: {
+          p_operation: string
+          p_customer_id: string
+          p_address_id?: string | null
+          p_address_type?: string | null
+          p_recipient_name?: string | null
+          p_phone?: string | null
+          p_address_line1?: string | null
+          p_address_line2?: string | null
+          p_landmark?: string | null
+          p_city?: string | null
+          p_state?: string | null
+          p_pincode?: string | null
+        }
+        Returns: string
+      }
       get_admin_reporting_order_summary: {
         Args: {
           p_from_date: string
