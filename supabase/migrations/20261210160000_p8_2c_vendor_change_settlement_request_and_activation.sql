@@ -55,6 +55,9 @@ BEGIN
      OR p_new_vendor_id IS NULL OR p_effective_from IS NULL OR p_idempotency_key IS NULL THEN
     RAISE EXCEPTION 'Subscription, item, vendor, date and idempotency key are required' USING ERRCODE='22023';
   END IF;
+  IF p_effective_from < (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 1 THEN
+    RAISE EXCEPTION 'Vendor change effective date has passed; request a fresh quote' USING ERRCODE='23514';
+  END IF;
 
   IF p_settlement_id IS NOT NULL THEN
     SELECT s.* INTO v_settlement
@@ -130,7 +133,7 @@ BEGIN
   SELECT s.* INTO v_sub
   FROM public.subscriptions s
   WHERE s.id=p_subscription_id
-    AND (s.customer_id=v_actor OR private.is_admin_or_owner())
+    AND (p_settlement_id IS NOT NULL OR s.customer_id=v_actor OR private.is_admin_or_owner())
   FOR UPDATE;
   IF NOT FOUND OR v_sub.status<>'active' OR v_sub.billing_model<>'prepaid_package_cod' THEN
     RAISE EXCEPTION 'Only an active prepaid subscription can activate a repriced vendor change' USING ERRCODE='23514';
@@ -174,11 +177,18 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
-    SELECT 1 FROM public.vendors v
+    SELECT 1
+    FROM public.vendors v
     JOIN public.vendor_products vp ON vp.vendor_id=v.id
+    JOIN public.product_variants pv ON pv.id=v_item.product_variant_id
+    JOIN public.products p ON p.id=pv.product_id
     WHERE v.id=p_new_vendor_id AND v.is_approved AND v.ordering_enabled
-      AND vp.product_id=(SELECT pv.product_id FROM public.product_variants pv WHERE pv.id=v_item.product_variant_id)
-      AND vp.milk_type=v_item.milk_type AND vp.is_active
+      AND vp.product_id=pv.product_id AND vp.milk_type=v_item.milk_type AND vp.is_active
+      AND (
+        (p.product_type='standard_milk' AND v.vendor_type='milk_vendor')
+        OR (p.product_type='canteen_milk' AND v.vendor_type='canteen_vendor'
+          AND p_new_vendor_id='canteen-milk-centre')
+      )
   ) THEN
     RAISE EXCEPTION 'Replacement vendor is no longer approved for this subscription item' USING ERRCODE='23514';
   END IF;
@@ -402,7 +412,7 @@ BEGIN
     INSERT INTO public.subscription_vendor_change_collections(
       settlement_id,subscription_id,delivery_date,amount_due_paise,status,idempotency_key,request_fingerprint
     ) VALUES(
-      v_settlement_id,v_sub.id,v_collection_date,v_amount,'pending',extensions.gen_random_uuid(),
+      v_settlement_id,v_sub.id,v_collection_date,v_amount,'pending',pg_catalog.gen_random_uuid(),
       pg_catalog.md5(v_settlement_id::text||':'||v_amount::text||':'||v_collection_date::text)
     );
   END IF;
