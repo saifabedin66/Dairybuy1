@@ -82,10 +82,11 @@ export default async function AdminCustomerDetailPage({
         .limit(10),
       supabase
         .from("orders")
-        .select("id,order_number,order_type,status,payment_status,payment_method,total_paise,delivery_date,created_at")
+        .select("id,order_number,order_type,status,payment_status,payment_method,total_paise,delivery_date,created_at", { count: "exact" })
         .eq("customer_id", id)
         .order("created_at", { ascending: false })
-        .limit(10),
+        .order("id", { ascending: true })
+        .range(orderRangeFrom, orderRangeFrom + ORDER_PAGE_SIZE - 1),
       supabase
         .from("subscriptions")
         .select("id,subscription_number,status,plan_type,start_date,end_date,next_delivery_date,total_paise,duration_days,created_at")
@@ -146,6 +147,9 @@ export default async function AdminCustomerDetailPage({
   const profile = profileResult.data;
   const addresses = addressResult.data ?? [];
   const orders = ordersResult.data ?? [];
+  const totalOrders = ordersResult.count ?? 0;
+  const totalOrderPages = Math.max(1, Math.ceil(totalOrders / ORDER_PAGE_SIZE));
+  if (ordersPage > totalOrderPages) redirect(customerOrderPageHref(id, totalOrderPages));
   const subscriptions = subscriptionsResult.data ?? [];
   const activities = activityResult.data ?? [];
   const walletBalancePaise = Number(walletResult.data?.balance_paise ?? 0);
