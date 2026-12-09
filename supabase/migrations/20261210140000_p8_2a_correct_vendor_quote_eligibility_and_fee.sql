@@ -184,21 +184,39 @@ BEGIN
   FROM public.subscription_items i
   WHERE i.subscription_id=v_sub.id;
 
+  -- The effective date itself must still be an ungenerated package day.
+  -- The daily scheduler creates an order and freezes its vendor snapshot in the
+  -- same transaction; any existing delivery row is therefore no longer repricable.
+  IF NOT EXISTS (
+    SELECT 1 FROM public.subscription_day_allocations a
+    WHERE a.subscription_id=v_sub.id
+      AND a.delivery_date=p_effective_from
+      AND a.status='scheduled'
+      AND a.refunded_amount_paise=0
+      AND NOT EXISTS (
+        SELECT 1 FROM public.subscription_deliveries d
+        WHERE d.subscription_id=a.subscription_id AND d.delivery_date=a.delivery_date
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.subscription_skip_records sr
+        WHERE sr.subscription_id=a.subscription_id AND sr.skip_date=a.delivery_date
+      )
+  ) THEN
+    RAISE EXCEPTION 'Selected effective date has already been generated, skipped or is not eligible; choose a later package day' USING ERRCODE='23514';
+  END IF;
+
   -- Prepaid subscriptions have one immutable allocation row for each purchased
-  -- package day. Future delivery rows are generated daily, so they are used only
-  -- to exclude a day already assigned, dispatched, delivered, skipped or failed.
+  -- package day. Count only package days whose delivery/order has not been
+  -- generated yet; generated orders already carry a frozen vendor snapshot.
   SELECT pg_catalog.count(*)::integer INTO v_eligible
   FROM public.subscription_day_allocations a
-  LEFT JOIN public.subscription_deliveries d
-    ON d.subscription_id=a.subscription_id
-   AND d.delivery_date=a.delivery_date
   WHERE a.subscription_id=v_sub.id
     AND a.delivery_date>=p_effective_from
     AND a.status='scheduled'
     AND a.refunded_amount_paise=0
-    AND (
-      d.id IS NULL
-      OR (d.status='scheduled' AND d.assigned_staff_id IS NULL)
+    AND NOT EXISTS (
+      SELECT 1 FROM public.subscription_deliveries d
+      WHERE d.subscription_id=a.subscription_id AND d.delivery_date=a.delivery_date
     )
     AND NOT EXISTS (
       SELECT 1 FROM public.subscription_skip_records sr
