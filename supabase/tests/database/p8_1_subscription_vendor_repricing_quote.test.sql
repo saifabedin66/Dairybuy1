@@ -59,10 +59,13 @@ SELECT extensions.ok(
 );
 
 SELECT extensions.ok(
-  pg_catalog.strpos(pg_catalog.replace(pg_catalog.pg_get_functiondef(
-    'private.quote_subscription_item_vendor_change(uuid,uuid,character varying,date)'::regprocedure),' ',''), 
-    'd.status=''scheduled''ANDd.assigned_staff_idISNULL')>0,
-  'a generated delivery is eligible only while still scheduled and unassigned'
+  pg_catalog.strpos(pg_catalog.pg_get_functiondef(
+    'private.quote_subscription_item_vendor_change(uuid,uuid,character varying,date)'::regprocedure),
+    'NOT EXISTS')>0
+  AND pg_catalog.strpos(pg_catalog.pg_get_functiondef(
+    'private.quote_subscription_item_vendor_change(uuid,uuid,character varying,date)'::regprocedure),
+    'public.subscription_deliveries')>0,
+  'generated delivery rows and their frozen orders are excluded from repricing eligibility'
 );
 
 SELECT extensions.ok(
