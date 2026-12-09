@@ -49,10 +49,10 @@ async function confirmationLink(request: APIRequestContext, email: string): Prom
   return link;
 }
 
-async function signupAndConfirm(page: Page, request: APIRequestContext) {
+async function signupAndConfirm(page: Page, request: APIRequestContext, nextPath = '/account') {
   const email = newTestEmail();
 
-  await page.goto('/signup');
+  await page.goto(`/signup?next=${encodeURIComponent(nextPath)}`);
   await page.getByLabel('Full name').fill('Dairybuy E2E Customer');
   await page.getByLabel('Email').fill(email);
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
@@ -62,8 +62,10 @@ async function signupAndConfirm(page: Page, request: APIRequestContext) {
   const link = await confirmationLink(request, email);
   await page.goto(link);
 
-  await expectAccountRoute(page);
-  await expect(page.getByRole('heading', { name: /Hello, Dairybuy E2E Customer/i })).toBeVisible();
+  await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === nextPath);
+  if (nextPath === '/account') {
+    await expect(page.getByRole('heading', { name: /Hello, Dairybuy E2E Customer/i })).toBeVisible();
+  }
   return { email };
 }
 
@@ -73,6 +75,11 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await expect(page.getByText('Email address', { exact: true })).toBeVisible();
     await expect(page.getByText('customer', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Role', { exact: true })).toHaveCount(0);
+  });
+
+  test('signup preserves the intended checkout destination after email confirmation', async ({ page, request }) => {
+    await signupAndConfirm(page, request, '/checkout');
+    await expect(page.getByRole('heading', { name: 'Complete your order' })).toBeVisible();
   });
 
   test('the complete admin route tree requires authentication and rejects customer accounts', async ({ page, request }) => {
