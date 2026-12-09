@@ -1,7 +1,7 @@
 -- P8.2 behavior regression: settlement request, exact collection, cash handover,
 -- Primary Admin wallet approval, zero-delta activation, disputes and customer isolation.
 BEGIN;
-SELECT extensions.plan(20);
+SELECT extensions.plan(23);
 
 CREATE TEMP TABLE p8_settlement_dates ON COMMIT DROP AS
 SELECT
@@ -172,16 +172,19 @@ CREATE TEMP TABLE p8_collection_context(collection_id uuid,idempotency_key uuid)
 CREATE TEMP TABLE p8_collection_result(
   collection_id uuid,settlement_id uuid,collection_status text,vendor_change_id uuid,was_replayed boolean
 ) ON COMMIT DROP;
+CREATE TEMP TABLE p8_collection_replay(LIKE p8_collection_result) ON COMMIT DROP;
 CREATE TEMP TABLE p8_handover_result(
   handover_id uuid,handover_number text,expected_amount_paise bigint,received_amount_paise bigint,
   handover_status text,was_replayed boolean
 ) ON COMMIT DROP;
+CREATE TEMP TABLE p8_handover_replay(LIKE p8_handover_result) ON COMMIT DROP;
 CREATE TEMP TABLE p8_handover_review(handover_id uuid,handover_status text,was_replayed boolean) ON COMMIT DROP;
 CREATE TEMP TABLE p8_negative_result (LIKE p8_positive_result) ON COMMIT DROP;
 CREATE TEMP TABLE p8_wallet_review(
   settlement_id uuid,settlement_status text,wallet_transaction_id uuid,vendor_change_id uuid,
   amount_paise bigint,was_replayed boolean
 ) ON COMMIT DROP;
+CREATE TEMP TABLE p8_wallet_review_replay(LIKE p8_wallet_review) ON COMMIT DROP;
 CREATE TEMP TABLE p8_zero_result (LIKE p8_positive_result) ON COMMIT DROP;
 CREATE TEMP TABLE p8_disputed_result (LIKE p8_positive_result) ON COMMIT DROP;
 CREATE TEMP TABLE p8_disputed_collection_context(collection_id uuid,idempotency_key uuid) ON COMMIT DROP;
@@ -193,8 +196,8 @@ CREATE TEMP TABLE p8_disputed_review(
 ) ON COMMIT DROP;
 GRANT INSERT,SELECT ON
   p8_positive_result,p8_positive_replay,p8_collection_context,p8_collection_result,
-  p8_handover_result,p8_handover_review,p8_negative_result,p8_wallet_review,
-  p8_zero_result,p8_disputed_result,p8_disputed_collection_context,
+  p8_handover_result,p8_handover_replay,p8_collection_replay,p8_handover_review,
+  p8_negative_result,p8_wallet_review,p8_wallet_review_replay,p8_zero_result,p8_disputed_result,p8_disputed_collection_context,
   p8_disputed_collection_result,p8_disputed_review,p8_settlement_dates
 TO authenticated;
 
@@ -266,8 +269,23 @@ SELECT * FROM public.record_subscription_vendor_change_collection(
   'P8-SETTLEMENT-RECEIPT',
   'Exact surcharge collected with assigned delivery'
 );
+INSERT INTO p8_collection_replay
+SELECT * FROM public.record_subscription_vendor_change_collection(
+  (SELECT collection_id FROM p8_collection_context),
+  'a8200000-0000-4000-8000-000000000060',
+  10200,
+  (SELECT idempotency_key FROM p8_collection_context),
+  'P8-SETTLEMENT-RECEIPT',
+  'Exact surcharge collected with assigned delivery'
+);
 
 INSERT INTO p8_handover_result
+SELECT * FROM public.submit_subscription_vendor_change_cash_handover(
+  ARRAY[(SELECT collection_id FROM p8_collection_context)],
+  10200,
+  'a8200000-0000-4000-8000-000000000061'
+);
+INSERT INTO p8_handover_replay
 SELECT * FROM public.submit_subscription_vendor_change_cash_handover(
   ARRAY[(SELECT collection_id FROM p8_collection_context)],
   10200,
@@ -326,6 +344,12 @@ SELECT pg_catalog.set_config('request.jwt.claims',
 SET LOCAL ROLE authenticated;
 
 INSERT INTO p8_wallet_review
+SELECT * FROM public.review_subscription_vendor_change_settlement(
+  (SELECT settlement_id FROM p8_negative_result),
+  'approve',
+  'Approved lower vendor price and wallet credit'
+);
+INSERT INTO p8_wallet_review_replay
 SELECT * FROM public.review_subscription_vendor_change_settlement(
   (SELECT settlement_id FROM p8_negative_result),
   'approve',
@@ -428,6 +452,18 @@ SELECT extensions.ok(
 );
 
 SELECT extensions.ok(
+  (SELECT was_replayed FROM p8_collection_replay)
+  AND (SELECT collection_id FROM p8_collection_replay)=(SELECT collection_id FROM p8_collection_result),
+  'duplicate exact surcharge collection submission replays the original collection without a second receivable'
+);
+
+SELECT extensions.ok(
+  (SELECT was_replayed FROM p8_handover_replay)
+  AND (SELECT handover_id FROM p8_handover_replay)=(SELECT handover_id FROM p8_handover_result),
+  'duplicate cash handover submission replays the original batch without linking collections twice'
+);
+
+SELECT extensions.ok(
   (SELECT collection_status='collected' AND vendor_change_id IS NOT NULL FROM p8_collection_result)
   AND (SELECT status='activated' AND vendor_change_id IS NOT NULL
        FROM public.subscription_vendor_change_settlements
@@ -465,6 +501,14 @@ SELECT extensions.ok(
   (SELECT settlement_status='activated' AND wallet_transaction_id IS NOT NULL
      AND vendor_change_id IS NOT NULL AND amount_paise=11900 FROM p8_wallet_review),
   'Primary Admin approval atomically credits the wallet and activates the lower-price vendor'
+);
+SELECT extensions.ok(
+  (SELECT was_replayed FROM p8_wallet_review_replay)
+  AND (SELECT wallet_transaction_id FROM p8_wallet_review_replay)=(SELECT wallet_transaction_id FROM p8_wallet_review)
+  AND (SELECT count(*)=1 FROM public.customer_wallet_transactions
+       WHERE source_id=(SELECT settlement_id FROM p8_negative_result)
+         AND source_type='subscription_vendor_change'),
+  'duplicate Primary Admin approval replays the same wallet transaction without double-crediting'
 );
 
 SELECT extensions.is(
