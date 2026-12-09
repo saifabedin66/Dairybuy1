@@ -87,11 +87,10 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
 
     await page.goto('/');
     const featuredProducts = page.getByRole('region', { name: 'Featured products' });
-    const productCard = featuredProducts.locator('article').first();
-    await expect(productCard).toBeVisible();
-    const productName = (await productCard.getByRole('heading').first().innerText()).trim();
-    const addToBag = productCard.getByRole('button', { name: 'Add to Bag', exact: true });
+    const addToBag = featuredProducts.getByRole('button', { name: 'Add to Bag', exact: true }).first();
     await expect(addToBag).toBeEnabled({ timeout: 20_000 });
+    const productCard = addToBag.locator('xpath=ancestor::article');
+    const productName = (await productCard.getByRole('heading').first().innerText()).trim();
     await addToBag.click();
 
     const guestBag = page.getByRole('dialog', { name: 'Selection Bag' });
