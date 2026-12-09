@@ -357,6 +357,12 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'This subscription item already has an unsettled vendor-change request' USING ERRCODE='23505';
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.subscription_item_vendor_changes c
+    WHERE c.subscription_item_id=v_item.id AND c.effective_from>=p_effective_from
+  ) THEN
+    RAISE EXCEPTION 'A vendor change is already scheduled on or after this effective date' USING ERRCODE='23514';
+  END IF;
 
   SELECT * INTO v_quote
   FROM private.quote_subscription_item_vendor_change(
