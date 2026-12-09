@@ -1,7 +1,7 @@
 -- P8.2 behavior regression: settlement request, exact collection, cash handover,
 -- Primary Admin wallet approval, zero-delta activation, disputes and customer isolation.
 BEGIN;
-SELECT extensions.plan(25);
+SELECT extensions.plan(27);
 
 CREATE TEMP TABLE p8_settlement_dates ON COMMIT DROP AS
 SELECT
@@ -187,6 +187,9 @@ CREATE TEMP TABLE p8_wallet_review(
 CREATE TEMP TABLE p8_wallet_review_replay(LIKE p8_wallet_review) ON COMMIT DROP;
 CREATE TEMP TABLE p8_zero_result (LIKE p8_positive_result) ON COMMIT DROP;
 CREATE TEMP TABLE p8_disputed_result (LIKE p8_positive_result) ON COMMIT DROP;
+CREATE TEMP TABLE p8_cancel_result (LIKE p8_positive_result) ON COMMIT DROP;
+CREATE TEMP TABLE p8_cancel_review(settlement_id uuid,status text,was_replayed boolean) ON COMMIT DROP;
+CREATE TEMP TABLE p8_cancel_replay(LIKE p8_cancel_review) ON COMMIT DROP;
 CREATE TEMP TABLE p8_disputed_collection_context(collection_id uuid,idempotency_key uuid) ON COMMIT DROP;
 CREATE TEMP TABLE p8_disputed_collection_result(
   collection_id uuid,settlement_id uuid,collection_status text,vendor_change_id uuid,was_replayed boolean
@@ -201,7 +204,8 @@ GRANT INSERT,SELECT ON
   p8_positive_result,p8_positive_replay,p8_collection_context,p8_collection_result,
   p8_handover_result,p8_handover_replay,p8_collection_replay,p8_handover_review,
   p8_negative_result,p8_wallet_review,p8_wallet_review_replay,p8_zero_result,p8_disputed_result,p8_disputed_collection_context,
-  p8_disputed_collection_result,p8_disputed_review,p8_settlement_dates,p8_customer_visibility
+  p8_disputed_collection_result,p8_disputed_review,p8_settlement_dates,p8_customer_visibility,
+  p8_cancel_result,p8_cancel_review,p8_cancel_replay
 TO authenticated;
 
 -- Customer requests the higher-price change. First eligible delivery is today;
@@ -436,6 +440,41 @@ SELECT * FROM public.review_subscription_vendor_change_collection(
 
 RESET ROLE;
 
+-- A pending higher-price request can be safely cancelled by Primary Admin
+-- before the collection delivery takes place; no package payment is touched.
+SELECT pg_catalog.set_config('request.jwt.claim.sub','a8200000-0000-4000-8000-000000000001',true);
+SELECT pg_catalog.set_config('request.jwt.claims',
+  '{"sub":"a8200000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+
+INSERT INTO p8_cancel_result
+SELECT * FROM public.request_subscription_item_vendor_change_settlement(
+  'a8200000-0000-4000-8000-000000000023',
+  'a8200000-0000-4000-8000-000000000043',
+  'p8-settlement-high',
+  (SELECT disputed_start FROM p8_settlement_dates)+2,
+  'a8200000-0000-4000-8000-000000000056'
+);
+
+RESET ROLE;
+SELECT pg_catalog.set_config('request.jwt.claim.sub','a8200000-0000-4000-8000-000000000004',true);
+SELECT pg_catalog.set_config('request.jwt.claims',
+  '{"sub":"a8200000-0000-4000-8000-000000000004","role":"authenticated","email":"dairybuy@gmail.com"}',true);
+SET LOCAL ROLE authenticated;
+
+INSERT INTO p8_cancel_review
+SELECT * FROM public.cancel_subscription_vendor_change_settlement(
+  (SELECT settlement_id FROM p8_cancel_result),
+  'Customer withdrew before surcharge collection'
+);
+INSERT INTO p8_cancel_replay
+SELECT * FROM public.cancel_subscription_vendor_change_settlement(
+  (SELECT settlement_id FROM p8_cancel_result),
+  'Customer withdrew before surcharge collection'
+);
+
+RESET ROLE;
+
 SELECT extensions.is(
   (SELECT status FROM p8_positive_result),
   'pending_collection',
@@ -598,6 +637,26 @@ SELECT extensions.is(
   (SELECT collection_rows FROM p8_customer_visibility),
   0,
   'another customer cannot read the surcharge collection through RLS'
+);
+
+SELECT extensions.ok(
+  (SELECT status='cancelled' FROM p8_cancel_result)
+  AND (SELECT status='cancelled' FROM public.subscription_vendor_change_settlements
+       WHERE id=(SELECT settlement_id FROM p8_cancel_result))
+  AND (SELECT status='rejected' AND reviewed_by_admin_id='a8200000-0000-4000-8000-000000000004'
+       FROM public.subscription_vendor_change_collections
+       WHERE settlement_id=(SELECT settlement_id FROM p8_cancel_result))
+  AND NOT EXISTS (
+    SELECT 1 FROM public.subscription_item_vendor_changes
+    WHERE subscription_item_id='a8200000-0000-4000-8000-000000000043'
+      AND effective_from=(SELECT effective_from FROM p8_cancel_result)
+  ),
+  'Primary Admin cancellation closes the pending surcharge receivable without vendor activation or package payment mutation'
+);
+
+SELECT extensions.ok(
+  (SELECT was_replayed FROM p8_cancel_replay),
+  'duplicate pending-settlement cancellation safely replays without changing ledger history'
 );
 
 SELECT extensions.ok(
