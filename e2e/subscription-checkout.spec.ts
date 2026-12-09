@@ -7,7 +7,7 @@ const password = "Dairybuy-Subscription-E2E-Only-2026!";
 
 async function signupAndConfirm(page: Page, request: APIRequestContext) {
   const email = `dairybuy-subscription-e2e+${randomUUID()}@example.test`;
-  await page.goto("/signup");
+  await page.goto("/signup?next=%2Faccount");
   await page.getByLabel("Full name").fill("Dairybuy Subscription E2E");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);

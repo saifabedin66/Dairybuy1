@@ -56,7 +56,7 @@ async function confirmationLink(request: APIRequestContext, email: string): Prom
 
 async function signupAndConfirm(page: Page, request: APIRequestContext) {
   const email = newTestEmail();
-  await page.goto("/signup");
+  await page.goto("/signup?next=%2Faccount");
   await page.getByLabel("Full name").fill("Dairybuy COD E2E Customer");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);

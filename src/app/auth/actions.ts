@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { createSupabaseServerClient, isServerSupabaseConfigured } from '@/lib/supabase/server';
 import { hasExpectedAuthUser } from '@/lib/supabase/verify-session';
 import { getPublicSiteUrl } from '@/lib/site-url';
+import { safeAuthRedirectPath } from '@/lib/auth-redirect';
 
 export type AuthState = { error?: string; message?: string };
 
@@ -30,6 +31,7 @@ async function recordAuthActivity(
 export async function signInAction(_state: AuthState, form: FormData): Promise<AuthState> {
   const email = String(form.get('email') || '').trim().toLowerCase();
   const password = String(form.get('password') || '');
+  const nextPath = safeAuthRedirectPath(String(form.get('next') || ''), '/account');
   if (!email || !password) return { error: 'Email and password are required.' };
   try {
     const supabase = await createSupabaseServerClient();
@@ -44,13 +46,14 @@ export async function signInAction(_state: AuthState, form: FormData): Promise<A
     });
     return { error: 'The sign-in service is temporarily unavailable. Please try again later.' };
   }
-  redirect('/account');
+  redirect(nextPath);
 }
 
 export async function signUpAction(_state: AuthState, form: FormData): Promise<AuthState> {
   const fullName = String(form.get('full_name') || '').trim();
   const email = String(form.get('email') || '').trim().toLowerCase();
   const password = String(form.get('password') || '');
+  const nextPath = safeAuthRedirectPath(String(form.get('next') || ''), '/products');
   if (!fullName || !email || !password) return { error: 'Please complete all required fields.' };
   if (fullName.length > 100 || password.length < 8) {
     return { error: 'Your name must be 100 characters or fewer, and your password must contain at least 8 characters.' };
@@ -62,7 +65,10 @@ export async function signUpAction(_state: AuthState, form: FormData): Promise<A
       password,
       options: {
         data: { full_name: fullName },
-        emailRedirectTo: new URL('/auth/callback?next=/account', getPublicSiteUrl()).toString(),
+        emailRedirectTo: new URL(
+          '/auth/callback?next=' + encodeURIComponent(nextPath),
+          getPublicSiteUrl(),
+        ).toString(),
       },
     });
     if (error) {
@@ -85,7 +91,7 @@ export async function signUpAction(_state: AuthState, form: FormData): Promise<A
     });
     return { error: 'The sign-up service is temporarily unavailable. Please try again later.' };
   }
-  redirect('/account');
+  redirect(nextPath);
 }
 
 export async function requestPasswordResetAction(_state: AuthState, form: FormData): Promise<AuthState> {
