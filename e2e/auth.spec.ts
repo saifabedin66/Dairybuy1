@@ -82,6 +82,62 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await expect(page.getByRole('heading', { name: 'Complete your order' })).toBeVisible();
   });
 
+  test('guest bag survives signup confirmation opened in a new tab', async ({ page, request, context }) => {
+    const email = newTestEmail();
+
+    await page.goto('/');
+    const featuredProducts = page.getByRole('region', { name: 'Featured products' });
+    const addToBag = featuredProducts.getByRole('button', { name: 'Add to Bag', exact: true }).first();
+    await expect(addToBag).toBeEnabled({ timeout: 20_000 });
+    const productCard = addToBag.locator('xpath=ancestor::article');
+    const productName = (await productCard.getByRole('heading').first().innerText()).trim();
+    await addToBag.click();
+
+    const guestBag = page.getByRole('dialog', { name: 'Selection Bag' });
+    await expect(guestBag).toBeVisible();
+    await expect(guestBag.locator('li').filter({ hasText: productName })).toBeVisible();
+    await guestBag.getByRole('button', { name: 'Close selection bag' }).click();
+
+    await page.goto(`/signup?next=${encodeURIComponent('/checkout')}`);
+    await page.getByLabel('Full name').fill('Dairybuy New Tab Customer');
+    await page.getByLabel('Email').fill(email);
+    await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByRole('status')).toContainText('confirm your email address');
+
+    const link = await confirmationLink(request, email);
+    const confirmationPage = await context.newPage();
+    try {
+      await confirmationPage.goto(link);
+      await expect(confirmationPage).toHaveURL((url) =>
+        url.origin === appOrigin && url.pathname === '/checkout',
+      );
+
+      await confirmationPage.getByRole('button', { name: /Open bag/ }).click();
+      const confirmedBag = confirmationPage.getByRole('dialog', { name: 'Selection Bag' });
+      await expect(confirmedBag).toBeVisible();
+      await expect(confirmedBag.locator('li').filter({ hasText: productName })).toBeVisible();
+
+      await expect.poll(async () => {
+        const response = await confirmationPage.request.get(`${appOrigin}/api/cart`);
+        if (!response.ok()) return 0;
+        const payload = (await response.json()) as {
+          data?: { items?: Array<{ quantity?: number }> };
+        };
+        return payload.data?.items?.reduce((sum, item) => sum + (item.quantity ?? 0), 0) ?? 0;
+      }).toBe(1);
+    } finally {
+      await confirmationPage.close();
+    }
+
+    // The original signup tab still has the guest snapshot in sessionStorage.
+    // It must not merge that snapshot into the already-merged account cart.
+    await page.goto('/checkout');
+    await page.getByRole('button', { name: /Open bag/ }).click();
+    const originalTabBag = page.getByRole('dialog', { name: 'Selection Bag' });
+    await expect(originalTabBag.getByText('1 item in your bag', { exact: true })).toBeVisible();
+  });
+
   test('the complete admin route tree requires authentication and rejects customer accounts', async ({ page, request }) => {
     const exportUrl = `${appOrigin}/api/admin/reports/export?report=orders&from=2026-12-01&to=2026-12-08`;
     const anonymousExport = await request.get(exportUrl);

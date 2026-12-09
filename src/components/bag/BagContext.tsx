@@ -21,10 +21,15 @@ import {
 } from "@/lib/bag";
 import {
   clearCartSessionMarkers,
+  clearGuestBagSnapshot,
+  guestSnapshotToPersist,
   hasCartSessionMarker,
   markCartSyncPending,
   PENDING_CART_USER_KEY,
+  readGuestBagSnapshot,
+  resolveStoredBagSnapshot,
   SYNCED_CART_USER_KEY,
+  writeGuestBagSnapshot,
 } from "@/lib/cart-session";
 
 export type { AddBagItemInput, BagItem, BagItemKind } from "@/lib/bag";
@@ -59,7 +64,15 @@ function readInitialStorage(): readonly BagItem[] {
   if (!initializedFromStorage) {
     initializedFromStorage = true;
     try {
-      const raw = window.sessionStorage.getItem(STORAGE_KEY);
+      const hasMarker = hasCartSessionMarker(window.sessionStorage);
+      const sessionSnapshot = window.sessionStorage.getItem(STORAGE_KEY);
+      const raw = resolveStoredBagSnapshot(
+        sessionSnapshot,
+        sessionSnapshot === null && !hasMarker
+          ? readGuestBagSnapshot(window.localStorage)
+          : null,
+        hasMarker,
+      );
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
         memoryItems = sanitizeStoredBagItems(parsed);
@@ -76,7 +89,17 @@ function writeItems(next: readonly BagItem[]) {
   initializedFromStorage = true;
   if (typeof window !== "undefined") {
     try {
-      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      const serialized = JSON.stringify(next);
+      window.sessionStorage.setItem(STORAGE_KEY, serialized);
+      const guestSnapshot = guestSnapshotToPersist(
+        serialized,
+        hasCartSessionMarker(window.sessionStorage),
+      );
+      if (guestSnapshot === null) {
+        clearGuestBagSnapshot(window.localStorage);
+      } else {
+        writeGuestBagSnapshot(window.localStorage, guestSnapshot);
+      }
     } catch {
       // Ignore storage quota errors in restricted browsing modes
     }
@@ -142,7 +165,10 @@ export function BagProvider({ children }: { children: ReactNode }) {
           clearCartSessionMarkers(window.sessionStorage);
           lastSyncedUserIdRef.current = null;
           lastSyncedMutationRevisionRef.current = localMutationRevisionRef.current;
-          if (hadAccountMarker) writeItems(EMPTY_ITEMS);
+          if (hadAccountMarker) {
+            writeItems(EMPTY_ITEMS);
+            clearGuestBagSnapshot(window.localStorage);
+          }
           remoteStateRef.current = { ready: true, userId: null };
           setRemoteState({ ready: true, userId: null });
           return;
@@ -222,7 +248,19 @@ export function BagProvider({ children }: { children: ReactNode }) {
           // If logout happens during its 400 ms delay, the next 401 response
           // can still identify and clear this account's local snapshot.
           markCartSyncPending(window.sessionStorage, userId);
-          nextItems = mergeBagItems(readInitialStorage(), remoteItems);
+          // Only merge the localStorage guest mirror. Another tab that already
+          // completed confirmation removes that mirror, so this tab must not
+          // re-merge its stale session snapshot and double the quantities.
+          let hasGuestMirror = false;
+          try {
+            hasGuestMirror = readGuestBagSnapshot(window.localStorage) !== null;
+          } catch {
+            // Restricted browsing modes may deny localStorage access.
+          }
+          nextItems = mergeBagItems(
+            hasGuestMirror ? readInitialStorage() : EMPTY_ITEMS,
+            remoteItems,
+          );
           lastSyncedUserIdRef.current = userId;
           lastSyncedMutationRevisionRef.current = 0;
         }
@@ -325,6 +363,7 @@ export function BagProvider({ children }: { children: ReactNode }) {
           lastSyncedUserIdRef.current = null;
           lastSyncedMutationRevisionRef.current = localMutationRevisionRef.current;
           writeItems(EMPTY_ITEMS);
+          clearGuestBagSnapshot(window.localStorage);
           remoteStateRef.current = { ready: true, userId: null };
           setRemoteState({ ready: true, userId: null });
         }

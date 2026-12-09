@@ -359,6 +359,8 @@ jobs:
         run: supabase test db supabase/tests/database/order_level_delivery_fee_contract.test.sql
       - name: Run first-order complimentary 250 ml milk offer contract regression
         run: supabase test db supabase/tests/database/first_order_250ml_offer.test.sql
+      - name: Run first-order complimentary 250 ml gift order behaviour regression
+        run: supabase test db supabase/tests/database/first_order_250ml_gift_order_behaviour.test.sql
       - name: Run Stage B3 subscription lifecycle and inventory contract regression
         run: supabase test db supabase/tests/database/stage_b3_subscription_operations_contract.test.sql
       - name: Run P5 subscription lifecycle behavior regression
