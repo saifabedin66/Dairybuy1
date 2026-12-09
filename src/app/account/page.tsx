@@ -106,12 +106,12 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {accountLinks.map((item) => (
-              <Link key={item.href} href={item.href} className="group rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-[#BAE6FD] hover:shadow-pop focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]">
+              <a key={item.href} href={item.href} className="group rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-[#BAE6FD] hover:shadow-pop focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]">
                 <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-[#F0F9FF] text-xl font-semibold text-[#0284C7]">{item.icon}</span>
                 <span className="mt-4 block font-bold text-[#141923]">{item.title}</span>
                 <span className="mt-1 block text-sm leading-5 text-[#64748B]">{item.description}</span>
                 <span className="mt-4 block text-sm font-semibold text-[#0284C7] group-hover:underline">Open section →</span>
-              </Link>
+              </a>
             ))}
           </div>
         </section>
