@@ -1,6 +1,6 @@
 -- Regression contract for subscription quote delivery-fee numeric types.
 BEGIN;
-SELECT extensions.plan(4);
+SELECT extensions.plan(3);
 
 SELECT extensions.ok(
   position('pg_catalog.greatest(v_delivery_fee,v_line_fee::bigint)' IN
@@ -15,15 +15,9 @@ SELECT extensions.is(
 );
 
 SELECT extensions.ok(
-  position('v_delivery_fee:=v_delivery_fee* v_days' IN
-    replace(pg_get_functiondef('private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure),' ',''))
-    = 0,
-  'quote implementation remains present and does not use a malformed delivery-fee multiplication expression'
-);
-
-SELECT extensions.ok(
   position('v_delivery_fee:=v_delivery_fee*v_days' IN
-    replace(pg_get_functiondef('private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure),' ',' ')) > 0,
+    replace(pg_get_functiondef('private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure),' ',''))
+    > 0,
   'delivery fee remains multiplied by the selected plan duration'
 );
 
