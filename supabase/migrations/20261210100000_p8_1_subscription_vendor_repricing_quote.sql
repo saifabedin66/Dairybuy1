@@ -60,8 +60,7 @@ BEGIN
   SELECT s.* INTO v_sub
   FROM public.subscriptions s
   WHERE s.id=p_subscription_id
-    AND (s.customer_id=v_actor OR private.is_admin_or_owner())
-  FOR SHARE;
+    AND (s.customer_id=v_actor OR private.is_admin_or_owner());
   IF NOT FOUND OR v_sub.status<>'active' THEN
     RAISE EXCEPTION 'Only an active owned subscription can be repriced' USING ERRCODE='23514';
   END IF;
