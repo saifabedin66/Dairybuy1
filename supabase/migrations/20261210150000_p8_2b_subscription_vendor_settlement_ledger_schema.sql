@@ -48,6 +48,8 @@ CREATE TABLE public.subscription_vendor_change_settlements (
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT chk_subscription_vendor_change_settlement_vendors
     CHECK (old_vendor_id<>new_vendor_id),
+  CONSTRAINT chk_subscription_vendor_change_collection_precedes_activation
+    CHECK (collection_delivery_date IS NULL OR collection_delivery_date<effective_from),
   CONSTRAINT chk_subscription_vendor_change_settlement_direction
     CHECK (
       (settlement_direction='customer_pays' AND total_difference_paise>0
