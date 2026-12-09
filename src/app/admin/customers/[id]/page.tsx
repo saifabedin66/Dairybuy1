@@ -50,17 +50,22 @@ function readableStatus(value: string) {
 const ORDER_PAGE_SIZE = 10;
 const SUBSCRIPTION_PAGE_SIZE = 10;
 const WALLET_TRANSACTION_PAGE_SIZE = 10;
+const REFUND_REQUEST_PAGE_SIZE = 10;
 
-function customerOrderPageHref(customerId: string, page: number, subscriptionsPage: number, walletPage: number) {
-  return "/admin/customers/" + customerId + "?ordersPage=" + page + "&subscriptionsPage=" + subscriptionsPage + "&walletPage=" + walletPage + "#order-history";
+function customerOrderPageHref(customerId: string, page: number, subscriptionsPage: number, walletPage: number, refundsPage: number) {
+  return "/admin/customers/" + customerId + "?ordersPage=" + page + "&subscriptionsPage=" + subscriptionsPage + "&walletPage=" + walletPage + "&refundsPage=" + refundsPage + "#order-history";
 }
 
-function customerSubscriptionPageHref(customerId: string, page: number, ordersPage: number, walletPage: number) {
-  return "/admin/customers/" + customerId + "?ordersPage=" + ordersPage + "&subscriptionsPage=" + page + "&walletPage=" + walletPage + "#subscription-history";
+function customerSubscriptionPageHref(customerId: string, page: number, ordersPage: number, walletPage: number, refundsPage: number) {
+  return "/admin/customers/" + customerId + "?ordersPage=" + ordersPage + "&subscriptionsPage=" + page + "&walletPage=" + walletPage + "&refundsPage=" + refundsPage + "#subscription-history";
 }
 
-function customerWalletPageHref(customerId: string, page: number, ordersPage: number, subscriptionsPage: number) {
-  return "/admin/customers/" + customerId + "?ordersPage=" + ordersPage + "&subscriptionsPage=" + subscriptionsPage + "&walletPage=" + page + "#wallet-history";
+function customerWalletPageHref(customerId: string, page: number, ordersPage: number, subscriptionsPage: number, refundsPage: number) {
+  return "/admin/customers/" + customerId + "?ordersPage=" + ordersPage + "&subscriptionsPage=" + subscriptionsPage + "&walletPage=" + page + "&refundsPage=" + refundsPage + "#wallet-history";
+}
+
+function customerRefundPageHref(customerId: string, page: number, ordersPage: number, subscriptionsPage: number, walletPage: number) {
+  return "/admin/customers/" + customerId + "?ordersPage=" + ordersPage + "&subscriptionsPage=" + subscriptionsPage + "&walletPage=" + walletPage + "&refundsPage=" + page + "#refund-history";
 }
 
 export default async function AdminCustomerDetailPage({
@@ -72,17 +77,20 @@ export default async function AdminCustomerDetailPage({
   const requestedOrdersPage = Number(typeof query["ordersPage"] === "string" ? query["ordersPage"] : "1");
   const requestedSubscriptionsPage = Number(typeof query["subscriptionsPage"] === "string" ? query["subscriptionsPage"] : "1");
   const requestedWalletPage = Number(typeof query["walletPage"] === "string" ? query["walletPage"] : "1");
+  const requestedRefundsPage = Number(typeof query["refundsPage"] === "string" ? query["refundsPage"] : "1");
   const normalizePage = (value: number) => Number.isSafeInteger(value) && value > 0 ? Math.min(value, 10000) : 1;
   const normalizedRequestedOrdersPage = normalizePage(requestedOrdersPage);
   const normalizedRequestedSubscriptionsPage = normalizePage(requestedSubscriptionsPage);
   const normalizedRequestedWalletPage = normalizePage(requestedWalletPage);
+  const normalizedRequestedRefundsPage = normalizePage(requestedRefundsPage);
   if (!isUuid(id)) notFound();
 
   const { supabase } = await requireAdmin();
-  const [orderCountResult, subscriptionCountResult, walletTransactionCountResult] = await Promise.all([
+  const [orderCountResult, subscriptionCountResult, walletTransactionCountResult, refundRequestCountResult] = await Promise.all([
     supabase.from("orders").select("id", { count: "exact", head: true }).eq("customer_id", id),
     supabase.from("subscriptions").select("id", { count: "exact", head: true }).eq("customer_id", id),
     supabase.from("customer_wallet_transactions").select("id", { count: "exact", head: true }).eq("customer_id", id),
+    supabase.from("subscription_refund_requests").select("id", { count: "exact", head: true }).eq("customer_id", id),
   ]);
   if (orderCountResult.error) {
     console.error("[admin/customers/detail] Order count query failed:", orderCountResult.error.message);
@@ -96,21 +104,30 @@ export default async function AdminCustomerDetailPage({
     console.error("[admin/customers/detail] Wallet transaction count query failed:", walletTransactionCountResult.error.message);
     throw new Error("Unable to load customer wallet history.");
   }
+  if (refundRequestCountResult.error) {
+    console.error("[admin/customers/detail] Refund request count query failed:", refundRequestCountResult.error.message);
+    throw new Error("Unable to load customer refund history.");
+  }
   const totalOrders = orderCountResult.count ?? 0;
   const totalOrderPages = Math.max(1, Math.ceil(totalOrders / ORDER_PAGE_SIZE));
   const totalSubscriptions = subscriptionCountResult.count ?? 0;
   const totalSubscriptionPages = Math.max(1, Math.ceil(totalSubscriptions / SUBSCRIPTION_PAGE_SIZE));
   const totalWalletTransactions = walletTransactionCountResult.count ?? 0;
   const totalWalletPages = Math.max(1, Math.ceil(totalWalletTransactions / WALLET_TRANSACTION_PAGE_SIZE));
-  if (normalizedRequestedOrdersPage > totalOrderPages) redirect(customerOrderPageHref(id, totalOrderPages, normalizedRequestedSubscriptionsPage, normalizedRequestedWalletPage));
-  if (normalizedRequestedSubscriptionsPage > totalSubscriptionPages) redirect(customerSubscriptionPageHref(id, totalSubscriptionPages, normalizedRequestedOrdersPage, normalizedRequestedWalletPage));
-  if (normalizedRequestedWalletPage > totalWalletPages) redirect(customerWalletPageHref(id, totalWalletPages, normalizedRequestedOrdersPage, normalizedRequestedSubscriptionsPage));
+  const totalRefundRequests = refundRequestCountResult.count ?? 0;
+  const totalRefundPages = Math.max(1, Math.ceil(totalRefundRequests / REFUND_REQUEST_PAGE_SIZE));
+  if (normalizedRequestedOrdersPage > totalOrderPages) redirect(customerOrderPageHref(id, totalOrderPages, normalizedRequestedSubscriptionsPage, normalizedRequestedWalletPage, normalizedRequestedRefundsPage));
+  if (normalizedRequestedSubscriptionsPage > totalSubscriptionPages) redirect(customerSubscriptionPageHref(id, totalSubscriptionPages, normalizedRequestedOrdersPage, normalizedRequestedWalletPage, normalizedRequestedRefundsPage));
+  if (normalizedRequestedWalletPage > totalWalletPages) redirect(customerWalletPageHref(id, totalWalletPages, normalizedRequestedOrdersPage, normalizedRequestedSubscriptionsPage, normalizedRequestedRefundsPage));
+  if (normalizedRequestedRefundsPage > totalRefundPages) redirect(customerRefundPageHref(id, totalRefundPages, normalizedRequestedOrdersPage, normalizedRequestedSubscriptionsPage, normalizedRequestedWalletPage));
   const ordersPage = normalizedRequestedOrdersPage;
   const subscriptionsPage = normalizedRequestedSubscriptionsPage;
   const walletPage = normalizedRequestedWalletPage;
+  const refundsPage = normalizedRequestedRefundsPage;
   const orderRangeFrom = (ordersPage - 1) * ORDER_PAGE_SIZE;
   const subscriptionRangeFrom = (subscriptionsPage - 1) * SUBSCRIPTION_PAGE_SIZE;
   const walletRangeFrom = (walletPage - 1) * WALLET_TRANSACTION_PAGE_SIZE;
+  const refundRangeFrom = (refundsPage - 1) * REFUND_REQUEST_PAGE_SIZE;
 
   const [profileResult, addressResult, ordersResult, subscriptionsResult, activityResult, walletResult, walletTransactionsResult, refundRequestsResult] =
     await Promise.all([
@@ -163,7 +180,8 @@ export default async function AdminCustomerDetailPage({
         .select("id,subscription_id,requested_amount_paise,eligible_amount_paise,status,customer_reason,decision_reason,created_at,reviewed_at")
         .eq("customer_id", id)
         .order("created_at", { ascending: false })
-        .limit(10),
+        .order("id", { ascending: true })
+        .range(refundRangeFrom, refundRangeFrom + REFUND_REQUEST_PAGE_SIZE - 1),
     ]);
 
   if (profileResult.error) {
@@ -302,11 +320,11 @@ export default async function AdminCustomerDetailPage({
           {totalOrderPages > 1 ? (
             <nav aria-label="Customer order history pagination" className="flex items-center justify-between border-t border-[#E2E8F0] px-5 py-4">
               {ordersPage > 1 ? (
-                <Link href={customerOrderPageHref(id, ordersPage - 1, subscriptionsPage, walletPage)} rel="prev" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Previous orders</Link>
+                <Link href={customerOrderPageHref(id, ordersPage - 1, subscriptionsPage, walletPage, refundsPage)} rel="prev" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Previous orders</Link>
               ) : <span />}
               <span className="text-xs tabular-nums text-[#64748B]">Page {ordersPage} of {totalOrderPages}</span>
               {ordersPage < totalOrderPages ? (
-                <Link href={customerOrderPageHref(id, ordersPage + 1, subscriptionsPage, walletPage)} rel="next" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Next orders</Link>
+                <Link href={customerOrderPageHref(id, ordersPage + 1, subscriptionsPage, walletPage, refundsPage)} rel="next" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Next orders</Link>
               ) : <span />}
             </nav>
           ) : null}
@@ -346,11 +364,11 @@ export default async function AdminCustomerDetailPage({
           {totalSubscriptionPages > 1 ? (
             <nav aria-label="Customer subscription history pagination" className="flex items-center justify-between border-t border-[#E2E8F0] px-5 py-4">
               {subscriptionsPage > 1 ? (
-                <Link href={customerSubscriptionPageHref(id, subscriptionsPage - 1, ordersPage, walletPage)} rel="prev" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Previous subscriptions</Link>
+                <Link href={customerSubscriptionPageHref(id, subscriptionsPage - 1, ordersPage, walletPage, refundsPage)} rel="prev" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Previous subscriptions</Link>
               ) : <span />}
               <span className="text-xs tabular-nums text-[#64748B]">Page {subscriptionsPage} of {totalSubscriptionPages}</span>
               {subscriptionsPage < totalSubscriptionPages ? (
-                <Link href={customerSubscriptionPageHref(id, subscriptionsPage + 1, ordersPage, walletPage)} rel="next" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Next subscriptions</Link>
+                <Link href={customerSubscriptionPageHref(id, subscriptionsPage + 1, ordersPage, walletPage, refundsPage)} rel="next" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Next subscriptions</Link>
               ) : <span />}
             </nav>
           ) : null}
@@ -385,20 +403,20 @@ export default async function AdminCustomerDetailPage({
             {totalWalletPages > 1 ? (
               <nav aria-label="Customer wallet history pagination" className="flex items-center justify-between border-t border-[#E2E8F0] px-5 py-4">
                 {walletPage > 1 ? (
-                  <Link href={customerWalletPageHref(id, walletPage - 1, ordersPage, subscriptionsPage)} rel="prev" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Previous transactions</Link>
+                  <Link href={customerWalletPageHref(id, walletPage - 1, ordersPage, subscriptionsPage, refundsPage)} rel="prev" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Previous transactions</Link>
                 ) : <span />}
                 <span className="text-xs tabular-nums text-[#64748B]">Page {walletPage} of {totalWalletPages}</span>
                 {walletPage < totalWalletPages ? (
-                  <Link href={customerWalletPageHref(id, walletPage + 1, ordersPage, subscriptionsPage)} rel="next" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Next transactions</Link>
+                  <Link href={customerWalletPageHref(id, walletPage + 1, ordersPage, subscriptionsPage, refundsPage)} rel="next" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Next transactions</Link>
                 ) : <span />}
               </nav>
             ) : null}
           </section>
 
-          <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+          <section id="refund-history" className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
             <div className="border-b border-[#E2E8F0] px-5 py-4">
               <h2 className="font-bold text-[#141923]">Subscription refund requests</h2>
-              <p className="mt-1 text-xs text-[#64748B]">Read-only request history and current decision status</p>
+              <p className="mt-1 text-xs text-[#64748B]">Read-only request history and current decision status · {totalRefundRequests} total</p>
             </div>
             {refundRequests.length ? (
               <ul className="divide-y divide-[#E2E8F0]">
@@ -416,6 +434,17 @@ export default async function AdminCustomerDetailPage({
                 ))}
               </ul>
             ) : <p className="px-5 py-6 text-sm text-[#64748B]">No subscription refund requests recorded.</p>}
+            {totalRefundPages > 1 ? (
+              <nav aria-label="Customer refund history pagination" className="flex items-center justify-between border-t border-[#E2E8F0] px-5 py-4">
+                {refundsPage > 1 ? (
+                  <Link href={customerRefundPageHref(id, refundsPage - 1, ordersPage, subscriptionsPage, walletPage)} rel="prev" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Previous requests</Link>
+                ) : <span />}
+                <span className="text-xs tabular-nums text-[#64748B]">Page {refundsPage} of {totalRefundPages}</span>
+                {refundsPage < totalRefundPages ? (
+                  <Link href={customerRefundPageHref(id, refundsPage + 1, ordersPage, subscriptionsPage, walletPage)} rel="next" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Next requests</Link>
+                ) : <span />}
+              </nav>
+            ) : null}
           </section>
         </div>
 
