@@ -15,7 +15,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     const candidate = new URLSearchParams(window.location.search).get("next");
-    if (candidate?.startsWith("/") && !candidate.startsWith("//") && !candidate.includes("\\\\")) {
+    if (candidate?.startsWith("/") && !candidate.startsWith("//") && !candidate.includes("\\")) {
       setNextPath(candidate);
     }
   }, []);
