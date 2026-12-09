@@ -33,10 +33,12 @@ const groups = [
   },
 ] as const;
 
-const pageTitles = groups.flatMap((group) => group.links).reduce<Record<string, string>>(
-  (titles, item) => ({ ...titles, [item.href]: item.label }),
-  {},
-);
+const pageTitles: Record<string, string> = {};
+for (const group of groups) {
+  for (const item of group.links) {
+    pageTitles[item.href] = item.label;
+  }
+}
 
 function isActive(pathname: string, href: string) {
   return href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
