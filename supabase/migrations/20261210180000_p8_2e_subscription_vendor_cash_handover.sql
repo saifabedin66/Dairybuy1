@@ -190,7 +190,7 @@ DECLARE
   v_reason text:=NULLIF(pg_catalog.btrim(p_reason),'');
   v_status text;
 BEGIN
-  IF v_actor IS NULL OR NOT private.is_admin_or_owner() THEN
+  IF v_actor IS NULL OR NOT private.is_primary_admin() THEN
     RAISE EXCEPTION 'Primary Admin authorization required' USING ERRCODE='42501';
   END IF;
   IF p_handover_id IS NULL OR v_action NOT IN ('accept','dispute')
