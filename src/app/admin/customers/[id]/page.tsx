@@ -55,8 +55,13 @@ function customerOrderPageHref(customerId: string, page: number) {
 
 export default async function AdminCustomerDetailPage({
   params,
-}: PageProps<"/admin/customers/[id]">) {
+  searchParams,
+}: PageProps<"/admin/customers/[id]"> & { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params;
+  const query = await searchParams;
+  const requestedOrdersPage = Number(typeof query["ordersPage"] === "string" ? query["ordersPage"] : "1");
+  const ordersPage = Number.isSafeInteger(requestedOrdersPage) && requestedOrdersPage > 0 ? Math.min(requestedOrdersPage, 10000) : 1;
+  const orderRangeFrom = (ordersPage - 1) * ORDER_PAGE_SIZE;
   if (!isUuid(id)) notFound();
 
   const { supabase } = await requireAdmin();
