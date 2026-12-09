@@ -55,7 +55,7 @@ SELECT extensions.ok(
   'subscription, item, and delivery fee snapshots exist'
 );
 SELECT extensions.ok(
-  position('v_delivery_fee:=CASE WHEN v_delivery_fee>=v_line_fee::bigint THEN v_delivery_fee ELSE v_line_fee::bigint END' IN
+  position('v_delivery_fee:=CASEWHENv_delivery_fee>=v_line_fee::bigintTHENv_delivery_feeELSEv_line_fee::bigintEND' IN
     replace(pg_get_functiondef(
       'private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure
     ),' ','')) > 0,
