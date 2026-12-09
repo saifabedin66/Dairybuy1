@@ -75,10 +75,15 @@ test.describe("Primary Admin P3 mobile operations", () => {
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: "Admin dashboard", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "View customer website" })).toHaveAttribute("href", "/");
+    await expect(page.getByText(/Updated .* Kolkata time/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Review one-time orders" })).toHaveAttribute("href", "/admin/orders");
+    await expect(page.getByRole("link", { name: "Manage delivery runs" })).toHaveAttribute("href", "/admin/subscription-deliveries");
+    await expect(page.getByRole("link", { name: "View business reports" })).toHaveAttribute("href", "/admin/reports");
 
     const details = page.locator("header details");
     await details.locator("summary").tap();
     await expect(details.getByText(email!, { exact: true })).toBeVisible();
+    await expect(details.getByRole("link", { name: "Home", exact: true })).toHaveAttribute("aria-current", "page");
     for (const label of ["Overview", "One-time orders", "Deliveries", "Reports", "Refunds", "COD & cash", "Inventory", "Customers", "Catalogue", "Vendors", "Pricing", "Settings"]) {
       await expect(details.getByRole("link", { name: label, exact: true })).toBeVisible();
     }
