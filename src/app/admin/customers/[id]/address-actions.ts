@@ -27,7 +27,7 @@ export async function manageAdminCustomerAddressAction(formData: FormData) {
     p_address_id: addressId || null,
     p_address_type: String(formData.get("address_type") ?? "home").trim(),
     p_recipient_name: String(formData.get("recipient_name") ?? "").trim(),
-    p_phone: String(formData.get("phone") ?? "").trim().replace(/[\\s()-]/g, ""),
+    p_phone: String(formData.get("phone") ?? "").trim().replace(/[\s()-]/g, ""),
     p_address_line1: String(formData.get("address_line1") ?? "").trim(),
     p_address_line2: String(formData.get("address_line2") ?? "").trim() || null,
     p_landmark: String(formData.get("landmark") ?? "").trim() || null,
@@ -38,7 +38,7 @@ export async function manageAdminCustomerAddressAction(formData: FormData) {
 
   if (["create", "update"].includes(operation)) {
     if (!fields.p_recipient_name || fields.p_recipient_name.length > 100 ||
-        !/^\\+?[1-9]\\d{7,14}$/.test(fields.p_phone) ||
+        !/^\+?[1-9]\d{7,14}$/.test(fields.p_phone) ||
         !fields.p_address_line1 || fields.p_address_line1.length > 500 ||
         !/^[0-9]{6}$/.test(fields.p_pincode) ||
         !["home", "work", "other"].includes(fields.p_address_type) ||
