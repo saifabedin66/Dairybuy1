@@ -21,7 +21,6 @@ concurrency:
 
 jobs:
   apply-dev:
-    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm_dev_apply == 'APPLY-REVIEWED-DEV-MIGRATIONS' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -31,6 +30,23 @@ jobs:
       SUPABASE_POOLER_HOST: aws-0-ap-southeast-2.pooler.supabase.com
       EXPECTED_PENDING_VERSIONS: ${{ inputs.expected_pending_versions }}
     steps:
+      - name: Validate dispatch branch and explicit Dev confirmation
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::This workflow must be dispatched from main. No database changes were made."
+            exit 1
+          fi
+          if [[ "${{ inputs.confirm_dev_apply }}" != "APPLY-REVIEWED-DEV-MIGRATIONS" ]]; then
+            echo "::error::Exact confirmation missing. Type APPLY-REVIEWED-DEV-MIGRATIONS. No database changes were made."
+            exit 1
+          fi
+          if [[ -z "${{ inputs.expected_pending_versions }}" ]]; then
+            echo "::error::Exact pending migration versions are required. No database changes were made."
+            exit 1
+          fi
+
       - name: Checkout reviewed main migration chain
         uses: actions/checkout@v6
         with:
