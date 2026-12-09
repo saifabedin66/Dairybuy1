@@ -52,11 +52,12 @@ CREATE TABLE public.subscription_vendor_change_settlements (
     CHECK (collection_delivery_date IS NULL OR collection_delivery_date<effective_from),
   CONSTRAINT chk_subscription_vendor_change_settlement_direction
     CHECK (
-      (settlement_direction='customer_pays' AND total_difference_paise>0
-        AND collection_delivery_date IS NOT NULL AND wallet_transaction_id IS NULL)
+      (settlement_direction='customer_pays' AND difference_per_delivery_paise>0
+        AND total_difference_paise>0 AND collection_delivery_date IS NOT NULL
+        AND wallet_transaction_id IS NULL)
       OR
-      (settlement_direction='wallet_credit' AND total_difference_paise<0
-        AND collection_delivery_date IS NULL)
+      (settlement_direction='wallet_credit' AND difference_per_delivery_paise<0
+        AND total_difference_paise<0 AND collection_delivery_date IS NULL)
     ),
   CONSTRAINT chk_subscription_vendor_change_settlement_review
     CHECK (
