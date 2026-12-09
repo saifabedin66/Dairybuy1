@@ -89,7 +89,7 @@ BEGIN
     END IF;
 
     IF p_operation = 'create' THEN
-      v_address_id := extensions.gen_random_uuid();
+      v_address_id := pg_catalog.gen_random_uuid();
       INSERT INTO public.customer_addresses (
         id, customer_id, service_area_id, address_type, recipient_name, phone,
         address_line1, address_line2, landmark, city, state, pincode, is_default
