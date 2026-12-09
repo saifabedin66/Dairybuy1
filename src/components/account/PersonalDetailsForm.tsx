@@ -49,9 +49,11 @@ export function PersonalDetailsForm({
         </label>
       </div>
       <SubmitButton />
-      <p aria-live="polite" role={state.status === "error" ? "alert" : "status"} className={`mt-3 min-h-5 text-sm font-medium ${state.status === "error" ? "text-[#9D174D]" : "text-[#0369A1]"}`}>
-        {state.message}
-      </p>
+      {state.message ? (
+        <p aria-live="polite" role={state.status === "error" ? "alert" : "status"} className={`mt-3 min-h-5 text-sm font-medium ${state.status === "error" ? "text-[#9D174D]" : "text-[#0369A1]"}`}>
+          {state.message}
+        </p>
+      ) : null}
     </form>
   );
 }
