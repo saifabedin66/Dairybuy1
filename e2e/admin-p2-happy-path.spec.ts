@@ -93,6 +93,13 @@ test('primary Admin can update catalogue metadata and open vendor and pricing wo
     await expect(page).toHaveURL(/subscriptionsPage=1/);
     await expect(page.getByRole('heading', { name: 'Wallet overview' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Subscription refund requests' })).toBeVisible();
+    const refundDetailUrl = new URL(page.url());
+    await page.goto(`${refundDetailUrl.pathname}?ordersPage=1&subscriptionsPage=1&walletPage=1&refundsPage=999#refund-history`);
+    await expect(page).not.toHaveURL(/refundsPage=999/);
+    await expect(page).toHaveURL(/ordersPage=1/);
+    await expect(page).toHaveURL(/subscriptionsPage=1/);
+    await expect(page).toHaveURL(/walletPage=1/);
+    await expect(page.getByRole('heading', { name: 'Subscription refund requests' })).toBeVisible();
   }
 
 });
