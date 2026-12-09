@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
 import { requireAdmin } from "@/lib/services/admin-authorization";
+import { reviewSubscriptionRefundAction } from "@/app/admin/subscription-refunds/actions";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -177,7 +178,7 @@ export default async function AdminCustomerDetailPage({
         .range(walletRangeFrom, walletRangeFrom + WALLET_TRANSACTION_PAGE_SIZE - 1),
       supabase
         .from("subscription_refund_requests")
-        .select("id,subscription_id,requested_amount_paise,eligible_amount_paise,status,customer_reason,decision_reason,created_at,reviewed_at")
+        .select("id,subscription_id,payment_id,requested_amount_paise,eligible_amount_paise,status,customer_reason,decision_reason,created_at,reviewed_at")
         .eq("customer_id", id)
         .order("created_at", { ascending: false })
         .order("id", { ascending: true })
@@ -218,6 +219,25 @@ export default async function AdminCustomerDetailPage({
   const walletBalancePaise = Number(walletResult.data?.balance_paise ?? 0);
   const walletTransactions = walletTransactionsResult.data ?? [];
   const refundRequests = refundRequestsResult.data ?? [];
+  const refundPaymentIds = [...new Set(refundRequests.map((request) => request.payment_id))];
+  const refundSubscriptionIds = [...new Set(refundRequests.map((request) => request.subscription_id))];
+  const [refundPaymentsResult, packageCollectionsResult] = await Promise.all([
+    refundPaymentIds.length
+      ? supabase.from("payments").select("id,amount_paise,status,gateway,method").in("id", refundPaymentIds)
+      : Promise.resolve({ data: [], error: null }),
+    refundSubscriptionIds.length
+      ? supabase.from("subscription_package_cash_collections").select("subscription_id,payment_id,amount_collected_paise").in("subscription_id", refundSubscriptionIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (refundPaymentsResult.error || packageCollectionsResult.error) {
+    console.error("[admin/customers/detail] Refund evidence query failed:", {
+      payments: refundPaymentsResult.error?.message,
+      collections: packageCollectionsResult.error?.message,
+    });
+    throw new Error("Unable to load customer refund approval evidence.");
+  }
+  const refundPaymentById = new Map((refundPaymentsResult.data ?? []).map((payment) => [payment.id, payment]));
+  const packageCollectionBySubscriptionId = new Map((packageCollectionsResult.data ?? []).map((collection) => [collection.subscription_id, collection]));
 
   return (
     <main className="db-page min-h-[70vh] py-(--section-y)">
@@ -416,7 +436,7 @@ export default async function AdminCustomerDetailPage({
           <section id="refund-history" className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
             <div className="border-b border-[#E2E8F0] px-5 py-4">
               <h2 className="font-bold text-[#141923]">Subscription refund requests</h2>
-              <p className="mt-1 text-xs text-[#64748B]">Read-only request history and current decision status · {totalRefundRequests} total</p>
+              <p className="mt-1 text-xs text-[#64748B]">Review pending requests here; approvals use the guarded COD refund workflow · {totalRefundRequests} total</p>
             </div>
             {refundRequests.length ? (
               <ul className="divide-y divide-[#E2E8F0]">
@@ -430,6 +450,32 @@ export default async function AdminCustomerDetailPage({
                     {request.customer_reason ? <p className="mt-2 text-sm text-[#475569]">Customer: {request.customer_reason}</p> : null}
                     {request.decision_reason ? <p className="mt-1 text-sm text-[#475569]">Admin decision: {request.decision_reason}</p> : null}
                     {request.reviewed_at ? <p className="mt-1 text-xs text-[#64748B]">Reviewed {formatTimestamp(request.reviewed_at)}</p> : null}
+                    {request.status === "pending" ? (() => {
+                      const payment = refundPaymentById.get(request.payment_id);
+                      const collection = packageCollectionBySubscriptionId.get(request.subscription_id);
+                      const canApprove = Boolean(
+                        payment && collection &&
+                        collection.payment_id === payment.id &&
+                        collection.amount_collected_paise === payment.amount_paise &&
+                        payment.status === "captured" &&
+                        payment.gateway === "cod" &&
+                        payment.method === "cod"
+                      );
+                      return (
+                        <form action={reviewSubscriptionRefundAction} className="mt-4 grid gap-3 border-t border-[#E2E8F0] pt-4">
+                          <input type="hidden" name="refund_request_id" value={request.id} />
+                          <input type="hidden" name="return_customer_id" value={id} />
+                          <label className="grid gap-1 text-sm font-semibold text-[#141923]">Decision note
+                            <textarea name="decision_reason" required maxLength={500} rows={2} className="rounded-xl border border-[#CBD5E1] p-3 font-normal" placeholder="Reason for approving or rejecting this request" />
+                          </label>
+                          {!canApprove ? <p className="text-xs text-rose-700">Approval is disabled until matching captured COD payment and package cash collection are recorded. Rejection remains available.</p> : null}
+                          <div className="flex flex-wrap gap-2">
+                            <button name="decision" value="approve" type="submit" disabled={!canApprove} className="min-h-10 rounded-lg bg-[#0284C7] px-3 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">Approve &amp; credit wallet</button>
+                            <button name="decision" value="reject" type="submit" className="min-h-10 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-800">Reject request</button>
+                          </div>
+                        </form>
+                      );
+                    })() : null}
                   </li>
                 ))}
               </ul>
