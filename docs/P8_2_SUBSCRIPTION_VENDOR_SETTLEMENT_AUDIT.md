@@ -99,3 +99,15 @@ This avoids charging a delivery fee per pack or per item and preserves the one-f
 The connected development project's migration ledger currently ends at `20261209192811` (`fix_subscription_quote_fee_case_expression`). It does not yet include the three 2026-12-10 quote-fix migrations or the P8.1 migration `20261210130000_p8_1_subscription_vendor_repricing_quote`. The connected production project was not queried. This is repository-vs-development schema parity evidence only; no migration was applied.
 
 **Implementation consequence:** do not use the current dev database as proof that the P8.1 quote function is installed. The feature branch must carry a new additive migration and its tests; any dev migration application remains a separate, explicitly approved step.
+
+
+## Follow-up audit findings and implementation controls
+
+A second pass identified two bypass/operational gaps and added controls before CI:
+
+- **Primary Admin identity:** the older role helper accepts legacy `owner` and `admin` labels, while the application intentionally has one privileged identity. P8.2 now checks the confirmed `auth.users.email` for `dairybuy@gmail.com` together with the `admin` role in a private, pinned-search-path helper. Wallet approval, disputed-collection closure and cash-handover review use this guard. It reads the confirmed database email rather than trusting a potentially stale JWT email claim.
+- **Legacy RPC bypass:** the old `change_subscription_item_vendor` RPC remains present for compatibility. Its historical equality check predates the product-only plus max-once basket-fee contract. A BEFORE INSERT guard now recomputes the P8.2 authoritative quote for every settlement-less vendor-change row and rejects any non-zero or stale delta. A regression fixture deliberately makes the legacy RPC's old comparison pass while the basket settlement is non-zero; the new trigger must reject it.
+- **Immutable ledger snapshots:** settlement vendor/price/quantity/count/delta snapshots, surcharge obligation amount/date, and handover expected/received amounts and route dimensions are protected by database triggers. Only lifecycle/review columns can change.
+- **Operational screens:** the customer subscription page now requests the settlement RPC and displays the quoted surcharge/wallet-credit flow and request history. The delivered subscription route has a separate surcharge collection form; it does not touch the package COD payment. A Primary Admin workspace reviews wallet approvals, disputed collections and dedicated surcharge handovers.
+
+These controls are covered by the P8.2 behavior and Stage C security regression suites. CI has not yet been run on the completed branch; the PR verification run is the final verification stage.
