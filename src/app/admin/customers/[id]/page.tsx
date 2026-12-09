@@ -60,11 +60,23 @@ export default async function AdminCustomerDetailPage({
   const { id } = await params;
   const query = await searchParams;
   const requestedOrdersPage = Number(typeof query["ordersPage"] === "string" ? query["ordersPage"] : "1");
-  const ordersPage = Number.isSafeInteger(requestedOrdersPage) && requestedOrdersPage > 0 ? Math.min(requestedOrdersPage, 10000) : 1;
-  const orderRangeFrom = (ordersPage - 1) * ORDER_PAGE_SIZE;
+  const normalizedRequestedOrdersPage = Number.isSafeInteger(requestedOrdersPage) && requestedOrdersPage > 0 ? Math.min(requestedOrdersPage, 10000) : 1;
   if (!isUuid(id)) notFound();
 
   const { supabase } = await requireAdmin();
+  const orderCountResult = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("customer_id", id);
+  if (orderCountResult.error) {
+    console.error("[admin/customers/detail] Order count query failed:", orderCountResult.error.message);
+    throw new Error("Unable to load customer order history.");
+  }
+  const totalOrders = orderCountResult.count ?? 0;
+  const totalOrderPages = Math.max(1, Math.ceil(totalOrders / ORDER_PAGE_SIZE));
+  if (normalizedRequestedOrdersPage > totalOrderPages) redirect(customerOrderPageHref(id, totalOrderPages));
+  const ordersPage = normalizedRequestedOrdersPage;
+  const orderRangeFrom = (ordersPage - 1) * ORDER_PAGE_SIZE;
 
   const [profileResult, addressResult, ordersResult, subscriptionsResult, activityResult, walletResult, walletTransactionsResult, refundRequestsResult] =
     await Promise.all([
@@ -82,7 +94,7 @@ export default async function AdminCustomerDetailPage({
         .limit(10),
       supabase
         .from("orders")
-        .select("id,order_number,order_type,status,payment_status,payment_method,total_paise,delivery_date,created_at", { count: "exact" })
+        .select("id,order_number,order_type,status,payment_status,payment_method,total_paise,delivery_date,created_at")
         .eq("customer_id", id)
         .order("created_at", { ascending: false })
         .order("id", { ascending: true })
@@ -147,9 +159,6 @@ export default async function AdminCustomerDetailPage({
   const profile = profileResult.data;
   const addresses = addressResult.data ?? [];
   const orders = ordersResult.data ?? [];
-  const totalOrders = ordersResult.count ?? 0;
-  const totalOrderPages = Math.max(1, Math.ceil(totalOrders / ORDER_PAGE_SIZE));
-  if (ordersPage > totalOrderPages) redirect(customerOrderPageHref(id, totalOrderPages));
   const subscriptions = subscriptionsResult.data ?? [];
   const activities = activityResult.data ?? [];
   const walletBalancePaise = Number(walletResult.data?.balance_paise ?? 0);
