@@ -1,6 +1,6 @@
 -- Verify every Advisor-flagged FK column has a valid, ready, non-partial btree index.
 BEGIN;
-SELECT extensions.plan(32);
+SELECT extensions.plan(45);
 SELECT extensions.ok(EXISTS (
   SELECT 1
   FROM pg_index i
@@ -353,5 +353,161 @@ SELECT extensions.ok(EXISTS (
     AND i.indnkeyatts >= 1
     AND (i.indkey::smallint[])[0] = a.attnum
 ), 'vendor_products.product_id indexed');
+SELECT extensions.ok(EXISTS (
+  SELECT 1
+  FROM pg_index i
+  JOIN pg_class tbl ON tbl.oid=i.indrelid
+  JOIN pg_namespace ns ON ns.oid=tbl.relnamespace
+  JOIN pg_attribute a ON a.attrelid=tbl.oid AND a.attname='subscription_item_id'
+  WHERE ns.nspname='public' AND tbl.relname='subscription_vendor_change_settlements'
+    AND i.indisvalid AND i.indisready AND i.indpred IS NULL AND i.indexprs IS NULL
+    AND i.indnkeyatts >= 1
+    AND (i.indkey::smallint[])[0] = a.attnum
+), 'subscription_vendor_change_settlements.subscription_item_id indexed');
+
+SELECT extensions.ok(EXISTS (
+  SELECT 1
+  FROM pg_index i
+  JOIN pg_class tbl ON tbl.oid=i.indrelid
+  JOIN pg_namespace ns ON ns.oid=tbl.relnamespace
+  JOIN pg_attribute a ON a.attrelid=tbl.oid AND a.attname='old_vendor_id'
+  WHERE ns.nspname='public' AND tbl.relname='subscription_vendor_change_settlements'
+    AND i.indisvalid AND i.indisready AND i.indpred IS NULL AND i.indexprs IS NULL
+    AND i.indnkeyatts >= 1
+    AND (i.indkey::smallint[])[0] = a.attnum
+), 'subscription_vendor_change_settlements.old_vendor_id indexed');
+
+SELECT extensions.ok(EXISTS (
+  SELECT 1
+  FROM pg_index i
+  JOIN pg_class tbl ON tbl.oid=i.indrelid
+  JOIN pg_namespace ns ON ns.oid=tbl.relnamespace
+  JOIN pg_attribute a ON a.attrelid=tbl.oid AND a.attname='new_vendor_id'
+  WHERE ns.nspname='public' AND tbl.relname='subscription_vendor_change_settlements'
+    AND i.indisvalid AND i.indisready AND i.indpred IS NULL AND i.indexprs IS NULL
+    AND i.indnkeyatts >= 1
+    AND (i.indkey::smallint[])[0] = a.attnum
+), 'subscription_vendor_change_settlements.new_vendor_id indexed');
+
+SELECT extensions.ok(EXISTS (
+  SELECT 1
+  FROM pg_index i
+  JOIN pg_class tbl ON tbl.oid=i.indrelid
+  JOIN pg_namespace ns ON ns.oid=tbl.relnamespace
+  JOIN pg_attribute a ON a.attrelid=tbl.oid AND a.attname='created_by'
+  WHERE ns.nspname='public' AND tbl.relname='subscription_vendor_change_settlements'
+    AND i.indisvalid AND i.indisready AND i.indpred IS NULL AND i.indexprs IS NULL
+    AND i.indnkeyatts >= 1
+    AND (i.indkey::smallint[])[0] = a.attnum
+), 'subscription_vendor_change_settlements.created_by indexed');
+
+SELECT extensions.ok(EXISTS (
+  SELECT 1
+  FROM pg_index i
+  JOIN pg_class tbl ON tbl.oid=i.indrelid
+  JOIN pg_namespace ns ON ns.oid=tbl.relnamespace
+  JOIN pg_attribute a ON a.attrelid=tbl.oid AND a.attname='reviewed_by_admin_id'
+  WHERE ns.nspname='public' AND tbl.relname='subscription_vendor_change_settlements'
+    AND i.indisvalid AND i.indisready AND i.indpred IS NULL AND i.indexprs IS NULL
+    AND i.indnkeyatts >= 1
+    AND (i.indkey::smallint[])[0] = a.attnum
+), 'subscription_vendor_change_settlements.reviewed_by_admin_id indexed');
+
+SELECT extensions.ok(EXISTS (
+  SELECT 1
+  FROM pg_index i
+  JOIN pg_class tbl ON tbl.oid=i.indrelid
+  JOIN pg_namespace ns ON ns.oid=tbl.relnamespace
+  JOIN pg_attribute a ON a.attrelid=tbl.oid AND a.attname='delivery_id'
+  WHERE ns.nspname='public' AND tbl.relname='subscription_vendor_change_collections'
+    AND i.indisvalid AND i.indisready AND i.indpred IS NULL AND i.indexprs IS NULL
+    AND i.indnkeyatts >= 1
+    AND (i.indkey::smallint[])[0] = a.attnum
+), 'subscription_vendor_change_collections.delivery_id indexed');
+
+SELECT extensions.ok(EXISTS (
+  SELECT 1
+  FROM pg_index i
+  JOIN pg_class tbl ON tbl.oid=i.indrelid
+  JOIN pg_namespace ns ON ns.oid=tbl.relnamespace
+  JOIN pg_attribute a ON a.attrelid=tbl.oid AND a.attname='assigned_staff_id'
+  WHERE ns.nspname='public' AND tbl.relname='subscription_vendor_change_collections'
+    AND i.indisvalid AND i.indisready AND i.indpred IS NULL AND i.indexprs IS NULL
+    AND i.indnkeyatts >= 1
+    AND (i.indkey::smallint[])[0] = a.attnum
+), 'subscription_vendor_change_collections.assigned_staff_id indexed');
+
+SELECT extensions.ok(EXISTS (
+  SELECT 1
+  FROM pg_index i
+  JOIN pg_class tbl ON tbl.oid=i.indrelid
+  JOIN pg_namespace ns ON ns.oid=tbl.relnamespace
+  JOIN pg_attribute a ON a.attrelid=tbl.oid AND a.attname='reviewed_by_admin_id'
+  WHERE ns.nspname='public' AND tbl.relname='subscription_vendor_change_collections'
+    AND i.indisvalid AND i.indisready AND i.indpred IS NULL AND i.indexprs IS NULL
+    AND i.indnkeyatts >= 1
+    AND (i.indkey::smallint[])[0] = a.attnum
+), 'subscription_vendor_change_collections.reviewed_by_admin_id indexed');
+
+SELECT extensions.ok(EXISTS (
+  SELECT 1
+  FROM pg_index i
+  JOIN pg_class tbl ON tbl.oid=i.indrelid
+  JOIN pg_namespace ns ON ns.oid=tbl.relnamespace
+  JOIN pg_attribute a ON a.attrelid=tbl.oid AND a.attname='delivery_slot_id'
+  WHERE ns.nspname='public' AND tbl.relname='subscription_vendor_change_cash_handovers'
+    AND i.indisvalid AND i.indisready AND i.indpred IS NULL AND i.indexprs IS NULL
+    AND i.indnkeyatts >= 1
+    AND (i.indkey::smallint[])[0] = a.attnum
+), 'subscription_vendor_change_cash_handovers.delivery_slot_id indexed');
+
+SELECT extensions.ok(EXISTS (
+  SELECT 1
+  FROM pg_index i
+  JOIN pg_class tbl ON tbl.oid=i.indrelid
+  JOIN pg_namespace ns ON ns.oid=tbl.relnamespace
+  JOIN pg_attribute a ON a.attrelid=tbl.oid AND a.attname='service_area_id'
+  WHERE ns.nspname='public' AND tbl.relname='subscription_vendor_change_cash_handovers'
+    AND i.indisvalid AND i.indisready AND i.indpred IS NULL AND i.indexprs IS NULL
+    AND i.indnkeyatts >= 1
+    AND (i.indkey::smallint[])[0] = a.attnum
+), 'subscription_vendor_change_cash_handovers.service_area_id indexed');
+
+SELECT extensions.ok(EXISTS (
+  SELECT 1
+  FROM pg_index i
+  JOIN pg_class tbl ON tbl.oid=i.indrelid
+  JOIN pg_namespace ns ON ns.oid=tbl.relnamespace
+  JOIN pg_attribute a ON a.attrelid=tbl.oid AND a.attname='submitted_by'
+  WHERE ns.nspname='public' AND tbl.relname='subscription_vendor_change_cash_handovers'
+    AND i.indisvalid AND i.indisready AND i.indpred IS NULL AND i.indexprs IS NULL
+    AND i.indnkeyatts >= 1
+    AND (i.indkey::smallint[])[0] = a.attnum
+), 'subscription_vendor_change_cash_handovers.submitted_by indexed');
+
+SELECT extensions.ok(EXISTS (
+  SELECT 1
+  FROM pg_index i
+  JOIN pg_class tbl ON tbl.oid=i.indrelid
+  JOIN pg_namespace ns ON ns.oid=tbl.relnamespace
+  JOIN pg_attribute a ON a.attrelid=tbl.oid AND a.attname='reviewed_by_admin_id'
+  WHERE ns.nspname='public' AND tbl.relname='subscription_vendor_change_cash_handovers'
+    AND i.indisvalid AND i.indisready AND i.indpred IS NULL AND i.indexprs IS NULL
+    AND i.indnkeyatts >= 1
+    AND (i.indkey::smallint[])[0] = a.attnum
+), 'subscription_vendor_change_cash_handovers.reviewed_by_admin_id indexed');
+
+SELECT extensions.ok(EXISTS (
+  SELECT 1
+  FROM pg_index i
+  JOIN pg_class tbl ON tbl.oid=i.indrelid
+  JOIN pg_namespace ns ON ns.oid=tbl.relnamespace
+  JOIN pg_attribute a ON a.attrelid=tbl.oid AND a.attname='handover_id'
+  WHERE ns.nspname='public' AND tbl.relname='subscription_vendor_change_cash_handover_items'
+    AND i.indisvalid AND i.indisready AND i.indpred IS NULL AND i.indexprs IS NULL
+    AND i.indnkeyatts >= 1
+    AND (i.indkey::smallint[])[0] = a.attnum
+), 'subscription_vendor_change_cash_handover_items.handover_id indexed');
+
 SELECT * FROM extensions.finish();
 ROLLBACK;
