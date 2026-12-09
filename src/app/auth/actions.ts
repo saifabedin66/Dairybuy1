@@ -10,7 +10,7 @@ export type AuthState = { error?: string; message?: string };
 const genericError = 'We could not complete your request. Please check your details and try again.';
 
 function safeReturnPath(value: FormDataEntryValue | null): string {
-  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\\\')) return '/account';
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return '/account';
   try {
     const parsed = new URL(value, 'https://dairybuy.com');
     return parsed.origin === 'https://dairybuy.com' ? `${parsed.pathname}${parsed.search}${parsed.hash}` : '/account';
