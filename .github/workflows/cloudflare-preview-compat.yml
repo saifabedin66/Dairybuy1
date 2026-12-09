@@ -1,0 +1,65 @@
+name: Cloudflare Workers compatibility
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - infra/cloudflare-preview
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dairybuy-cloudflare-preview
+  cancel-in-progress: true
+
+jobs:
+  compatibility-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout reviewed Dairybuy source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked Dairybuy dependencies
+        run: npm ci
+
+      - name: Scan Next.js compatibility with vinext
+        run: npx --yes vinext@1.4.8 check
+
+      - name: Initialize isolated Cloudflare Workers toolchain
+        run: >-
+          npx --yes vinext@1.4.8 init
+          --platform=cloudflare
+          --cdn-cache=none
+          --data-cache=none
+          --image-optimization=none
+          --name=dairybuy-p8-2-preview
+
+      - name: Build Dairybuy for Cloudflare Workers
+        run: npm run build:vinext
+
+      - name: Report generated deployment configuration
+        if: always()
+        shell: bash
+        run: |
+          for file in cloudflare.config.ts vite.config.ts; do
+            if [ -f "$file" ]; then
+              echo "===== $file ====="
+              sed -n '1,220p' "$file"
+            fi
+          done
+          for directory in .cloudflare .vinext dist; do
+            if [ -d "$directory" ]; then
+              echo "===== $directory ====="
+              du -sh "$directory"
+            fi
+          done
