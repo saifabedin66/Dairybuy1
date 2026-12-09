@@ -1,7 +1,7 @@
 -- P8.2 behavior regression: settlement request, exact collection, cash handover,
 -- Primary Admin wallet approval, zero-delta activation, disputes and customer isolation.
 BEGIN;
-SELECT extensions.plan(17);
+SELECT extensions.plan(18);
 
 CREATE TEMP TABLE p8_settlement_dates ON COMMIT DROP AS
 SELECT
@@ -24,13 +24,18 @@ VALUES
    'p8-settlement-staff@test.invalid','',pg_catalog.now(),
    '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"P8 Settlement Staff"}'::jsonb),
   ('a8200000-0000-4000-8000-000000000004','authenticated','authenticated',
-   'p8-settlement-admin@test.invalid','',pg_catalog.now(),
-   '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"P8 Settlement Admin"}'::jsonb);
+   'dairybuy@gmail.com','',pg_catalog.now(),
+   '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"P8 Settlement Admin"}'::jsonb),
+  ('a8200000-0000-4000-8000-000000000005','authenticated','authenticated',
+   'other-admin@test.invalid','',pg_catalog.now(),
+   '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"P8 Nonprimary Admin"}'::jsonb);
 
 UPDATE public.user_roles SET role='operations_staff'::public.user_role_enum
 WHERE user_id='a8200000-0000-4000-8000-000000000003';
 UPDATE public.user_roles SET role='admin'::public.user_role_enum
 WHERE user_id='a8200000-0000-4000-8000-000000000004';
+UPDATE public.user_roles SET role='admin'::public.user_role_enum
+WHERE user_id='a8200000-0000-4000-8000-000000000005';
 
 INSERT INTO public.customer_addresses
   (id,customer_id,service_area_id,address_type,recipient_name,phone,address_line1,city,state,pincode,is_default)
@@ -257,7 +262,7 @@ RESET ROLE;
 -- Primary Admin reconciles the separate subscription surcharge cash handover.
 SELECT pg_catalog.set_config('request.jwt.claim.sub','a8200000-0000-4000-8000-000000000004',true);
 SELECT pg_catalog.set_config('request.jwt.claims',
-  '{"sub":"a8200000-0000-4000-8000-000000000004","role":"authenticated"}',true);
+  '{"sub":"a8200000-0000-4000-8000-000000000004","role":"authenticated","email":"dairybuy@gmail.com"}',true);
 SET LOCAL ROLE authenticated;
 
 INSERT INTO p8_handover_review
@@ -283,9 +288,24 @@ SELECT * FROM public.request_subscription_item_vendor_change_settlement(
 );
 
 RESET ROLE;
+SELECT pg_catalog.set_config('request.jwt.claim.sub','a8200000-0000-4000-8000-000000000005',true);
+SELECT pg_catalog.set_config('request.jwt.claims',
+  '{"sub":"a8200000-0000-4000-8000-000000000005","role":"authenticated","email":"other-admin@test.invalid"}',true);
+SET LOCAL ROLE authenticated;
+
+SELECT extensions.throws_ok(
+  $SELECT * FROM public.review_subscription_vendor_change_settlement(
+    (SELECT settlement_id FROM p8_negative_result),'approve','Must be Primary Admin'
+  )$,
+  '42501',
+  'Primary Admin authorization required',
+  'a different account with a legacy admin role cannot approve vendor settlement wallet credits'
+);
+
+RESET ROLE;
 SELECT pg_catalog.set_config('request.jwt.claim.sub','a8200000-0000-4000-8000-000000000004',true);
 SELECT pg_catalog.set_config('request.jwt.claims',
-  '{"sub":"a8200000-0000-4000-8000-000000000004","role":"authenticated"}',true);
+  '{"sub":"a8200000-0000-4000-8000-000000000004","role":"authenticated","email":"dairybuy@gmail.com"}',true);
 SET LOCAL ROLE authenticated;
 
 INSERT INTO p8_wallet_review
@@ -361,7 +381,7 @@ SELECT * FROM public.record_subscription_vendor_change_collection(
 RESET ROLE;
 SELECT pg_catalog.set_config('request.jwt.claim.sub','a8200000-0000-4000-8000-000000000004',true);
 SELECT pg_catalog.set_config('request.jwt.claims',
-  '{"sub":"a8200000-0000-4000-8000-000000000004","role":"authenticated"}',true);
+  '{"sub":"a8200000-0000-4000-8000-000000000004","role":"authenticated","email":"dairybuy@gmail.com"}',true);
 SET LOCAL ROLE authenticated;
 
 INSERT INTO p8_disputed_review
