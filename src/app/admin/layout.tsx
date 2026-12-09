@@ -71,7 +71,7 @@ export default async function AdminLayout({
             </details>
           </div>
         </header>
-        <div className="min-h-[calc(100dvh-3.5rem)]"><AdminBreadcrumb />{children}</div>
+        <div id="admin-main-content" className="min-h-[calc(100dvh-3.5rem)]"><AdminBreadcrumb />{children}</div>
       </div>
     </div>
   );
