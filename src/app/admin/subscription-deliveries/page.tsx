@@ -132,6 +132,9 @@ export default async function AdminSubscriptionDeliveriesPage({
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
+            <Link href="/admin/subscription-vendor-settlements" className="text-sm font-semibold text-[#0284C7] underline">
+              Vendor settlements
+            </Link>
             <Link href="/admin/orders" className="text-sm font-semibold text-[#0284C7] underline">
               One-time orders
             </Link>
