@@ -51,12 +51,12 @@ const ORDER_PAGE_SIZE = 10;
 const SUBSCRIPTION_PAGE_SIZE = 10;
 const WALLET_TRANSACTION_PAGE_SIZE = 10;
 
-function customerOrderPageHref(customerId: string, page: number, subscriptionsPage: number) {
-  return "/admin/customers/" + customerId + "?ordersPage=" + page + "&subscriptionsPage=" + subscriptionsPage + "#order-history";
+function customerOrderPageHref(customerId: string, page: number, subscriptionsPage: number, walletPage: number) {
+  return "/admin/customers/" + customerId + "?ordersPage=" + page + "&subscriptionsPage=" + subscriptionsPage + "&walletPage=" + walletPage + "#order-history";
 }
 
-function customerSubscriptionPageHref(customerId: string, page: number, ordersPage: number) {
-  return "/admin/customers/" + customerId + "?ordersPage=" + ordersPage + "&subscriptionsPage=" + page + "#subscription-history";
+function customerSubscriptionPageHref(customerId: string, page: number, ordersPage: number, walletPage: number) {
+  return "/admin/customers/" + customerId + "?ordersPage=" + ordersPage + "&subscriptionsPage=" + page + "&walletPage=" + walletPage + "#subscription-history";
 }
 
 function customerWalletPageHref(customerId: string, page: number, ordersPage: number, subscriptionsPage: number) {
@@ -102,8 +102,8 @@ export default async function AdminCustomerDetailPage({
   const totalSubscriptionPages = Math.max(1, Math.ceil(totalSubscriptions / SUBSCRIPTION_PAGE_SIZE));
   const totalWalletTransactions = walletTransactionCountResult.count ?? 0;
   const totalWalletPages = Math.max(1, Math.ceil(totalWalletTransactions / WALLET_TRANSACTION_PAGE_SIZE));
-  if (normalizedRequestedOrdersPage > totalOrderPages) redirect(customerOrderPageHref(id, totalOrderPages, normalizedRequestedSubscriptionsPage));
-  if (normalizedRequestedSubscriptionsPage > totalSubscriptionPages) redirect(customerSubscriptionPageHref(id, totalSubscriptionPages, normalizedRequestedOrdersPage));
+  if (normalizedRequestedOrdersPage > totalOrderPages) redirect(customerOrderPageHref(id, totalOrderPages, normalizedRequestedSubscriptionsPage, normalizedRequestedWalletPage));
+  if (normalizedRequestedSubscriptionsPage > totalSubscriptionPages) redirect(customerSubscriptionPageHref(id, totalSubscriptionPages, normalizedRequestedOrdersPage, normalizedRequestedWalletPage));
   if (normalizedRequestedWalletPage > totalWalletPages) redirect(customerWalletPageHref(id, totalWalletPages, normalizedRequestedOrdersPage, normalizedRequestedSubscriptionsPage));
   const ordersPage = normalizedRequestedOrdersPage;
   const subscriptionsPage = normalizedRequestedSubscriptionsPage;
@@ -302,11 +302,11 @@ export default async function AdminCustomerDetailPage({
           {totalOrderPages > 1 ? (
             <nav aria-label="Customer order history pagination" className="flex items-center justify-between border-t border-[#E2E8F0] px-5 py-4">
               {ordersPage > 1 ? (
-                <Link href={customerOrderPageHref(id, ordersPage - 1, subscriptionsPage)} rel="prev" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Previous orders</Link>
+                <Link href={customerOrderPageHref(id, ordersPage - 1, subscriptionsPage, walletPage)} rel="prev" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Previous orders</Link>
               ) : <span />}
               <span className="text-xs tabular-nums text-[#64748B]">Page {ordersPage} of {totalOrderPages}</span>
               {ordersPage < totalOrderPages ? (
-                <Link href={customerOrderPageHref(id, ordersPage + 1, subscriptionsPage)} rel="next" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Next orders</Link>
+                <Link href={customerOrderPageHref(id, ordersPage + 1, subscriptionsPage, walletPage)} rel="next" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Next orders</Link>
               ) : <span />}
             </nav>
           ) : null}
@@ -346,11 +346,11 @@ export default async function AdminCustomerDetailPage({
           {totalSubscriptionPages > 1 ? (
             <nav aria-label="Customer subscription history pagination" className="flex items-center justify-between border-t border-[#E2E8F0] px-5 py-4">
               {subscriptionsPage > 1 ? (
-                <Link href={customerSubscriptionPageHref(id, subscriptionsPage - 1, ordersPage)} rel="prev" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Previous subscriptions</Link>
+                <Link href={customerSubscriptionPageHref(id, subscriptionsPage - 1, ordersPage, walletPage)} rel="prev" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Previous subscriptions</Link>
               ) : <span />}
               <span className="text-xs tabular-nums text-[#64748B]">Page {subscriptionsPage} of {totalSubscriptionPages}</span>
               {subscriptionsPage < totalSubscriptionPages ? (
-                <Link href={customerSubscriptionPageHref(id, subscriptionsPage + 1, ordersPage)} rel="next" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Next subscriptions</Link>
+                <Link href={customerSubscriptionPageHref(id, subscriptionsPage + 1, ordersPage, walletPage)} rel="next" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Next subscriptions</Link>
               ) : <span />}
             </nav>
           ) : null}
