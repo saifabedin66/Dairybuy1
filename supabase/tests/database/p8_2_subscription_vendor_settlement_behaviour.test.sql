@@ -224,7 +224,7 @@ SELECT extensions.throws_ok(
     'a8200000-0000-4000-8000-000000000055'
   )$,
   '23514',
-  'A non-zero or stale vendor price difference requires the settlement ledger',
+  'A non-zero, stale or incomplete vendor price snapshot requires the settlement ledger',
   'legacy same-price RPC cannot bypass the authoritative basket-fee settlement calculation'
 );
 
