@@ -6,6 +6,7 @@ import { isValidSubscriptionDeliveryId } from "@/lib/services/admin-subscription
 import { requireAdmin } from "@/lib/services/admin-authorization";
 import { DeliveryActions } from "./DeliveryActions";
 import { recordSubscriptionPackageCollection } from "./package-actions";
+import { recordSubscriptionVendorSurchargeAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -28,6 +29,26 @@ function formatTimestamp(value: string) {
     timeZone: "Asia/Kolkata",
   }).format(new Date(value));
 }
+
+type VendorSurchargeCollection = {
+  id: string;
+  amount_due_paise: number;
+  amount_collected_paise: number | null;
+  status: string;
+  idempotency_key: string;
+};
+
+type SurchargeQueryClient = {
+  from<T>(table: string): {
+    select(columns: string): {
+      eq(column: string, value: string): {
+        eq(column: string, value: string): {
+          maybeSingle(): PromiseLike<{ data: T | null; error: { message?: string } | null }>;
+        };
+      };
+    };
+  };
+};
 
 function formatInr(paise: number) {
   return new Intl.NumberFormat("en-IN", {
@@ -67,7 +88,8 @@ export default async function AdminSubscriptionDeliveryDetailPage({
 
   if (subscriptionError || !subscription) notFound();
 
-  const [itemsResult, addressResult, slotResult, areaResult, packageCollectionResult] = await Promise.all([
+  const surchargeDb = supabase as unknown as SurchargeQueryClient;
+  const [itemsResult, addressResult, slotResult, areaResult, packageCollectionResult, surchargeCollectionResult] = await Promise.all([
     supabase
       .from("subscription_items")
       .select("product_variant_id,quantity,quantity_litres,milk_type,vendor_id,price_per_delivery_paise")
@@ -93,9 +115,17 @@ export default async function AdminSubscriptionDeliveryDetailPage({
           .select("id,amount_collected_paise,collected_at,receipt_reference")
           .eq("subscription_id", subscription.id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    subscription.billing_model === "prepaid_package_cod" && delivery.status === "delivered"
+      ? surchargeDb.from<VendorSurchargeCollection>("subscription_vendor_change_collections")
+          .select("id,amount_due_paise,amount_collected_paise,status,idempotency_key")
+          .eq("subscription_id", subscription.id)
+          .eq("delivery_date", delivery.delivery_date)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
-  if (itemsResult.error || addressResult.error || slotResult.error || areaResult.error || packageCollectionResult.error) {
+  if (itemsResult.error || addressResult.error || slotResult.error || areaResult.error ||
+      packageCollectionResult.error || surchargeCollectionResult.error) {
     throw new Error("Unable to load subscription delivery detail records.");
   }
 
@@ -284,6 +314,39 @@ export default async function AdminSubscriptionDeliveryDetailPage({
                 <button type="submit" className="min-h-11 rounded-xl bg-[#0284C7] px-4 text-sm font-semibold text-white">Record full package cash collection</button>
               </form>
             ) : <p className="mt-3 text-sm text-[#64748B]">Collection becomes available when the first delivery is out for delivery or delivered.</p>}
+          </section>
+        ) : null}
+        {subscription.billing_model === "prepaid_package_cod" && surchargeCollectionResult.data ? (
+          <section className="mt-4 rounded-2xl border border-[#BAE6FD] bg-white p-5">
+            <h2 className="font-bold text-[#141923]">Vendor repricing surcharge</h2>
+            <p className="mt-2 text-sm text-[#4D596B]">
+              Separate from the prepaid package COD amount. Record this cash only after this assigned delivery is marked delivered.
+            </p>
+            <p className="mt-2 text-sm font-semibold text-[#141923]">
+              Amount due: {formatInr(surchargeCollectionResult.data.amount_due_paise)}
+            </p>
+            {surchargeCollectionResult.data.status === "pending" && delivery.status === "delivered" ? (
+              <form action={recordSubscriptionVendorSurchargeAction} className="mt-4 grid gap-3">
+                <input type="hidden" name="collectionId" value={surchargeCollectionResult.data.id} />
+                <input type="hidden" name="deliveryId" value={delivery.id} />
+                <input type="hidden" name="idempotencyKey" value={surchargeCollectionResult.data.idempotency_key} />
+                <label className="grid gap-1 text-sm font-semibold text-[#141923]">Cash received (₹)
+                  <input name="amountRupees" type="number" min="0" step="0.01" max="99999999" required className="min-h-11 rounded-xl border border-[#CBD5E1] px-3 font-normal" />
+                </label>
+                <label className="grid gap-1 text-sm font-semibold text-[#141923]">Receipt reference (optional)
+                  <input name="receiptReference" maxLength={120} className="min-h-11 rounded-xl border border-[#CBD5E1] px-3 font-normal" />
+                </label>
+                <label className="grid gap-1 text-sm font-semibold text-[#141923]">Collection notes (optional)
+                  <textarea name="collectionNotes" maxLength={500} rows={2} className="rounded-xl border border-[#CBD5E1] p-3 font-normal" />
+                </label>
+                <p className="text-xs text-[#64748B]">The database verifies the assigned operator, delivery ID and exact amount. A mismatch is recorded as disputed and does not activate the new vendor.</p>
+                <button type="submit" className="min-h-11 rounded-xl bg-[#0284C7] px-4 text-sm font-semibold text-white">Record surcharge cash</button>
+              </form>
+            ) : (
+              <p className="mt-3 text-sm font-semibold text-[#64748B]">Collection status: {label(surchargeCollectionResult.data.status)}</p>
+            )}
+            {query["surcharge_collection"] === "success" ? <p role="status" className="mt-3 text-sm text-emerald-700">Surcharge collection recorded.</p> : null}
+            {query["surcharge_collection"] === "failed" ? <p role="alert" className="mt-3 text-sm text-rose-700">Collection could not be recorded. Refresh and verify the assignment and delivery status.</p> : null}
           </section>
         ) : null}
         <DeliveryActions deliveryId={delivery.id} status={delivery.status} />
