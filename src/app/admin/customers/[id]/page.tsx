@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 import { reviewSubscriptionRefundAction } from "@/app/admin/subscription-refunds/actions";
+import { updateAdminCustomerProfileAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -251,26 +252,29 @@ export default async function AdminCustomerDetailPage({
           </Link>
         </div>
 
-        <header className="mb-7 rounded-2xl border border-[#E2E8F0] bg-white p-6">
-          <p className="text-xs font-semibold tracking-[0.16em] text-[#0284C7] uppercase">
-            Dairybuy · Customer account
-          </p>
+        <header id="customer-profile" className="mb-7 rounded-2xl border border-[#E2E8F0] bg-white p-6">
+          <p className="text-xs font-semibold tracking-[0.16em] text-[#0284C7] uppercase">Dairybuy · Customer account</p>
           <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight text-[#141923]">
-                {profile.full_name || "Name not provided"}
-              </h1>
-              <p className="mt-2 break-all text-sm text-[#64748B]">
-                {profile.email || "Email unavailable"}
-              </p>
-              <p className="mt-1 text-sm text-[#64748B]">
-                {profile.phone || "Phone not provided"} · Joined {formatDate(profile.created_at)}
-              </p>
+              <h1 className="text-3xl font-bold tracking-tight text-[#141923]">{profile.full_name || "Name not provided"}</h1>
+              <p className="mt-2 break-all text-sm text-[#64748B]">{profile.email || "Email unavailable"}</p>
+              <p className="mt-1 text-sm text-[#64748B]">{profile.phone || "Phone not provided"} · Joined {formatDate(profile.created_at)}</p>
             </div>
-            <span className="rounded-full bg-[#F1F5F9] px-3 py-1.5 text-xs font-semibold text-[#334155]">
-              Customer account
-            </span>
+            <span className="rounded-full bg-[#F1F5F9] px-3 py-1.5 text-xs font-semibold text-[#334155]">Customer account</span>
           </div>
+          {query["profileResult"] === "success" ? <p role="status" className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Customer profile updated.</p> : null}
+          {query["profileResult"] && query["profileResult"] !== "success" ? <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">Profile update failed. Check the fields and try again.</p> : null}
+          <form action={updateAdminCustomerProfileAction} className="mt-5 grid gap-3 border-t border-[#E2E8F0] pt-5 sm:grid-cols-2">
+            <input type="hidden" name="customer_id" value={id} />
+            <label className="grid gap-1 text-sm font-semibold text-[#334155]">Customer name
+              <input name="full_name" required maxLength={120} defaultValue={profile.full_name ?? ""} className="min-h-11 rounded-lg border border-[#CBD5E1] px-3 font-normal" />
+            </label>
+            <label className="grid gap-1 text-sm font-semibold text-[#334155]">Contact phone
+              <input name="phone" maxLength={20} defaultValue={profile.phone ?? ""} inputMode="tel" className="min-h-11 rounded-lg border border-[#CBD5E1] px-3 font-normal" />
+            </label>
+            <p className="text-xs text-[#64748B] sm:col-span-2">Email and login identity are not editable here. Every successful change is recorded in the Admin audit log.</p>
+            <div className="sm:col-span-2"><button type="submit" className="min-h-11 rounded-lg bg-[#0284C7] px-4 text-sm font-semibold text-white">Save customer profile</button></div>
+          </form>
         </header>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
