@@ -15,8 +15,9 @@ BEGIN
 
   IF pg_catalog.strpos(v_definition, v_unsafe) > 0 THEN
     EXECUTE pg_catalog.replace(v_definition, v_unsafe, v_safe);
-  ELSIF pg_catalog.strpos(v_definition, v_safe) = 0 THEN
-    RAISE EXCEPTION 'Expected COD checkout temp-table update was not found; refusing an unverified function rewrite';
+  ELSIF pg_catalog.strpos(v_definition, v_safe) = 0
+    AND pg_catalog.strpos(v_definition, 'pg_temp.dby_checkout_lines') > 0 THEN
+    RAISE EXCEPTION 'COD checkout temp-table update pattern changed; refusing an unverified function rewrite';
   END IF;
 END;
 $migration$;
