@@ -549,8 +549,14 @@ BEGIN
       NEW.subscription_id,NEW.subscription_item_id,NEW.new_vendor_id,NEW.effective_from
     );
     IF NOT FOUND OR v_quote.total_difference_paise<>0
-       OR v_quote.old_vendor_id IS DISTINCT FROM NEW.old_vendor_id THEN
-      RAISE EXCEPTION 'A non-zero or stale vendor price difference requires the settlement ledger' USING ERRCODE='23514';
+       OR v_quote.old_vendor_id IS DISTINCT FROM NEW.old_vendor_id
+       OR NEW.old_product_price_paise IS DISTINCT FROM v_quote.old_product_price_paise
+       OR NEW.new_product_price_paise IS DISTINCT FROM v_quote.new_product_price_paise
+       OR NEW.old_delivery_fee_candidate_paise IS DISTINCT FROM v_quote.old_delivery_fee_candidate_paise
+       OR NEW.new_delivery_fee_candidate_paise IS DISTINCT FROM v_quote.new_delivery_fee_candidate_paise
+       OR NEW.old_basket_delivery_fee_paise IS DISTINCT FROM v_quote.old_basket_delivery_fee_paise
+       OR NEW.new_basket_delivery_fee_paise IS DISTINCT FROM v_quote.new_basket_delivery_fee_paise THEN
+      RAISE EXCEPTION 'A non-zero, stale or incomplete vendor price snapshot requires the settlement ledger' USING ERRCODE='23514';
     END IF;
   ELSE
     SELECT s.* INTO v_settlement
@@ -564,6 +570,12 @@ BEGIN
        OR v_settlement.new_vendor_id<>NEW.new_vendor_id
        OR v_settlement.effective_from<>NEW.effective_from
        OR v_settlement.idempotency_key<>NEW.idempotency_key
+       OR NEW.old_product_price_paise IS DISTINCT FROM v_settlement.old_product_price_paise
+       OR NEW.new_product_price_paise IS DISTINCT FROM v_settlement.new_product_price_paise
+       OR NEW.old_delivery_fee_candidate_paise IS DISTINCT FROM v_settlement.old_delivery_fee_candidate_paise
+       OR NEW.new_delivery_fee_candidate_paise IS DISTINCT FROM v_settlement.new_delivery_fee_candidate_paise
+       OR NEW.old_basket_delivery_fee_paise IS DISTINCT FROM v_settlement.old_basket_delivery_fee_paise
+       OR NEW.new_basket_delivery_fee_paise IS DISTINCT FROM v_settlement.new_basket_delivery_fee_paise
        OR v_settlement.status NOT IN ('collected','approved') THEN
       RAISE EXCEPTION 'Vendor-change row must be backed by a confirmed settlement state' USING ERRCODE='23514';
     END IF;
