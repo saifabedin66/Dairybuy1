@@ -80,7 +80,7 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
   const variantIds = [...new Set((itemsResult.data ?? []).map((item) => item.product_variant_id))];
   const vendorIds = [...new Set((itemsResult.data ?? []).map((item) => item.vendor_id).filter((value): value is string => Boolean(value)))];
   const variantsResult = variantIds.length
-    ? await supabase.from("product_variants").select("id,product_id,variant_name,brand,pack_size").in("id", variantIds)
+    ? await supabase.from("product_variants").select("id,product_id,variant_name,brand,pack_size,unit_quantity,is_orderable").in("id", variantIds)
     : { data: [], error: null };
   if (variantsResult.error) throw new Error("Unable to load subscription product information.");
   const productIds = [...new Set((variantsResult.data ?? []).map((variant) => variant.product_id))];
@@ -95,14 +95,27 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
   if (vendorProductsResult.error || productsResult.error) {
     throw new Error("Unable to load replacement vendor options.");
   }
-  const candidateVendorIds = (vendorProductsResult.data ?? []).map((row) => row.vendor_id);
-  const allVendorIds = [...new Set([...vendorIds, ...candidateVendorIds])];
-  const vendorsResult = allVendorIds.length
-    ? await supabase.from("vendors").select("id,name,vendor_type,is_approved,ordering_enabled").in("id", allVendorIds)
-    : { data: [], error: null };
-  if (vendorsResult.error) throw new Error("Unable to load subscription vendor information.");
   const variantById = new Map((variantsResult.data ?? []).map((variant) => [variant.id, variant]));
   const productById = new Map((productsResult.data ?? []).map((product) => [product.id, product]));
+  const pricingVariantIds = [...new Set((variantsResult.data ?? [])
+    .filter((variant) => variant.is_orderable && (variant.unit_quantity === 0.5 || variant.unit_quantity === 1))
+    .map((variant) => variant.id))];
+  const candidateVendorIds = (vendorProductsResult.data ?? []).map((row) => row.vendor_id);
+  const allVendorIds = [...new Set([...vendorIds, ...candidateVendorIds])];
+  const [vendorsResult, vendorPricesResult] = await Promise.all([
+    allVendorIds.length
+      ? supabase.from("vendors").select("id,name,vendor_type,is_approved,ordering_enabled").in("id", allVendorIds)
+      : Promise.resolve({ data: [], error: null }),
+    allVendorIds.length && pricingVariantIds.length
+      ? supabase.from("vendor_prices")
+          .select("vendor_id,product_variant_id,milk_type,price_per_delivery_paise,delivery_fee_paise,total_customer_delivery_paise")
+          .in("vendor_id", allVendorIds).in("product_variant_id", pricingVariantIds)
+          .eq("is_current", true).is("effective_to", null).lte("effective_from", new Date().toISOString())
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (vendorsResult.error || vendorPricesResult.error) {
+    throw new Error("Unable to load subscription vendor pricing.");
+  }
   const vendorById = new Map((vendorsResult.data ?? []).map((vendor) => [vendor.id, vendor]));
   const vendorOptionsByItem = new Map((itemsResult.data ?? []).map((item) => {
     const variant = variantById.get(item.product_variant_id);
@@ -111,8 +124,27 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
     const options = (vendorProductsResult.data ?? [])
       .filter((row) => row.product_id === variant?.product_id && row.milk_type === item.milk_type && row.vendor_id !== item.vendor_id)
       .map((row) => vendorById.get(row.vendor_id))
-      .filter((vendor) => vendor && vendor.is_approved && vendor.ordering_enabled && vendor.vendor_type === expectedVendorType &&
-        (expectedVendorType !== "canteen_vendor" || vendor.id === "canteen-milk-centre"));
+      .filter((vendor) => {
+        if (!vendor || !vendor.is_approved || !vendor.ordering_enabled || vendor.vendor_type !== expectedVendorType ||
+            (expectedVendorType === "canteen_vendor" && vendor.id !== "canteen-milk-centre")) return false;
+        const prices = (vendorPricesResult.data ?? []).filter((price) => price.vendor_id === vendor.id && price.milk_type === item.milk_type);
+        const halfVariant = (variantsResult.data ?? []).find((candidate) => candidate.product_id === variant?.product_id && candidate.unit_quantity === 0.5 && candidate.is_orderable);
+        const oneVariant = (variantsResult.data ?? []).find((candidate) => candidate.product_id === variant?.product_id && candidate.unit_quantity === 1 && candidate.is_orderable);
+        const halfRows = prices.filter((price) => price.product_variant_id === halfVariant?.id);
+        const oneRows = prices.filter((price) => price.product_variant_id === oneVariant?.id);
+        if (halfRows.length !== 1 || oneRows.length !== 1) return false;
+        const half = halfRows[0];
+        const one = oneRows[0];
+        if (half.total_customer_delivery_paise !== half.price_per_delivery_paise + half.delivery_fee_paise ||
+            one.total_customer_delivery_paise !== one.price_per_delivery_paise + one.delivery_fee_paise) return false;
+        const litres = Number(item.quantity_litres ?? 1);
+        const expected = litres === 0.5
+          ? half.total_customer_delivery_paise
+          : Math.floor(litres) * one.price_per_delivery_paise +
+            (litres - Math.floor(litres) === 0.5 ? half.price_per_delivery_paise : 0) +
+            one.delivery_fee_paise;
+        return expected === item.price_per_delivery_paise;
+      });
     return [item.id, options];
   }));
   const vendorChangeDate = subscription.next_delivery_date && subscription.next_delivery_date >= tomorrowKolkata
@@ -219,7 +251,9 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
                         </button>
                       </form>
                     ) : (
-                      <p className="mt-2 text-sm text-[#64748B]">No approved alternative vendor is currently available for this milk type.</p>
+                      <p className="mt-2 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-sm text-[#92400E]">
+                        No approved alternative currently matches your existing {money(item.price_per_delivery_paise)} per-delivery price. Your subscription price will not change automatically. Contact Dairybuy support if you want a repricing option.
+                      </p>
                     )}
                   </div>
                 );
