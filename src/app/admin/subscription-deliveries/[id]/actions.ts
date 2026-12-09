@@ -130,3 +130,48 @@ export async function adminSubscriptionDeliveryAction(
 
   return { success: true, message: successMessage };
 }
+
+export async function recordSubscriptionVendorSurchargeAction(formData: FormData) {
+  const collectionId = String(formData.get("collectionId") ?? "").trim();
+  const deliveryId = String(formData.get("deliveryId") ?? "").trim();
+  const idempotencyKey = String(formData.get("idempotencyKey") ?? "").trim();
+  const amountText = String(formData.get("amountRupees") ?? "").trim();
+  const match = /^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$/.exec(amountText);
+  const [rupees, fraction = ""] = amountText.split(".");
+  const amountPaise = match ? Number(rupees) * 100 + Number(fraction.padEnd(2, "0")) : Number.NaN;
+  const receipt = String(formData.get("receiptReference") ?? "").trim();
+  const notes = String(formData.get("collectionNotes") ?? "").trim();
+  const returnPath = "/admin/subscription-deliveries/" + encodeURIComponent(deliveryId);
+
+  if (!isValidSubscriptionDeliveryId(deliveryId) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(collectionId) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey) ||
+      !Number.isSafeInteger(amountPaise) || amountPaise < 0 || amountPaise > 2_147_483_647 ||
+      receipt.length > 120 || notes.length > 500) {
+    return { success: false, message: "Enter a valid cash amount and receipt details." };
+  }
+
+  const context = await getAdminContext();
+  if (!context.ok) return { success: false, message: "Only the Primary Admin can record this surcharge collection." };
+  const rpc = context.supabase.rpc.bind(context.supabase) as unknown as (
+    name: string, args: Record<string, string | number | null>
+  ) => Promise<{ error: { code?: string } | null }>;
+  const { error } = await rpc("record_subscription_vendor_change_collection", {
+    p_collection_id: collectionId,
+    p_delivery_id: deliveryId,
+    p_amount_collected_paise: amountPaise,
+    p_idempotency_key: idempotencyKey,
+    p_receipt_reference: receipt || null,
+    p_collection_notes: notes || null,
+  });
+  if (error) {
+    console.error("[admin/subscription-deliveries] surcharge collection failed", { code: error.code ?? "unknown" });
+    return { success: false, message: error.code === "42501"
+      ? "This delivery is not assigned to the current operator."
+      : "Surcharge collection could not be recorded. Refresh and verify the delivery state." };
+  }
+  revalidatePath("/admin/subscription-deliveries");
+  revalidatePath(returnPath);
+  revalidatePath("/admin/subscription-vendor-settlements");
+  return { success: true, message: "Subscription vendor surcharge collection recorded." };
+}
