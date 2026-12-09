@@ -290,7 +290,7 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
                   <h2 className="font-bold text-[#141923]">Prepaid package & refund requests</h2>
                   <p className="mt-1 text-sm text-[#4D596B]">Your package is paid once at the first delivery. Each day keeps its original paise-level allocation.</p>
                 </div>
-                <Link href="/account/wallet" className="text-sm font-semibold text-[#0284C7] underline">View Dairybuy wallet</Link>
+                <a href="/account/wallet" className="text-sm font-semibold text-[#0284C7] underline">View Dairybuy wallet</a>
               </div>
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
                 <div className="rounded-xl bg-[#F0F9FF] p-3">
