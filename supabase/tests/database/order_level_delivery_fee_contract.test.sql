@@ -55,9 +55,10 @@ SELECT extensions.ok(
   'subscription, item, and delivery fee snapshots exist'
 );
 SELECT extensions.ok(
-  position('greatest(v_delivery_fee,v_line_fee)' IN pg_get_functiondef(
-    'private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure
-  )) > 0,
+  position('v_delivery_fee:=CASEWHENv_delivery_fee>=v_line_fee::bigintTHENv_delivery_feeELSEv_line_fee::bigintEND' IN
+    replace(pg_get_functiondef(
+      'private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure
+    ),' ','')) > 0,
   'subscription quote selects the maximum line fee per delivery'
 );
 SELECT extensions.ok(
