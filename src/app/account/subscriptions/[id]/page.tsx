@@ -84,21 +84,25 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
     : { data: [], error: null };
   if (variantsResult.error) throw new Error("Unable to load subscription product information.");
   const productIds = [...new Set((variantsResult.data ?? []).map((variant) => variant.product_id))];
-  const [vendorProductsResult, productsResult] = await Promise.all([
+  const [vendorProductsResult, productsResult, productVariantsResult] = await Promise.all([
     productIds.length
       ? supabase.from("vendor_products").select("vendor_id,product_id,milk_type").in("product_id", productIds).eq("is_active", true)
       : Promise.resolve({ data: [], error: null }),
     productIds.length
       ? supabase.from("products").select("id,product_type").in("id", productIds)
       : Promise.resolve({ data: [], error: null }),
+    productIds.length
+      ? supabase.from("product_variants").select("id,product_id,variant_name,brand,pack_size,unit_quantity,is_orderable").in("product_id", productIds).eq("is_orderable", true)
+      : Promise.resolve({ data: [], error: null }),
   ]);
-  if (vendorProductsResult.error || productsResult.error) {
+  if (vendorProductsResult.error || productsResult.error || productVariantsResult.error) {
     throw new Error("Unable to load replacement vendor options.");
   }
-  const variantById = new Map((variantsResult.data ?? []).map((variant) => [variant.id, variant]));
+  const allProductVariants = productVariantsResult.data ?? [];
+  const variantById = new Map(allProductVariants.map((variant) => [variant.id, variant]));
   const productById = new Map((productsResult.data ?? []).map((product) => [product.id, product]));
-  const pricingVariantIds = [...new Set((variantsResult.data ?? [])
-    .filter((variant) => variant.is_orderable && (variant.unit_quantity === 0.5 || variant.unit_quantity === 1))
+  const pricingVariantIds = [...new Set(allProductVariants
+    .filter((variant) => variant.unit_quantity === 0.5 || variant.unit_quantity === 1)
     .map((variant) => variant.id))];
   const candidateVendorIds = (vendorProductsResult.data ?? []).map((row) => row.vendor_id);
   const allVendorIds = [...new Set([...vendorIds, ...candidateVendorIds])];
@@ -128,8 +132,8 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
         if (!vendor || !vendor.is_approved || !vendor.ordering_enabled || vendor.vendor_type !== expectedVendorType ||
             (expectedVendorType === "canteen_vendor" && vendor.id !== "canteen-milk-centre")) return false;
         const prices = (vendorPricesResult.data ?? []).filter((price) => price.vendor_id === vendor.id && price.milk_type === item.milk_type);
-        const halfVariant = (variantsResult.data ?? []).find((candidate) => candidate.product_id === variant?.product_id && candidate.unit_quantity === 0.5 && candidate.is_orderable);
-        const oneVariant = (variantsResult.data ?? []).find((candidate) => candidate.product_id === variant?.product_id && candidate.unit_quantity === 1 && candidate.is_orderable);
+        const halfVariant = allProductVariants.find((candidate) => candidate.product_id === variant?.product_id && candidate.unit_quantity === 0.5);
+        const oneVariant = allProductVariants.find((candidate) => candidate.product_id === variant?.product_id && candidate.unit_quantity === 1);
         const halfRows = prices.filter((price) => price.product_variant_id === halfVariant?.id);
         const oneRows = prices.filter((price) => price.product_variant_id === oneVariant?.id);
         if (halfRows.length !== 1 || oneRows.length !== 1) return false;
