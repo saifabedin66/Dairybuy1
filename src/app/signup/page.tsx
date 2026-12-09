@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { signUpAction, type AuthState } from "@/app/auth/actions";
 import { Container } from "@/components/brand/Container";
@@ -11,6 +11,14 @@ const initial: AuthState = {};
 
 export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const [nextPath, setNextPath] = useState("/account");
+
+  useEffect(() => {
+    const candidate = new URLSearchParams(window.location.search).get("next");
+    if (candidate?.startsWith("/") && !candidate.startsWith("//") && !candidate.includes("\\\\")) {
+      setNextPath(candidate);
+    }
+  }, []);
   const [state, action, pending] = useActionState(signUpAction, initial);
 
   return (
@@ -23,6 +31,7 @@ export default function SignupPage() {
           <h1 className="mt-2 text-3xl text-[#141923]">Create your account</h1>
 
           <form action={action} className="mt-7 space-y-5">
+            <input type="hidden" name="next" value={nextPath} />
             <div>
               <label htmlFor="full_name" className="mb-2 block text-sm font-semibold text-[#141923]">
                 Full name
@@ -97,7 +106,7 @@ export default function SignupPage() {
 
           <p className="mt-6 text-center text-sm text-[#4D596B]">
             Already registered?{" "}
-            <Link href="/login" className="font-semibold text-[#0284C7] underline">
+            <Link href={`/login?next=${encodeURIComponent(nextPath)}`} className="font-semibold text-[#0284C7] underline">
               Login
             </Link>
           </p>
