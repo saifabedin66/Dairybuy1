@@ -16,7 +16,7 @@ SELECT extensions.ok(pg_get_functiondef('private.admin_manage_customer_address(t
 SELECT extensions.ok(pg_get_functiondef('private.admin_manage_customer_address(text,uuid,uuid,text,text,text,text,text,text,text,text,text)'::regprocedure) LIKE '%FOR UPDATE%' AND pg_get_functiondef('private.admin_manage_customer_address(text,uuid,uuid,text,text,text,text,text,text,text,text,text)'::regprocedure) LIKE '%profiles%','address mutations serialize on customer profile');
 SELECT extensions.ok(pg_get_functiondef('private.admin_manage_customer_address(text,uuid,uuid,text,text,text,text,text,text,text,text,text)'::regprocedure) LIKE '%replacement_default_selected%' AND pg_get_functiondef('private.admin_manage_customer_address(text,uuid,uuid,text,text,text,text,text,text,text,text,text)'::regprocedure) LIKE '%foreign_key_violation%','delete protects referenced addresses and selects replacement default');
 SELECT extensions.ok(
-  (SELECT confdeltype = 'r' FROM pg_constraint WHERE conrelid='public.orders'::regclass AND conname IN ('orders_customer_address_id_fkey','orders_customer_address_id_fkey') LIMIT 1)
+  EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.orders'::regclass AND confrelid='public.customer_addresses'::regclass AND confdeltype='r')
   AND EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.subscriptions'::regclass AND confrelid='public.customer_addresses'::regclass AND confdeltype='r'),
   'order and subscription address references use RESTRICT deletion'
 );
