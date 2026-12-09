@@ -119,7 +119,15 @@ export async function customerSubscriptionAction(formData: FormData) {
       code: typeof error === "object" && error !== null && "code" in error
         ? String(error.code)
         : undefined,
-      message: error instanceof Error ? error.message : "Unknown error",
+      message: typeof error === "object" && error !== null && "message" in error
+        ? String(error.message)
+        : error instanceof Error ? error.message : "Unknown error",
+      details: typeof error === "object" && error !== null && "details" in error
+        ? String(error.details ?? "")
+        : undefined,
+      hint: typeof error === "object" && error !== null && "hint" in error
+        ? String(error.hint ?? "")
+        : undefined,
     });
     failed = true;
   }
