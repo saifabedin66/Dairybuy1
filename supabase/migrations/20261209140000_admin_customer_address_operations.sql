@@ -69,7 +69,7 @@ BEGIN
   IF p_operation IN ('create', 'update') THEN
     IF v_type NOT IN ('home', 'work', 'other')
        OR v_recipient = '' OR pg_catalog.char_length(v_recipient) > 100
-       OR v_phone !~ '^\\+?[1-9][0-9]{7,14}$'
+       OR v_phone !~ '^[+]?[1-9][0-9]{7,14}'
        OR v_line1 = '' OR pg_catalog.char_length(v_line1) > 500
        OR (v_line2 IS NOT NULL AND pg_catalog.char_length(v_line2) > 500)
        OR (v_landmark IS NOT NULL AND pg_catalog.char_length(v_landmark) > 250)
