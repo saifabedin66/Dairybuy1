@@ -74,8 +74,8 @@ BEGIN
   SELECT pg_catalog.count(*)::integer,
          COALESCE(pg_catalog.sum(c.amount_collected_paise),0)::bigint,
          pg_catalog.min(c.delivery_date),
-         pg_catalog.min(s.delivery_slot_id),
-         pg_catalog.min(s.service_area_id)
+         (pg_catalog.array_agg(s.delivery_slot_id ORDER BY s.delivery_slot_id))[1],
+         (pg_catalog.array_agg(s.service_area_id ORDER BY s.service_area_id))[1]
   INTO v_collection_count,v_expected,v_business_date,v_delivery_slot_id,v_service_area_id
   FROM public.subscription_vendor_change_collections c
   JOIN public.subscription_deliveries d ON d.id=c.delivery_id
