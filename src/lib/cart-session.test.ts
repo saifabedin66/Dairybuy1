@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   clearCartSessionMarkers,
+  clearGuestBagSnapshot,
+  guestSnapshotToPersist,
   hasCartSessionMarker,
   markCartSyncPending,
   PENDING_CART_USER_KEY,
+  readGuestBagSnapshot,
+  resolveStoredBagSnapshot,
   SYNCED_CART_USER_KEY,
+  writeGuestBagSnapshot,
 } from "./cart-session";
 
 function createStorage() {
@@ -49,5 +54,57 @@ describe("cart session ownership markers", () => {
 
     expect(storage.getItem(SYNCED_CART_USER_KEY)).toBeNull();
     expect(storage.getItem(PENDING_CART_USER_KEY)).toBe("customer-b");
+  });
+});
+
+describe("guest bag storage mirror", () => {
+  it("restores a guest snapshot into a tab with empty sessionStorage", () => {
+    const session = createStorage();
+    const local = createStorage();
+    writeGuestBagSnapshot(local, '[{"key":"catalogue:ghee"}]');
+
+    expect(resolveStoredBagSnapshot(
+      session.getItem("bag"),
+      readGuestBagSnapshot(local),
+      hasCartSessionMarker(session),
+    )).toBe('[{"key":"catalogue:ghee"}]');
+  });
+
+  it("never resurrects a guest snapshot owned by an authenticated account", () => {
+    const session = createStorage();
+    const local = createStorage();
+    markCartSyncPending(session, "customer-a");
+    writeGuestBagSnapshot(local, '[{"key":"catalogue:ghee"}]');
+
+    expect(resolveStoredBagSnapshot(
+      session.getItem("bag"),
+      readGuestBagSnapshot(local),
+      hasCartSessionMarker(session),
+    )).toBeNull();
+  });
+
+  it("prefers the tab-scoped session snapshot when one exists", () => {
+    expect(resolveStoredBagSnapshot("[]", '[{"key":"catalogue:ghee"}]', false)).toBe("[]");
+  });
+
+  it("does not mirror an authenticated cart into localStorage", () => {
+    const local = createStorage();
+
+    const guestSnapshot = guestSnapshotToPersist('[{"key":"catalogue:ghee"}]', true);
+    if (guestSnapshot === null) clearGuestBagSnapshot(local);
+    else writeGuestBagSnapshot(local, guestSnapshot);
+
+    expect(readGuestBagSnapshot(local)).toBeNull();
+  });
+
+  it("mirrors a guest cart into localStorage", () => {
+    const local = createStorage();
+    const serialized = '[{"key":"catalogue:ghee"}]';
+
+    const guestSnapshot = guestSnapshotToPersist(serialized, false);
+    if (guestSnapshot === null) clearGuestBagSnapshot(local);
+    else writeGuestBagSnapshot(local, guestSnapshot);
+
+    expect(readGuestBagSnapshot(local)).toBe(serialized);
   });
 });
