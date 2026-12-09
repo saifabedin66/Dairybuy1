@@ -1,6 +1,6 @@
 -- Stage C: security and FK-index regression coverage.
 BEGIN;
-SELECT extensions.plan(17);
+SELECT extensions.plan(18);
 
 SELECT extensions.is(
   (SELECT count(*)::integer
@@ -123,8 +123,19 @@ SELECT extensions.is(
    WHERE n.nspname='public'
      AND p.prosecdef
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  29,
-  'all twenty-nine authenticated-callable public SECURITY DEFINER entry points remain present, including P6.4 package collection, refund request/review, wallet-aware checkout and all seven guarded P7 reporting wrappers'
+  30,
+  'all thirty authenticated-callable public SECURITY DEFINER entry points remain present, including the P8.1 vendor repricing quote wrapper'
+);
+
+SELECT extensions.ok(
+  (SELECT prosecdef FROM pg_proc WHERE oid='public.quote_subscription_item_vendor_change(uuid,uuid,character varying,date)'::regprocedure)
+  AND (SELECT proconfig @> ARRAY['search_path=""'] FROM pg_proc
+       WHERE oid='public.quote_subscription_item_vendor_change(uuid,uuid,character varying,date)'::regprocedure)
+  AND has_function_privilege('authenticated','public.quote_subscription_item_vendor_change(uuid,uuid,character varying,date)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.quote_subscription_item_vendor_change(uuid,uuid,character varying,date)','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.quote_subscription_item_vendor_change(uuid,uuid,character varying,date)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.quote_subscription_item_vendor_change(uuid,uuid,character varying,date)','EXECUTE'),
+  'P8.1 repricing quote wrapper is authenticated-only with a pinned search path and inaccessible private implementation'
 );
 
 
