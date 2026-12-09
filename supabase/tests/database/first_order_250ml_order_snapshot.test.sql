@@ -45,7 +45,7 @@ SELECT extensions.ok(
     SELECT oid FROM pg_constraint
     WHERE conrelid='public.order_items'::regclass
       AND conname='chk_order_items_quantity_litres'
-  )) ILIKE '%quantity_litres <= 10%',
+  )) ILIKE '%quantity_litres <= (10)%',
   'ordinary milk order lines retain the existing 0.5–10 L bounds'
 );
 
