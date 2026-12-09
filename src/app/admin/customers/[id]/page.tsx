@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 
@@ -47,13 +47,36 @@ function readableStatus(value: string) {
   return value.replaceAll("_", " ");
 }
 
+const ORDER_PAGE_SIZE = 10;
+
+function customerOrderPageHref(customerId: string, page: number) {
+  return "/admin/customers/" + customerId + "?ordersPage=" + page + "#order-history";
+}
+
 export default async function AdminCustomerDetailPage({
   params,
-}: PageProps<"/admin/customers/[id]">) {
+  searchParams,
+}: PageProps<"/admin/customers/[id]"> & { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params;
+  const query = await searchParams;
+  const requestedOrdersPage = Number(typeof query["ordersPage"] === "string" ? query["ordersPage"] : "1");
+  const normalizedRequestedOrdersPage = Number.isSafeInteger(requestedOrdersPage) && requestedOrdersPage > 0 ? Math.min(requestedOrdersPage, 10000) : 1;
   if (!isUuid(id)) notFound();
 
   const { supabase } = await requireAdmin();
+  const orderCountResult = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("customer_id", id);
+  if (orderCountResult.error) {
+    console.error("[admin/customers/detail] Order count query failed:", orderCountResult.error.message);
+    throw new Error("Unable to load customer order history.");
+  }
+  const totalOrders = orderCountResult.count ?? 0;
+  const totalOrderPages = Math.max(1, Math.ceil(totalOrders / ORDER_PAGE_SIZE));
+  if (normalizedRequestedOrdersPage > totalOrderPages) redirect(customerOrderPageHref(id, totalOrderPages));
+  const ordersPage = normalizedRequestedOrdersPage;
+  const orderRangeFrom = (ordersPage - 1) * ORDER_PAGE_SIZE;
 
   const [profileResult, addressResult, ordersResult, subscriptionsResult, activityResult, walletResult, walletTransactionsResult, refundRequestsResult] =
     await Promise.all([
@@ -74,7 +97,8 @@ export default async function AdminCustomerDetailPage({
         .select("id,order_number,order_type,status,payment_status,payment_method,total_paise,delivery_date,created_at")
         .eq("customer_id", id)
         .order("created_at", { ascending: false })
-        .limit(10),
+        .order("id", { ascending: true })
+        .range(orderRangeFrom, orderRangeFrom + ORDER_PAGE_SIZE - 1),
       supabase
         .from("subscriptions")
         .select("id,subscription_number,status,plan_type,start_date,end_date,next_delivery_date,total_paise,duration_days,created_at")
@@ -198,10 +222,10 @@ export default async function AdminCustomerDetailPage({
           </article>
         </div>
 
-        <section className="mt-6 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+        <section id="order-history" className="mt-6 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
           <div className="border-b border-[#E2E8F0] px-5 py-4">
             <h2 className="font-bold text-[#141923]">Order history</h2>
-            <p className="mt-1 text-xs text-[#64748B]">Read-only recent order and payment status summary</p>
+            <p className="mt-1 text-xs text-[#64748B]">Read-only order and payment status history · {totalOrders} total</p>
           </div>
           {orders.length ? (
             <div className="overflow-x-auto">
@@ -239,6 +263,17 @@ export default async function AdminCustomerDetailPage({
               </table>
             </div>
           ) : <p className="px-5 py-8 text-sm text-[#64748B]">No orders recorded for this customer.</p>}
+          {totalOrderPages > 1 ? (
+            <nav aria-label="Customer order history pagination" className="flex items-center justify-between border-t border-[#E2E8F0] px-5 py-4">
+              {ordersPage > 1 ? (
+                <Link href={customerOrderPageHref(id, ordersPage - 1)} rel="prev" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Previous orders</Link>
+              ) : <span />}
+              <span className="text-xs tabular-nums text-[#64748B]">Page {ordersPage} of {totalOrderPages}</span>
+              {ordersPage < totalOrderPages ? (
+                <Link href={customerOrderPageHref(id, ordersPage + 1)} rel="next" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Next orders</Link>
+              ) : <span />}
+            </nav>
+          ) : null}
         </section>
 
         <section className="mt-5 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
