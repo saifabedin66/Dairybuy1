@@ -123,8 +123,8 @@ SELECT extensions.is(
    WHERE n.nspname='public'
      AND p.prosecdef
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  36,
-  'all thirty-six authenticated-callable public SECURITY DEFINER entry points remain present, including P8.1 and P8.2 vendor settlement wrappers'
+  37,
+  'all thirty-seven authenticated-callable public SECURITY DEFINER entry points remain present, including P8.1 and P8.2 vendor settlement wrappers'
 );
 
 SELECT extensions.ok(
@@ -168,8 +168,13 @@ SELECT extensions.ok(
   AND has_function_privilege('authenticated','public.review_subscription_vendor_change_settlement(uuid,text,text)','EXECUTE')
   AND NOT has_function_privilege('anon','public.review_subscription_vendor_change_settlement(uuid,text,text)','EXECUTE')
   AND NOT has_function_privilege('service_role','public.review_subscription_vendor_change_settlement(uuid,text,text)','EXECUTE')
-  AND NOT has_function_privilege('authenticated','private.review_subscription_vendor_change_settlement(uuid,text,text)','EXECUTE'),
-  'all P8.2 request, collection, handover and wallet-review wrappers are authenticated-only with pinned search paths and private implementations inaccessible'
+  AND NOT has_function_privilege('authenticated','private.review_subscription_vendor_change_settlement(uuid,text,text)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.cancel_subscription_vendor_change_settlement(uuid,text)'::regprocedure)
+  AND has_function_privilege('authenticated','public.cancel_subscription_vendor_change_settlement(uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.cancel_subscription_vendor_change_settlement(uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.cancel_subscription_vendor_change_settlement(uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.cancel_subscription_vendor_change_settlement(uuid,text)','EXECUTE'),
+  'all P8.2 request, collection, handover, cancellation and wallet-review wrappers are authenticated-only with pinned search paths and private implementations inaccessible'
 );
 
 
