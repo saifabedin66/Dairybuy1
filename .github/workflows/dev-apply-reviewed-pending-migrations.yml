@@ -1,14 +1,17 @@
-name: Apply reviewed pending Dev migrations
+# Preview-only: this workflow never applies migrations and never repairs the
+# migration ledger. It validates the exact Dev target, checks the schema and
+# migration manifest, then runs `supabase db push --dry-run` against Dairybuy-dev.
+name: Preview reviewed pending Dev migrations
 
 on:
   workflow_dispatch:
     inputs:
       expected_pending_versions:
-        description: "Comma-separated exact 14-digit migration versions approved for this Dev run"
-        required: true
+        description: "Optional comma-separated exact 14-digit pending versions to assert"
+        required: false
         type: string
-      confirm_dev_apply:
-        description: "Type APPLY-REVIEWED-DEV-MIGRATIONS to apply only to Dairybuy-dev"
+      confirm_preview:
+        description: "Type PREVIEW-DEV-MIGRATIONS to run the read-only Dev preview"
         required: true
         type: string
 
@@ -20,30 +23,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  apply-dev:
+  preview-dev:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 15
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_DEV_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DEV_DB_PASSWORD }}
       SUPABASE_PROJECT_REF: xdtdryvccuflkrogvtdo
       SUPABASE_POOLER_HOST: aws-0-ap-southeast-2.pooler.supabase.com
       EXPECTED_PENDING_VERSIONS: ${{ inputs.expected_pending_versions }}
+      CI: "true"
     steps:
-      - name: Validate dispatch branch and explicit Dev confirmation
+      - name: Validate dispatch branch and preview confirmation
         shell: bash
+        env:
+          CONFIRM_PREVIEW: ${{ inputs.confirm_preview }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
             echo "::error::This workflow must be dispatched from main. No database changes were made."
             exit 1
           fi
-          if [[ "${{ inputs.confirm_dev_apply }}" != "APPLY-REVIEWED-DEV-MIGRATIONS" ]]; then
-            echo "::error::Exact confirmation missing. Type APPLY-REVIEWED-DEV-MIGRATIONS. No database changes were made."
-            exit 1
-          fi
-          if [[ -z "${{ inputs.expected_pending_versions }}" ]]; then
-            echo "::error::Exact pending migration versions are required. No database changes were made."
+          if [[ "${CONFIRM_PREVIEW:-}" != "PREVIEW-DEV-MIGRATIONS" ]]; then
+            echo "::error::Exact preview confirmation missing. Type PREVIEW-DEV-MIGRATIONS. No database changes were made."
             exit 1
           fi
 
@@ -67,28 +69,45 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::Missing SUPABASE_DEV_ACCESS_TOKEN repository secret"; exit 1; }
-          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::Missing SUPABASE_DEV_DB_PASSWORD repository secret"; exit 1; }
-          test "$SUPABASE_PROJECT_REF" = "xdtdryvccuflkrogvtdo"
-          test "$SUPABASE_POOLER_HOST" = "aws-0-ap-southeast-2.pooler.supabase.com"
+          test -n "${SUPABASE_ACCESS_TOKEN:-}" || { echo "::error::Missing SUPABASE_DEV_ACCESS_TOKEN repository secret"; exit 1; }
+          test -n "${SUPABASE_DB_PASSWORD:-}" || { echo "::error::Missing SUPABASE_DEV_DB_PASSWORD repository secret"; exit 1; }
+          test "$SUPABASE_PROJECT_REF" = "xdtdryvccuflkrogvtdo" || { echo "::error::Refusing non-Dev project target"; exit 1; }
+          test "$SUPABASE_POOLER_HOST" = "aws-0-ap-southeast-2.pooler.supabase.com" || { echo "::error::Refusing unexpected Dev pooler host"; exit 1; }
+
+      - name: Verify the Dev access token against the exact project
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 30s curl -fsS \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            "https://api.supabase.com/v1/projects/${SUPABASE_PROJECT_REF}" \
+            -o /tmp/supabase-dev-project.json
+          node --input-type=module -e '
+          import { readFileSync } from "node:fs";
+          const expected = process.env.SUPABASE_PROJECT_REF;
+          const project = JSON.parse(readFileSync("/tmp/supabase-dev-project.json", "utf8"));
+          if (project.id !== expected) {
+            console.error("Supabase access token did not resolve the exact Dev project.");
+            process.exit(1);
+          }
+          console.log(`Verified Dev project target ${expected} (status: ${project.status ?? "unknown"}).`);
+          '
 
       - name: Build masked IPv4 session-pooler URL
         shell: bash
         run: |
           set -euo pipefail
           encoded_password=$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"], safe=""))')
-          db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${encoded_password}@${SUPABASE_POOLER_HOST}:5432/postgres?sslmode=require"
+          db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${encoded_password}@${SUPABASE_POOLER_HOST}:5432/postgres?sslmode=require&connect_timeout=15"
+          echo "::add-mask::$encoded_password"
           echo "::add-mask::$db_url"
           echo "SUPABASE_DB_URL=$db_url" >> "$GITHUB_ENV"
 
-      - name: Link the exact Dev project
-        run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
-
-      - name: Verify the legacy customer-activity migration alias before ledger repair
+      - name: Run read-only Dev schema preflight
         shell: bash
         run: |
           set -euo pipefail
-          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          timeout 60s psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
           DO $preflight$
           DECLARE
             v_count integer;
@@ -151,60 +170,72 @@ jobs:
               SELECT 1 FROM public.user_roles
               WHERE user_id=v_primary_id AND role IN ('owner','admin')
             ) THEN
-              RAISE EXCEPTION 'Refusing Primary Admin migration: privileged role inventory is not exactly the verified primary identity';
+              RAISE EXCEPTION 'Refusing Dev preview: privileged role inventory is not exactly the verified primary identity';
             END IF;
           END
           $admin_preflight$;
           SQL
 
-      - name: Reconcile only the proven legacy customer-activity ledger alias
-        shell: bash
-        run: |
-          set -euo pipefail
-          psql "$SUPABASE_DB_URL" -Atqc "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" > /tmp/remote-before-repair.txt
-          if grep -qx '20261127145811' /tmp/remote-before-repair.txt; then
-            if grep -qx '20261127165343' /tmp/remote-before-repair.txt; then
-              echo "::error::Both legacy and canonical customer-activity versions exist; manual investigation required."
-              exit 1
-            fi
-            supabase migration repair 20261127145811 --status reverted --linked
-            supabase migration repair 20261127165343 --status applied --linked
-          fi
-          psql "$SUPABASE_DB_URL" -Atqc "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" > /tmp/remote-after-repair.txt
-          node scripts/verify-migration-manifest.mjs --remote-file /tmp/remote-after-repair.txt
-
-      - name: Verify exact pending migration list
+      - name: Validate manifest and compute exact normalized pending tail
         shell: bash
         run: |
           set -euo pipefail
           node scripts/verify-migration-manifest.mjs --manifest-output /tmp/local-versions.txt
-          psql "$SUPABASE_DB_URL" -Atqc "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" > /tmp/remote-versions.txt
-          node scripts/verify-migration-manifest.mjs --remote-file /tmp/remote-versions.txt
 
-          remote_count=$(wc -l < /tmp/remote-versions.txt | tr -d ' ')
-          test "$remote_count" -gt 0
-          public_table_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")
-          test "$public_table_count" -gt 0
+          timeout 30s psql "$SUPABASE_DB_URL" -Atqc \
+            "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" \
+            > /tmp/remote-versions.txt
+
+          raw_remote_count=$(wc -l < /tmp/remote-versions.txt | tr -d ' ')
+          test "$raw_remote_count" -gt 0 || { echo "::error::Dev migration ledger is empty; refusing preview"; exit 1; }
+
+          node scripts/verify-migration-manifest.mjs \
+            --remote-file /tmp/remote-versions.txt \
+            --normalize-remote-alias 20261127145811=20261127165343 \
+            --normalized-remote-output /tmp/remote-versions-normalized.txt
+
+          remote_count=$(wc -l < /tmp/remote-versions-normalized.txt | tr -d ' ')
+          public_table_count=$(timeout 30s psql "$SUPABASE_DB_URL" -Atqc \
+            "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")
+          test "$public_table_count" -gt 0 || { echo "::error::Dev public schema is empty; refusing preview"; exit 1; }
+
+          pending_count=$(tail -n +"$((remote_count + 1))" /tmp/local-versions.txt | wc -l | tr -d ' ')
           pending_versions=$(tail -n +"$((remote_count + 1))" /tmp/local-versions.txt | paste -sd "," -)
-          test -n "$pending_versions" || { echo "::error::Dev already matches main"; exit 1; }
-          test "$pending_versions" = "$EXPECTED_PENDING_VERSIONS" || {
-            echo "::error::Expected pending versions do not match the reviewed migration tail."
-            echo "::error::Expected: $EXPECTED_PENDING_VERSIONS"
-            echo "::error::Actual: $pending_versions"
-            exit 1
-          }
-          echo "Preflight passed for exact Dev migration tail: $pending_versions"
 
-      - name: Preview exact reviewed Dev migrations
-        run: supabase db push --linked --dry-run
+          if [[ -n "${EXPECTED_PENDING_VERSIONS:-}" ]]; then
+            test "$pending_versions" = "$EXPECTED_PENDING_VERSIONS" || {
+              echo "::error::Expected pending versions do not match the current normalized Dev tail."
+              echo "::error::Expected: $EXPECTED_PENDING_VERSIONS"
+              echo "::error::Actual: $pending_versions"
+              exit 1
+            }
+          fi
 
-      - name: Apply exact reviewed Dev migrations
-        run: supabase db push --linked --yes
+          local_count=$(wc -l < /tmp/local-versions.txt | tr -d ' ')
+          {
+            echo "### Dairybuy Dev migration preview"
+            echo ""
+            echo "- Project: \`$SUPABASE_PROJECT_REF\`"
+            echo "- Local reviewed migrations: $local_count"
+            echo "- Remote applied after alias normalization: $remote_count"
+            echo "- Pending migrations: $pending_count"
+            if [[ "$pending_count" -gt 0 ]]; then
+              echo "- Pending versions: \`$pending_versions\`"
+              echo ""
+              echo "Preflight computed the pending Dev tail: $pending_versions"
+            else
+              echo ""
+              echo "Dev migration ledger already matches the reviewed main migration chain."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify exact Dev migration parity
+      - name: Preview Dev migrations with db push --dry-run
         shell: bash
         run: |
           set -euo pipefail
-          psql "$SUPABASE_DB_URL" -Atqc "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" > /tmp/remote-after.txt
-          node scripts/verify-migration-manifest.mjs --remote-file /tmp/remote-after.txt --require-exact
-          echo "Dairybuy-dev migration history exactly matches reviewed main."
+          timeout 240s supabase db push --db-url "$SUPABASE_DB_URL" --dry-run 2>&1 | tee /tmp/dev-db-push-dry-run.log
+          {
+            echo ""
+            echo "> The dry-run is informational only. No migration, repair, or schema write was performed."
+            echo "> If the live ledger still contains legacy \`20261127145811\`, the CLI may list canonical \`20261127165343\` as pending because this preview never repairs the ledger."
+          } >> "$GITHUB_STEP_SUMMARY"

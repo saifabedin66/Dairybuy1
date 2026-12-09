@@ -5,7 +5,9 @@ import { readFileSync } from "node:fs";
 import {
   assertExactMigrationParity,
   compareMigrationPrefix,
+  normalizeRemoteAliases,
   parseMigrationFilenames,
+  parseRemoteAliasSpecs,
   parseVersionManifest,
 } from "./verify-migration-manifest.mjs";
 
@@ -101,6 +103,49 @@ test("accepts exact migration parity", () => {
   );
 });
 
+test("normalizes a known legacy remote alias for comparison only", () => {
+  const aliases = parseRemoteAliasSpecs(["20261127145811=20261127165343"]);
+  assert.deepEqual(
+    normalizeRemoteAliases(
+      ["20261126134053", "20261127145811", "20261130173400"],
+      aliases,
+    ),
+    ["20261126134053", "20261127165343", "20261130173400"],
+  );
+});
+
+test("leaves a canonical remote version unchanged during alias normalization", () => {
+  const aliases = parseRemoteAliasSpecs(["20261127145811=20261127165343"]);
+  assert.deepEqual(
+    normalizeRemoteAliases(["20261127165343"], aliases),
+    ["20261127165343"],
+  );
+});
+
+test("fails closed when both legacy and canonical remote versions exist", () => {
+  const aliases = parseRemoteAliasSpecs(["20261127145811=20261127165343"]);
+  assert.throws(
+    () => normalizeRemoteAliases(["20261127145811", "20261127165343"], aliases),
+    /both alias/,
+  );
+});
+
+test("rejects malformed or duplicate remote alias mappings", () => {
+  assert.throws(() => parseRemoteAliasSpecs(["20261127145811"]), /Invalid remote alias mapping/);
+  assert.throws(() => parseRemoteAliasSpecs(["2026=20261127165343"]), /Invalid remote alias mapping/);
+  assert.throws(
+    () => parseRemoteAliasSpecs(["20261127145811=20261127145811"]),
+    /different versions/,
+  );
+  assert.throws(
+    () => parseRemoteAliasSpecs([
+      "20261127145811=20261127165343",
+      "20261127145811=20261127165344",
+    ]),
+    /Duplicate remote alias mapping/,
+  );
+});
+
 const pendingApplyWorkflow = readFileSync(
   new URL("../.github/workflows/production-apply-pending-migrations.yml", import.meta.url),
   "utf8",
@@ -115,6 +160,10 @@ const parityWorkflow = readFileSync(
 );
 const legacyRepairWorkflow = readFileSync(
   new URL("../.github/workflows/reconcile-production-migration-history.yml", import.meta.url),
+  "utf8",
+);
+const devPreviewWorkflow = readFileSync(
+  new URL("../.github/workflows/dev-apply-reviewed-pending-migrations.yml", import.meta.url),
   "utf8",
 );
 
@@ -166,4 +215,20 @@ test("production workflows contain no stale fixed migration-count or pending-ver
     assert.doesNotMatch(workflow, /20261128090000,20261130210000/);
     assert.doesNotMatch(workflow, /APPLY-ONE-PENDING-MIGRATION|APPLY-TWO-REVIEWED-MIGRATIONS/);
   }
+});
+
+test("Dev migration workflow is preview-only, Dev-scoped, and never applies", () => {
+  assert.match(devPreviewWorkflow, /secrets\.SUPABASE_DEV_ACCESS_TOKEN/);
+  assert.match(devPreviewWorkflow, /secrets\.SUPABASE_DEV_DB_PASSWORD/);
+  assert.doesNotMatch(devPreviewWorkflow, /secrets\.SUPABASE_ACCESS_TOKEN/);
+  assert.doesNotMatch(devPreviewWorkflow, /secrets\.SUPABASE_DB_PASSWORD/);
+  assert.doesNotMatch(devPreviewWorkflow, /wjnzlacgihdihqnrbflx/);
+  assert.doesNotMatch(devPreviewWorkflow, /supabase migration repair/);
+  assert.doesNotMatch(devPreviewWorkflow, /supabase link/);
+  assert.doesNotMatch(devPreviewWorkflow, /--linked/);
+  assert.doesNotMatch(devPreviewWorkflow, /db push[^\n]*--yes/);
+  assert.match(devPreviewWorkflow, /PREVIEW-DEV-MIGRATIONS/);
+  assert.match(devPreviewWorkflow, /refs\/heads\/main/);
+  assert.match(devPreviewWorkflow, /--normalize-remote-alias 20261127145811=20261127165343/);
+  assert.match(devPreviewWorkflow, /supabase db push --db-url "\$SUPABASE_DB_URL" --dry-run/);
 });
