@@ -82,7 +82,7 @@ jobs:
             -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
             "https://api.supabase.com/v1/projects/${SUPABASE_PROJECT_REF}" \
             -o /tmp/supabase-dev-project.json
-          node --input-type=module -e '
+          node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
           const expected = process.env.SUPABASE_PROJECT_REF;
           const project = JSON.parse(readFileSync("/tmp/supabase-dev-project.json", "utf8"));
@@ -91,7 +91,7 @@ jobs:
             process.exit(1);
           }
           console.log(`Verified Dev project target ${expected} (status: ${project.status ?? "unknown"}).`);
-          '
+          NODE
 
       - name: Build masked IPv4 session-pooler URL
         shell: bash
