@@ -1,6 +1,6 @@
 -- Stage C: security and FK-index regression coverage.
 BEGIN;
-SELECT extensions.plan(19);
+SELECT extensions.plan(20);
 
 SELECT extensions.is(
   (SELECT count(*)::integer
@@ -172,6 +172,14 @@ SELECT extensions.ok(
   'all P8.2 request, collection, handover and wallet-review wrappers are authenticated-only with pinned search paths and private implementations inaccessible'
 );
 
+
+SELECT extensions.ok(
+  (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
+   WHERE oid='private.is_primary_admin()'::regprocedure)
+  AND NOT has_function_privilege('authenticated','private.is_primary_admin()','EXECUTE')
+  AND pg_catalog.strpos(pg_catalog.lower(pg_catalog.pg_get_functiondef('private.is_primary_admin()'::regprocedure)),'dairybuy@gmail.com')>0,
+  'P8.2 internal reviewer guard is pinned, inaccessible to clients and bound to the configured Primary Admin identity'
+);
 
 SELECT extensions.is(
   (SELECT count(*)::integer
