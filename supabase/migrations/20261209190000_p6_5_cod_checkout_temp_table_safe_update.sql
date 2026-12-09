@@ -13,9 +13,9 @@ BEGIN
     'private.create_cod_order(uuid,uuid,date,uuid,text)'::pg_catalog.regprocedure
   );
 
-  IF pg_catalog.position(v_unsafe IN v_definition) > 0 THEN
+  IF pg_catalog.strpos(v_definition, v_unsafe) > 0 THEN
     EXECUTE pg_catalog.replace(v_definition, v_unsafe, v_safe);
-  ELSIF pg_catalog.position(v_safe IN v_definition) = 0 THEN
+  ELSIF pg_catalog.strpos(v_definition, v_safe) = 0 THEN
     RAISE EXCEPTION 'Expected COD checkout temp-table update was not found; refusing an unverified function rewrite';
   END IF;
 END;
