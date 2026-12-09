@@ -204,6 +204,8 @@ jobs:
           src/app/api/cron/subscription-deliveries/route.ts
           src/app/api/cron/subscription-deliveries/route.test.ts
           src/app/admin/subscription-deliveries/page.tsx
+          src/app/admin/subscription-vendor-settlements/page.tsx
+          src/app/admin/subscription-vendor-settlements/actions.ts
           e2e/subscription-lifecycle.spec.ts
           e2e/admin-subscription-deliveries.spec.ts
           'src/app/admin/subscription-deliveries/[id]/page.tsx'
