@@ -6,8 +6,8 @@ import {
   isServerSupabaseConfigured,
 } from "@/lib/supabase/server";
 import { signOutAction } from "@/app/auth/actions";
-import { updateCustomerProfileAction } from "@/app/account/actions";
 import { AddressBook } from "@/components/account/AddressBook";
+import { PersonalDetailsForm } from "@/components/account/PersonalDetailsForm";
 import { buttonClasses } from "@/components/ui/button";
 import { isAdminOrOwner } from "@/lib/services/auth-service";
 import type { UserRole } from "@/lib/supabase/types";
@@ -90,26 +90,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
           </div>
 
           <div className="px-5 pb-7 sm:px-7">
-            <form action={updateCustomerProfileAction} className="rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold text-[#141923]">Personal details</h2>
-                  <p className="mt-1 text-sm text-[#64748B]">Keep your contact information up to date.</p>
-                </div>
-                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#F0F9FF] text-lg text-[#0284C7]">✎</span>
-              </div>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <label className="grid gap-1.5 text-sm font-semibold text-[#334155]">
-                  Full name
-                  <input name="full_name" required maxLength={120} defaultValue={profile?.full_name ?? ""} autoComplete="name" className="min-h-12 rounded-xl border border-[#CBD5E1] px-3 text-[#141923] focus:border-[#0284C7] focus:outline-none" />
-                </label>
-                <label className="grid gap-1.5 text-sm font-semibold text-[#334155]">
-                  Phone number
-                  <input name="phone" type="tel" maxLength={20} defaultValue={profile?.phone ?? ""} autoComplete="tel" placeholder="Add your phone number" className="min-h-12 rounded-xl border border-[#CBD5E1] px-3 text-[#141923] focus:border-[#0284C7] focus:outline-none" />
-                </label>
-              </div>
-              <button type="submit" className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0284C7] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0369A1] sm:w-auto">Save changes</button>
-            </form>
+            <PersonalDetailsForm fullName={profile?.full_name ?? ""} phone={profile?.phone ?? ""} />
           </div>
         </section>
 
