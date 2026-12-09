@@ -187,6 +187,100 @@ COMMENT ON TABLE public.subscription_vendor_change_cash_handovers IS
 COMMENT ON TABLE public.subscription_vendor_change_cash_handover_items IS
 'Links exact subscription vendor-change cash collection records to their dedicated staff handover batch.';
 
+-- Guard immutable financial snapshots even against future SECURITY DEFINER
+-- code paths. Only lifecycle and review columns may change after creation.
+CREATE OR REPLACE FUNCTION private.guard_subscription_vendor_settlement_snapshot()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF ROW(
+    NEW.id,NEW.subscription_id,NEW.subscription_item_id,NEW.customer_id,
+    NEW.old_vendor_id,NEW.new_vendor_id,NEW.effective_from,NEW.collection_delivery_date,
+    NEW.old_product_price_paise,NEW.new_product_price_paise,
+    NEW.old_delivery_fee_candidate_paise,NEW.new_delivery_fee_candidate_paise,
+    NEW.old_basket_delivery_fee_paise,NEW.new_basket_delivery_fee_paise,
+    NEW.quantity,NEW.eligible_delivery_count,NEW.difference_per_delivery_paise,
+    NEW.total_difference_paise,NEW.settlement_direction,NEW.idempotency_key,
+    NEW.request_fingerprint,NEW.created_by,NEW.created_at
+  ) IS DISTINCT FROM ROW(
+    OLD.id,OLD.subscription_id,OLD.subscription_item_id,OLD.customer_id,
+    OLD.old_vendor_id,OLD.new_vendor_id,OLD.effective_from,OLD.collection_delivery_date,
+    OLD.old_product_price_paise,OLD.new_product_price_paise,
+    OLD.old_delivery_fee_candidate_paise,OLD.new_delivery_fee_candidate_paise,
+    OLD.old_basket_delivery_fee_paise,OLD.new_basket_delivery_fee_paise,
+    OLD.quantity,OLD.eligible_delivery_count,OLD.difference_per_delivery_paise,
+    OLD.total_difference_paise,OLD.settlement_direction,OLD.idempotency_key,
+    OLD.request_fingerprint,OLD.created_by,OLD.created_at
+  ) THEN
+    RAISE EXCEPTION 'Vendor-change settlement financial snapshots are immutable' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.guard_subscription_vendor_settlement_snapshot()
+  FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION private.guard_subscription_vendor_collection_snapshot()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF ROW(
+    NEW.id,NEW.settlement_id,NEW.subscription_id,NEW.delivery_date,
+    NEW.amount_due_paise,NEW.idempotency_key,NEW.request_fingerprint,NEW.created_at
+  ) IS DISTINCT FROM ROW(
+    OLD.id,OLD.settlement_id,OLD.subscription_id,OLD.delivery_date,
+    OLD.amount_due_paise,OLD.idempotency_key,OLD.request_fingerprint,OLD.created_at
+  ) THEN
+    RAISE EXCEPTION 'Vendor-change surcharge obligation snapshots are immutable' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.guard_subscription_vendor_collection_snapshot()
+  FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION private.guard_subscription_vendor_handover_snapshot()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF ROW(
+    NEW.id,NEW.handover_number,NEW.idempotency_key,NEW.request_fingerprint,
+    NEW.staff_id,NEW.business_date,NEW.delivery_slot_id,NEW.service_area_id,
+    NEW.expected_amount_paise,NEW.received_amount_paise,NEW.submitted_by,NEW.submitted_at
+  ) IS DISTINCT FROM ROW(
+    OLD.id,OLD.handover_number,OLD.idempotency_key,OLD.request_fingerprint,
+    OLD.staff_id,OLD.business_date,OLD.delivery_slot_id,OLD.service_area_id,
+    OLD.expected_amount_paise,OLD.received_amount_paise,OLD.submitted_by,OLD.submitted_at
+  ) THEN
+    RAISE EXCEPTION 'Vendor-change cash handover snapshots are immutable' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.guard_subscription_vendor_handover_snapshot()
+  FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE TRIGGER trg_guard_subscription_vendor_settlement_snapshot
+BEFORE UPDATE ON public.subscription_vendor_change_settlements
+FOR EACH ROW EXECUTE FUNCTION private.guard_subscription_vendor_settlement_snapshot();
+
+CREATE TRIGGER trg_guard_subscription_vendor_collection_snapshot
+BEFORE UPDATE ON public.subscription_vendor_change_collections
+FOR EACH ROW EXECUTE FUNCTION private.guard_subscription_vendor_collection_snapshot();
+
+CREATE TRIGGER trg_guard_subscription_vendor_handover_snapshot
+BEFORE UPDATE ON public.subscription_vendor_change_cash_handovers
+FOR EACH ROW EXECUTE FUNCTION private.guard_subscription_vendor_handover_snapshot();
+
 -- Wallet credits from vendor repricing are a distinct append-only ledger source.
 ALTER TABLE public.customer_wallet_transactions
   DROP CONSTRAINT IF EXISTS customer_wallet_transactions_source_type_check;
