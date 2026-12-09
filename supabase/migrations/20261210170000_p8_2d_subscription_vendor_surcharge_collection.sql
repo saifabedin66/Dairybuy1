@@ -88,7 +88,9 @@ BEGIN
   WHERE d.id=p_delivery_id
     AND d.subscription_id=v_collection.subscription_id
     AND d.delivery_date=v_collection.delivery_date
+    AND d.delivery_date<=(pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date
     AND d.status='delivered'
+    AND d.delivered_at IS NOT NULL
     AND d.assigned_staff_id=v_actor
   FOR UPDATE;
   IF NOT FOUND THEN
