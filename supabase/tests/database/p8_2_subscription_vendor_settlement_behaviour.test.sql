@@ -640,7 +640,8 @@ SELECT extensions.is(
 );
 
 SELECT extensions.ok(
-  (SELECT status='cancelled' FROM p8_cancel_result)
+  (SELECT status='pending_collection' FROM p8_cancel_result)
+  AND (SELECT status='cancelled' FROM p8_cancel_review)
   AND (SELECT status='cancelled' FROM public.subscription_vendor_change_settlements
        WHERE id=(SELECT settlement_id FROM p8_cancel_result))
   AND (SELECT status='rejected' AND reviewed_by_admin_id='a8200000-0000-4000-8000-000000000004'
