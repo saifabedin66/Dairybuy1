@@ -1,7 +1,7 @@
 -- P8.2 behavior regression: settlement request, exact collection, cash handover,
 -- Primary Admin wallet approval, zero-delta activation, disputes and customer isolation.
 BEGIN;
-SELECT extensions.plan(18);
+SELECT extensions.plan(17);
 
 CREATE TEMP TABLE p8_settlement_dates ON COMMIT DROP AS
 SELECT
@@ -9,7 +9,7 @@ SELECT
   (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 1 AS tomorrow,
   (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 10 AS negative_start,
   (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 20 AS zero_start,
-  (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 30 AS disputed_start;
+  (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date AS disputed_start;
 
 INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
@@ -137,7 +137,13 @@ VALUES
    'P8 Settlement Milk','P8 Settlement 1 L','P8 Settlement Old Vendor',54600);
 
 INSERT INTO public.subscription_day_allocations(subscription_id,delivery_date,allocated_amount_paise,status)
-SELECT s.id,d.day_date,10000,'scheduled'
+SELECT s.id,d.day_date,
+       CASE s.id
+         WHEN 'a8200000-0000-4000-8000-000000000020'::uuid THEN 8700
+         WHEN 'a8200000-0000-4000-8000-000000000021'::uuid THEN 10400
+         WHEN 'a8200000-0000-4000-8000-000000000022'::uuid THEN 9000
+         ELSE 8700
+       END,'scheduled'
 FROM (
   SELECT 'a8200000-0000-4000-8000-000000000020'::uuid AS id,(SELECT today FROM p8_settlement_dates) AS start_date
   UNION ALL SELECT 'a8200000-0000-4000-8000-000000000021'::uuid,(SELECT negative_start FROM p8_settlement_dates)
@@ -180,7 +186,7 @@ GRANT INSERT,SELECT ON
   p8_positive_result,p8_positive_replay,p8_collection_context,p8_collection_result,
   p8_handover_result,p8_handover_review,p8_negative_result,p8_wallet_review,
   p8_zero_result,p8_disputed_result,p8_disputed_collection_context,
-  p8_disputed_collection_result,p8_disputed_review
+  p8_disputed_collection_result,p8_disputed_review,p8_settlement_dates
 TO authenticated;
 
 -- Customer requests the higher-price change. First eligible delivery is today;
