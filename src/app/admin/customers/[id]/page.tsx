@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/services/admin-authorization";
 import { reviewSubscriptionRefundAction } from "@/app/admin/subscription-refunds/actions";
 import { updateAdminCustomerProfileAction } from "./actions";
 import { manageAdminCustomerAddressAction } from "./address-actions";
+import { manageAdminCustomerSubscriptionAction } from "./subscription-actions";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -315,7 +316,7 @@ export default async function AdminCustomerDetailPage({
                     <th className="px-5 py-3">Placed</th>
                     <th className="px-5 py-3">Status</th>
                     <th className="px-5 py-3">Payment</th>
-                    <th className="px-5 py-3 text-right">Total</th>
+                    <th className="px-5 py-3 text-right">Total</th>\n                    <th className="px-5 py-3">Admin actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">
@@ -359,6 +360,8 @@ export default async function AdminCustomerDetailPage({
           <div className="border-b border-[#E2E8F0] px-5 py-4">
             <h2 className="font-bold text-[#141923]">Subscription history</h2>
             <p className="mt-1 text-xs text-[#64748B]">Plan dates, lifecycle status and recorded totals · {totalSubscriptions} total</p>
+            {query["subscriptionResult"] === "success" ? <p role="status" className="border-b border-emerald-100 bg-emerald-50 p-3 text-sm text-emerald-800">Subscription status updated. No refund was issued by this lifecycle action.</p> : null}
+            {query["subscriptionResult"] && query["subscriptionResult"] !== "success" ? <p role="alert" className="border-b border-rose-100 bg-rose-50 p-3 text-sm text-rose-800">{query["subscriptionResult"] === "policy" ? "The subscription policy or delivery cutoff prevents this change." : query["subscriptionResult"] === "stale" ? "The subscription status changed. Refresh and try again." : "Subscription action could not be completed. Refresh and verify the current status."}</p> : null}
           </div>
           {subscriptions.length ? (
             <div className="overflow-x-auto">
@@ -380,6 +383,38 @@ export default async function AdminCustomerDetailPage({
                       <td className="px-5 py-4 text-[#64748B]">{formatDate(subscription.start_date)} – {formatDate(subscription.end_date)}</td>
                       <td className="px-5 py-4 capitalize text-[#334155]">{readableStatus(subscription.status)}</td>
                       <td className="px-5 py-4 text-right font-semibold tabular-nums text-[#141923]">{formatInr(subscription.total_paise)}</td>
+                      <td className="px-5 py-4">
+                        <div className="flex min-w-40 flex-wrap gap-2">
+                          {subscription.status === "active" ? (
+                            <form action={manageAdminCustomerSubscriptionAction}>
+                              <input type="hidden" name="customer_id" value={id} />
+                              <input type="hidden" name="subscription_id" value={subscription.id} />
+                              <input type="hidden" name="operation" value="pause" />
+                              <button type="submit" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-semibold text-[#334155]">Pause</button>
+                            </form>
+                          ) : null}
+                          {subscription.status === "paused" ? (
+                            <form action={manageAdminCustomerSubscriptionAction}>
+                              <input type="hidden" name="customer_id" value={id} />
+                              <input type="hidden" name="subscription_id" value={subscription.id} />
+                              <input type="hidden" name="operation" value="resume" />
+                              <button type="submit" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-semibold text-[#334155]">Resume</button>
+                            </form>
+                          ) : null}
+                          {["active", "paused"].includes(subscription.status) ? (
+                            <details className="basis-full">
+                              <summary className="cursor-pointer text-xs font-semibold text-rose-700">Cancel subscription</summary>
+                              <form action={manageAdminCustomerSubscriptionAction} className="mt-2 grid gap-2">
+                                <input type="hidden" name="customer_id" value={id} />
+                                <input type="hidden" name="subscription_id" value={subscription.id} />
+                                <input type="hidden" name="operation" value="cancel" />
+                                <textarea name="reason" required maxLength={300} rows={2} placeholder="Reason for cancellation (required)" className="w-52 rounded-lg border border-[#CBD5E1] p-2 text-xs" />
+                                <button type="submit" className="w-fit rounded-lg bg-rose-700 px-3 py-2 text-xs font-semibold text-white">Confirm cancellation</button>
+                              </form>
+                            </details>
+                          ) : <span className="text-xs text-[#94A3B8]">No lifecycle action</span>}
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
