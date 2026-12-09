@@ -1,7 +1,7 @@
 -- P8.2 behavior regression: settlement request, exact collection, cash handover,
 -- Primary Admin wallet approval, zero-delta activation, disputes and customer isolation.
 BEGIN;
-SELECT extensions.plan(23);
+SELECT extensions.plan(24);
 
 CREATE TEMP TABLE p8_settlement_dates ON COMMIT DROP AS
 SELECT
@@ -194,11 +194,14 @@ CREATE TEMP TABLE p8_disputed_collection_result(
 CREATE TEMP TABLE p8_disputed_review(
   collection_id uuid,settlement_id uuid,collection_status text,was_replayed boolean
 ) ON COMMIT DROP;
+CREATE TEMP TABLE p8_customer_visibility(
+  settlement_rows integer,collection_rows integer
+) ON COMMIT DROP;
 GRANT INSERT,SELECT ON
   p8_positive_result,p8_positive_replay,p8_collection_context,p8_collection_result,
   p8_handover_result,p8_handover_replay,p8_collection_replay,p8_handover_review,
   p8_negative_result,p8_wallet_review,p8_wallet_review_replay,p8_zero_result,p8_disputed_result,p8_disputed_collection_context,
-  p8_disputed_collection_result,p8_disputed_review,p8_settlement_dates
+  p8_disputed_collection_result,p8_disputed_review,p8_settlement_dates,p8_customer_visibility
 TO authenticated;
 
 -- Customer requests the higher-price change. First eligible delivery is today;
@@ -559,8 +562,20 @@ SELECT extensions.ok(
   'Primary Admin rejection closes a disputed collection without activating the vendor change'
 );
 
+SELECT pg_catalog.set_config('request.jwt.claim.sub','a8200000-0000-4000-8000-000000000002',true);
+SELECT pg_catalog.set_config('request.jwt.claims',
+  '{"sub":"a8200000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+
+INSERT INTO p8_customer_visibility
+SELECT
+  (SELECT count(*)::integer FROM public.subscription_vendor_change_settlements
+   WHERE id=(SELECT settlement_id FROM p8_positive_result)),
+  (SELECT count(*)::integer FROM public.subscription_vendor_change_collections
+   WHERE id=(SELECT collection_id FROM p8_collection_context));
+
 SELECT extensions.throws_ok(
-  $$SELECT * FROM public.request_subscription_item_vendor_change_settlement(
+  $SELECT * FROM public.request_subscription_item_vendor_change_settlement(
     'a8200000-0000-4000-8000-000000000020',
     'a8200000-0000-4000-8000-000000000040',
     'p8-settlement-high',
@@ -570,6 +585,19 @@ SELECT extensions.throws_ok(
   '23514',
   'Only an active owned prepaid subscription can request vendor repricing',
   'a different customer cannot request vendor repricing for another customer subscription'
+);
+
+RESET ROLE;
+
+SELECT extensions.is(
+  (SELECT settlement_rows FROM p8_customer_visibility),
+  0,
+  'another customer cannot read the vendor settlement snapshot through RLS'
+);
+SELECT extensions.is(
+  (SELECT collection_rows FROM p8_customer_visibility),
+  0,
+  'another customer cannot read the surcharge collection through RLS'
 );
 
 SELECT extensions.ok(
