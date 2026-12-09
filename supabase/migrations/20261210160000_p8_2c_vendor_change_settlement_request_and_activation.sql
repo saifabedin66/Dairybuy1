@@ -12,10 +12,14 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
   SELECT auth.uid() IS NOT NULL
-    AND pg_catalog.lower(COALESCE(auth.jwt()->>'email',''))='dairybuy@gmail.com'
     AND EXISTS (
-      SELECT 1 FROM public.user_roles r
-      WHERE r.user_id=auth.uid() AND r.role='admin'
+      SELECT 1
+      FROM auth.users u
+      JOIN public.user_roles r ON r.user_id=u.id
+      WHERE u.id=auth.uid()
+        AND u.email_confirmed_at IS NOT NULL
+        AND pg_catalog.lower(COALESCE(u.email,''))='dairybuy@gmail.com'
+        AND r.role='admin'
     );
 $function$;
 
