@@ -93,3 +93,13 @@ export async function submitVendorCashHandoverAction(formData: FormData) {
   revalidatePath("/admin/subscription-deliveries");
   back("success");
 }
+
+export async function cancelVendorSettlementAction(formData: FormData) {
+  const settlementId = String(formData.get("settlementId") ?? "").trim();
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (!UUID_PATTERN.test(settlementId) || reason.length < 5 || reason.length > 500) back("invalid");
+  await call("cancel_subscription_vendor_change_settlement", {
+    p_settlement_id: settlementId, p_reason: reason,
+  });
+  back("success");
+}
