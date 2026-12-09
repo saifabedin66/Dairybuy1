@@ -21,12 +21,20 @@ export default async function CustomerWalletPage() {
       .select("id,direction,amount_paise,source_type,description,created_at")
       .eq("customer_id", user.id).order("created_at", { ascending: false }).limit(100),
   ]);
-  if (accountResult.error || transactionsResult.error) throw new Error("Unable to load your Dairybuy wallet.");
+  if (accountResult.error || transactionsResult.error) {
+    console.error("[wallet:customer-page] query failed", {
+      accountCode: accountResult.error?.code,
+      accountMessage: accountResult.error?.message,
+      transactionsCode: transactionsResult.error?.code,
+      transactionsMessage: transactionsResult.error?.message,
+    });
+    throw new Error("Unable to load your Dairybuy wallet.");
+  }
 
   return (
     <main className="db-page py-(--section-y)">
       <Container className="max-w-3xl">
-        <Link href="/account" className="text-sm font-semibold text-[#0284C7] underline">← Back to account</Link>
+        <a href="/account" className="text-sm font-semibold text-[#0284C7] underline">← Back to account</a>
         <section className="mt-5 rounded-3xl border border-[#BAE6FD] bg-gradient-to-br from-[#F0F9FF] to-white p-6 sm:p-8">
           <p className="text-xs font-bold uppercase tracking-wider text-[#0284C7]">Dairybuy wallet</p>
           <h1 className="mt-2 text-3xl font-bold text-[#141923]">Your wallet balance</h1>
