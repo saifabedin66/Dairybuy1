@@ -11,7 +11,7 @@ const password = "Dairybuy-Subscription-E2E-Only-2026!";
 const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
 
 async function signupAndConfirm(page: Page, request: APIRequestContext, email: string) {
-  await page.goto("/signup");
+  await page.goto("/signup?next=%2Faccount");
   await page.getByLabel("Full name").fill("Dairybuy Subscription Lifecycle E2E");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);
