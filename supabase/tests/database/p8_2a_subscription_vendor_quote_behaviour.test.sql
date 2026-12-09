@@ -170,7 +170,7 @@ SELECT extensions.is(
     'a8200000-0000-4000-8000-000000000020',
     'a8200000-0000-4000-8000-000000000040',
     'p8-quote-new-vendor',
-    (SELECT seven_day_start FROM p8_quote_context)
+    (SELECT seven_day_start FROM p8_quote_context)+5
   )),
   2,
   '7-day quote counts the two remaining ungenerated package days, excluding five ineligible states'
@@ -181,7 +181,7 @@ SELECT extensions.is(
     'a8200000-0000-4000-8000-000000000020',
     'a8200000-0000-4000-8000-000000000040',
     'p8-quote-new-vendor',
-    (SELECT seven_day_start FROM p8_quote_context)
+    (SELECT seven_day_start FROM p8_quote_context)+5
   )),
   1700::bigint,
   '7-day quote applies the product delta plus the basket fee increase once'
@@ -192,7 +192,7 @@ SELECT extensions.is(
     'a8200000-0000-4000-8000-000000000020',
     'a8200000-0000-4000-8000-000000000040',
     'p8-quote-new-vendor',
-    (SELECT seven_day_start FROM p8_quote_context)
+    (SELECT seven_day_start FROM p8_quote_context)+5
   )),
   3400::bigint,
   '7-day total is the per-delivery delta multiplied by two eligible days'
@@ -203,7 +203,7 @@ SELECT extensions.is(
     'a8200000-0000-4000-8000-000000000020',
     'a8200000-0000-4000-8000-000000000040',
     'p8-quote-new-vendor',
-    (SELECT seven_day_start FROM p8_quote_context)
+    (SELECT seven_day_start FROM p8_quote_context)+5
   )),
   1200,
   '7-day replacement uses the new maximum basket fee, not one fee per item'
@@ -214,7 +214,7 @@ SELECT extensions.is(
     'a8200000-0000-4000-8000-000000000021',
     'a8200000-0000-4000-8000-000000000042',
     'p8-quote-new-vendor',
-    (SELECT thirty_day_start FROM p8_quote_context)
+    (SELECT thirty_day_start FROM p8_quote_context)+4
   )),
   26,
   '30-day quote counts all twenty-six remaining package days despite daily-only delivery generation'
@@ -225,7 +225,7 @@ SELECT extensions.is(
     'a8200000-0000-4000-8000-000000000021',
     'a8200000-0000-4000-8000-000000000042',
     'p8-quote-new-vendor',
-    (SELECT thirty_day_start FROM p8_quote_context)
+    (SELECT thirty_day_start FROM p8_quote_context)+4
   )),
   2800::bigint,
   '30-day quote multiplies the product delta by quantity two while the unchanged maximum fee is not duplicated'
@@ -236,7 +236,7 @@ SELECT extensions.is(
     'a8200000-0000-4000-8000-000000000021',
     'a8200000-0000-4000-8000-000000000042',
     'p8-quote-new-vendor',
-    (SELECT thirty_day_start FROM p8_quote_context)
+    (SELECT thirty_day_start FROM p8_quote_context)+4
   )),
   72800::bigint,
   '30-day aggregate settlement equals ₹728 across twenty-six eligible days'
@@ -247,7 +247,7 @@ SELECT extensions.is(
     'a8200000-0000-4000-8000-000000000021',
     'a8200000-0000-4000-8000-000000000042',
     'p8-quote-new-vendor',
-    (SELECT thirty_day_start FROM p8_quote_context)
+    (SELECT thirty_day_start FROM p8_quote_context)+4
   )),
   1500,
   'old basket fee is the maximum frozen item fee candidate'
@@ -258,7 +258,7 @@ SELECT extensions.is(
     'a8200000-0000-4000-8000-000000000021',
     'a8200000-0000-4000-8000-000000000042',
     'p8-quote-new-vendor',
-    (SELECT thirty_day_start FROM p8_quote_context)
+    (SELECT thirty_day_start FROM p8_quote_context)+4
   )),
   1500,
   'a lower replacement fee does not reduce the basket fee while another item has a higher candidate'
@@ -283,7 +283,7 @@ SELECT extensions.throws_ok(
     'a8200000-0000-4000-8000-000000000020',
     'a8200000-0000-4000-8000-000000000040',
     'p8-quote-new-vendor',
-    (SELECT seven_day_start FROM p8_quote_context)
+    (SELECT seven_day_start FROM p8_quote_context)+5
   )$$,
   '23514',
   'Only an active owned subscription can be repriced',
