@@ -531,6 +531,7 @@ SET search_path = ''
 AS $guard$
 DECLARE
   v_settlement public.subscription_vendor_change_settlements%ROWTYPE;
+  v_quote record;
 BEGIN
   IF NEW.settlement_id IS NULL THEN
     IF EXISTS (
@@ -539,6 +540,17 @@ BEGIN
         AND s.status IN ('pending_collection','pending_admin_approval','collected','disputed')
     ) THEN
       RAISE EXCEPTION 'A pending vendor repricing settlement blocks legacy vendor-change activation' USING ERRCODE='23514';
+    END IF;
+    -- The old public RPC predates the product-only + max-once basket-fee
+    -- contract. Recompute the authoritative quote at the trigger boundary so
+    -- it cannot schedule a non-zero change without a settlement row.
+    SELECT * INTO v_quote
+    FROM private.quote_subscription_item_vendor_change(
+      NEW.subscription_id,NEW.subscription_item_id,NEW.new_vendor_id,NEW.effective_from
+    );
+    IF NOT FOUND OR v_quote.total_difference_paise<>0
+       OR v_quote.old_vendor_id IS DISTINCT FROM NEW.old_vendor_id THEN
+      RAISE EXCEPTION 'A non-zero or stale vendor price difference requires the settlement ledger' USING ERRCODE='23514';
     END IF;
   ELSE
     SELECT s.* INTO v_settlement
