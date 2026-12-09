@@ -230,24 +230,28 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
       const candidates = candidateVendorsByItem.get(item.id) ?? [];
       const options = await Promise.all(candidates.map(async (vendor): Promise<VendorQuoteOption | null> => {
         const firstDate = eligibleDates[0];
+        if (!firstDate) return null;
         const firstQuoteResult = await quoteRpc("quote_subscription_item_vendor_change", {
           p_subscription_id: subscription.id,
           p_subscription_item_id: item.id,
           p_new_vendor_id: vendor.id,
           p_effective_from: firstDate,
         });
-        if (firstQuoteResult.error || !firstQuoteResult.data?.length) return null;
-        let quote = firstQuoteResult.data[0];
+        if (firstQuoteResult.error) return null;
+        const initialQuote = firstQuoteResult.data?.[0];
+        if (!initialQuote) return null;
+        let quote = initialQuote;
         let effectiveFrom = firstDate;
         let collectionDate: string | null = null;
         let canRequest = true;
         let reason: string | null = null;
         if (Number(quote.total_difference_paise) > 0) {
-          if (eligibleDates.length < 2) {
+          const nextDate = eligibleDates[1];
+          if (!nextDate) {
             canRequest = false;
             reason = "A higher-priced change needs one eligible delivery for collection before the new vendor starts. At least two future package days must remain.";
           } else {
-            effectiveFrom = eligibleDates[1];
+            effectiveFrom = nextDate;
             collectionDate = firstDate;
             const effectiveQuoteResult = await quoteRpc("quote_subscription_item_vendor_change", {
               p_subscription_id: subscription.id,
@@ -255,8 +259,10 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
               p_new_vendor_id: vendor.id,
               p_effective_from: effectiveFrom,
             });
-            if (effectiveQuoteResult.error || !effectiveQuoteResult.data?.length) return null;
-            quote = effectiveQuoteResult.data[0];
+            if (effectiveQuoteResult.error) return null;
+            const effectiveQuote = effectiveQuoteResult.data?.[0];
+            if (!effectiveQuote) return null;
+            quote = effectiveQuote;
           }
         }
         return {
