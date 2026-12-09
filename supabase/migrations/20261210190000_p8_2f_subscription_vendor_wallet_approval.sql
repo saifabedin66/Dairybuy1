@@ -169,4 +169,90 @@ REVOKE ALL ON FUNCTION public.review_subscription_vendor_change_settlement(uuid,
 GRANT EXECUTE ON FUNCTION public.review_subscription_vendor_change_settlement(uuid,text,text)
   TO authenticated;
 
+
+CREATE OR REPLACE FUNCTION private.cancel_subscription_vendor_change_settlement(
+  p_settlement_id uuid,
+  p_reason text
+)
+RETURNS TABLE(settlement_id uuid,status text,was_replayed boolean)
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid:=auth.uid();
+  v_settlement public.subscription_vendor_change_settlements%ROWTYPE;
+  v_collection public.subscription_vendor_change_collections%ROWTYPE;
+  v_reason text:=NULLIF(pg_catalog.btrim(p_reason),'');
+BEGIN
+  IF v_actor IS NULL OR NOT private.is_primary_admin() THEN
+    RAISE EXCEPTION 'Primary Admin authorization required' USING ERRCODE='42501';
+  END IF;
+  IF p_settlement_id IS NULL OR v_reason IS NULL
+     OR pg_catalog.length(v_reason) NOT BETWEEN 5 AND 500 THEN
+    RAISE EXCEPTION 'A cancellation reason of 5–500 characters is required' USING ERRCODE='22023';
+  END IF;
+
+  SELECT s.* INTO v_settlement
+  FROM public.subscription_vendor_change_settlements s
+  WHERE s.id=p_settlement_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Vendor-change settlement not found' USING ERRCODE='P0002'; END IF;
+
+  IF v_settlement.status='cancelled' THEN
+    RETURN QUERY SELECT v_settlement.id,v_settlement.status,true;
+    RETURN;
+  END IF;
+  IF v_settlement.status NOT IN ('pending_collection','pending_admin_approval') THEN
+    RAISE EXCEPTION 'Only unsettled vendor-change requests can be cancelled' USING ERRCODE='23514';
+  END IF;
+
+  IF v_settlement.status='pending_collection' THEN
+    SELECT c.* INTO v_collection
+    FROM public.subscription_vendor_change_collections c
+    WHERE c.settlement_id=v_settlement.id
+    FOR UPDATE;
+    IF NOT FOUND OR v_collection.status<>'pending' THEN
+      RAISE EXCEPTION 'A surcharge already collected or disputed cannot be cancelled as pending' USING ERRCODE='23514';
+    END IF;
+    UPDATE public.subscription_vendor_change_collections
+    SET status='rejected',reviewed_by_admin_id=v_actor,reviewed_at=pg_catalog.now(),
+        review_reason=v_reason,updated_at=pg_catalog.now()
+    WHERE id=v_collection.id;
+  END IF;
+
+  UPDATE public.subscription_vendor_change_settlements
+  SET status='cancelled',updated_at=pg_catalog.now()
+  WHERE id=v_settlement.id;
+
+  INSERT INTO public.audit_logs(user_id,action,table_name,record_id,old_values,new_values)
+  VALUES(v_actor,'subscription.vendor_change.settlement_cancelled',
+    'subscription_vendor_change_settlements',v_settlement.id::text,
+    pg_catalog.jsonb_build_object('status',v_settlement.status),
+    pg_catalog.jsonb_build_object('status','cancelled','reason',v_reason));
+
+  RETURN QUERY SELECT v_settlement.id,'cancelled'::text,false;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.cancel_subscription_vendor_change_settlement(uuid,text)
+  FROM PUBLIC,anon,authenticated,service_role;
+
+CREATE OR REPLACE FUNCTION public.cancel_subscription_vendor_change_settlement(
+  p_settlement_id uuid,
+  p_reason text
+)
+RETURNS TABLE(settlement_id uuid,status text,was_replayed boolean)
+LANGUAGE sql
+VOLATILE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT * FROM private.cancel_subscription_vendor_change_settlement(p_settlement_id,p_reason);
+$function$;
+REVOKE ALL ON FUNCTION public.cancel_subscription_vendor_change_settlement(uuid,text)
+  FROM PUBLIC,anon,service_role;
+GRANT EXECUTE ON FUNCTION public.cancel_subscription_vendor_change_settlement(uuid,text)
+  TO authenticated;
+
 COMMIT;
