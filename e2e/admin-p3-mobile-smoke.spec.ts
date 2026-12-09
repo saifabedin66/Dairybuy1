@@ -59,4 +59,34 @@ test.describe("Primary Admin P3 mobile operations", () => {
       }
     }
   });
+
+  test("Admin dashboard exposes every existing workspace and the verified identity on mobile", async ({ page }) => {
+    const email = process.env["DAIRYBUY_ADMIN_E2E_EMAIL"];
+    const password = process.env["DAIRYBUY_ADMIN_E2E_PASSWORD"];
+    expect(email?.toLowerCase()).toBe("dairybuy@gmail.com");
+    expect(password).toBeTruthy();
+
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email!);
+    await page.getByRole("textbox", { name: "Password", exact: true }).fill(password!);
+    await page.getByRole("button", { name: "Login" }).tap();
+    await expect(page).toHaveURL((url) => url.pathname === "/account");
+
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { name: "Admin dashboard", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "View customer website" })).toHaveAttribute("href", "/");
+
+    const details = page.locator("header details");
+    await details.locator("summary").tap();
+    await expect(details.getByText(email!, { exact: true })).toBeVisible();
+    for (const label of ["Overview", "One-time orders", "Deliveries", "Reports", "Refunds", "COD & cash", "Inventory", "Customers", "Catalogue", "Vendors", "Pricing", "Settings"]) {
+      await expect(details.getByRole("link", { name: label, exact: true })).toBeVisible();
+    }
+
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth,
+    }));
+    expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
+  });
 });

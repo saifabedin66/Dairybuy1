@@ -13,28 +13,28 @@ const groups = [
   {
     label: "Workspace",
     links: [
-      { href: "/admin", label: "Overview", short: "Home", description: "Daily operations snapshot" },
-      { href: "/admin/orders", label: "One-time orders", short: "Orders", description: "Review and process orders" },
-      { href: "/admin/subscription-deliveries", label: "Deliveries", short: "Deliveries", description: "Manage subscription runs" },
+      { href: "/admin", label: "Overview", short: "Home" },
+      { href: "/admin/orders", label: "One-time orders", short: "Orders" },
+      { href: "/admin/subscription-deliveries", label: "Deliveries", short: "Deliveries" },
     ],
   },
   {
     label: "Finance",
     links: [
-      { href: "/admin/reports", label: "Reports", short: "Reports", description: "Sales and order summaries" },
-      { href: "/admin/subscription-refunds", label: "Refunds", short: "Refunds", description: "Review subscription refunds" },
-      { href: "/admin/cod", label: "COD & cash", short: "COD cash", description: "Cash collection and handover" },
+      { href: "/admin/reports", label: "Reports", short: "Reports" },
+      { href: "/admin/subscription-refunds", label: "Refunds", short: "Refunds" },
+      { href: "/admin/cod", label: "COD & cash", short: "COD cash" },
     ],
   },
   {
     label: "Manage",
     links: [
-      { href: "/admin/inventory", label: "Inventory", short: "Stock", description: "Receipts and stock movements" },
-      { href: "/admin/customers", label: "Customers", short: "Customers", description: "Customer accounts" },
-      { href: "/admin/catalogue", label: "Catalogue", short: "Catalogue", description: "Products and variants" },
-      { href: "/admin/vendors", label: "Vendors", short: "Vendors", description: "Supplier records" },
-      { href: "/admin/pricing", label: "Pricing", short: "Pricing", description: "Vendor rate history" },
-      { href: "/admin/settings", label: "Settings", short: "Settings", description: "Reviewed platform settings" },
+      { href: "/admin/inventory", label: "Inventory", short: "Stock" },
+      { href: "/admin/customers", label: "Customers", short: "Customers" },
+      { href: "/admin/catalogue", label: "Catalogue", short: "Catalogue" },
+      { href: "/admin/vendors", label: "Vendors", short: "Vendors" },
+      { href: "/admin/pricing", label: "Pricing", short: "Pricing" },
+      { href: "/admin/settings", label: "Settings", short: "Settings" },
     ],
   },
 ] as const;
@@ -85,7 +85,8 @@ function SignOutForm({ mobile = false }: { mobile?: boolean }) {
 export default async function AdminLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
-  await requireAdmin();
+  const { user } = await requireAdmin();
+  const adminEmail = user.email?.trim() || "Verified Admin";
 
   return (
     <div data-admin-shell className="min-h-[100dvh] bg-slate-50 text-slate-900 md:flex">
@@ -98,7 +99,7 @@ export default async function AdminLayout({
         </nav>
         <div className="mb-4 rounded-2xl border border-sky-100 bg-sky-50 p-4">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-800">Signed in as</p>
-          <p className="mt-1 break-all text-sm font-semibold text-slate-900">dairybuy@gmail.com</p>
+          <p className="mt-1 break-all text-sm font-semibold text-slate-900">{adminEmail}</p>
           <p className="mt-1 text-xs leading-5 text-slate-600">Primary Admin · Full operational access</p>
         </div>
         <SignOutForm />
@@ -118,7 +119,7 @@ export default async function AdminLayout({
               <div className="absolute right-0 top-[calc(100%+0.65rem)] max-h-[min(72dvh,38rem)] w-[min(92vw,24rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-xl">
                 <div className="mb-4 rounded-xl bg-sky-50 p-3">
                   <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-800">Primary Admin</p>
-                  <p className="mt-1 break-all text-sm font-semibold text-slate-900">dairybuy@gmail.com</p>
+                  <p className="mt-1 break-all text-sm font-semibold text-slate-900">{adminEmail}</p>
                 </div>
                 <nav aria-label="Admin navigation">
                   <AdminLinks mobile />
