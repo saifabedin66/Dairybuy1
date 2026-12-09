@@ -70,7 +70,7 @@ export default async function AdminCustomersPage({
     ? Math.min(requestedPage, 10000)
     : 1;
   const rawRole = typeof params["role"] === "string" ? params["role"] : "";
-  const roleFilter = (CUSTOMER_ROLE_FILTERS as readonly string[]).includes(rawRole) ? rawRole : "";
+  const roleFilter = CUSTOMER_ROLE_FILTERS.find((role) => role === rawRole) ?? "";
 
   const { supabase } = await requireAdmin();
   const roleUsersResult = roleFilter
