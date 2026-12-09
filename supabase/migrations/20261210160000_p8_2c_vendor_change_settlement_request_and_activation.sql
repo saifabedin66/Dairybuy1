@@ -386,7 +386,7 @@ BEGIN
       AND a.delivery_date<(p_effective_from)
       AND a.delivery_date>=(pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date
       AND a.status='scheduled' AND a.refunded_amount_paise=0
-      AND (d.id IS NULL OR (d.status='scheduled' AND d.assigned_staff_id IS NULL))
+      AND (d.id IS NULL OR d.status IN ('scheduled','assigned','out_for_delivery'))
       AND NOT EXISTS (
         SELECT 1 FROM public.subscription_skip_records sr
         WHERE sr.subscription_id=a.subscription_id AND sr.skip_date=a.delivery_date
