@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Container } from "@/components/brand/Container";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 import {
+  cancelVendorSettlementAction,
   rejectVendorCollectionAction,
   reviewVendorCashHandoverAction,
   reviewVendorSettlementAction,
@@ -71,6 +72,7 @@ export default async function AdminSubscriptionVendorSettlementsPage({ searchPar
   const handovers = handoversResult.data ?? [];
   const pendingWallet = settlements.filter((row) => row.status === "pending_admin_approval");
   const disputedCollections = collections.filter((row) => row.status === "disputed");
+  const pendingCollections = collections.filter((row) => row.status === "pending");
   const submittedHandovers = handovers.filter((row) => row.status === "submitted");
   const handedOverIds = new Set((handoverItemsResult.data ?? []).map((row) => row.collection_id));
   const availableHandoverCollections = collections.filter((row) =>
@@ -114,6 +116,26 @@ export default async function AdminSubscriptionVendorSettlementsPage({ searchPar
                 </form>
               </article>
             )) : <p className="rounded-xl border border-[#E2E8F0] bg-white p-4 text-sm text-[#64748B]">No pending wallet-credit approvals.</p>}
+          </div>
+        </section>
+
+        <section className="mt-8">
+          <h2 className="text-xl font-bold text-[#141923]">Pending surcharge collections ({pendingCollections.length})</h2>
+          <p className="mt-1 text-sm text-[#64748B]">Cancel only when the customer withdraws the request, the subscription is no longer active, or the collection delivery has been missed. Collected/disputed cash cannot be cancelled through this action.</p>
+          <div className="mt-3 space-y-3">
+            {pendingCollections.length ? pendingCollections.map((row) => (
+              <article key={row.id} className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
+                <p className="font-semibold text-[#141923]">Collection {row.id}</p>
+                <p className="mt-1 text-sm text-[#64748B]">Due {money(row.amount_due_paise)} · Delivery {row.delivery_date} · Subscription {row.subscription_id}</p>
+                <form action={cancelVendorSettlementAction} className="mt-3 grid gap-2">
+                  <input type="hidden" name="settlementId" value={row.settlement_id} />
+                  <label className="grid gap-1 text-xs font-semibold text-[#141923]">Cancellation reason
+                    <textarea name="reason" minLength={5} maxLength={500} required rows={2} className="rounded-xl border border-[#CBD5E1] p-3 text-sm font-normal" />
+                  </label>
+                  <button type="submit" className="min-h-10 rounded-lg border border-rose-200 bg-rose-50 px-4 text-sm font-semibold text-rose-800">Cancel pending vendor change</button>
+                </form>
+              </article>
+            )) : <p className="rounded-xl border border-[#E2E8F0] bg-white p-4 text-sm text-[#64748B]">No pending surcharge collections.</p>}
           </div>
         </section>
 
