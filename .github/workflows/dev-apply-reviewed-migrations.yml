@@ -1,0 +1,282 @@
+# One-time reviewed Dev apply. This workflow repairs the known legacy ledger
+# alias, asserts the exact reviewed pending tail, applies only that tail to
+# Dairybuy-dev, and verifies exact migration parity. It never targets Production.
+name: Apply reviewed pending Dev migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_pending_versions:
+        description: "Comma-separated exact 14-digit pending versions approved for this run"
+        required: true
+        type: string
+      confirm_apply:
+        description: "Type APPLY-REVIEWED-DEV-MIGRATIONS to repair the alias and apply the exact pending Dev tail"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dairybuy-dev-db-migrations
+  cancel-in-progress: false
+
+jobs:
+  apply-dev:
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm_apply == 'APPLY-REVIEWED-DEV-MIGRATIONS' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_DEV_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DEV_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: xdtdryvccuflkrogvtdo
+      SUPABASE_POOLER_HOST: aws-0-ap-southeast-2.pooler.supabase.com
+      EXPECTED_PENDING_VERSIONS: ${{ inputs.expected_pending_versions }}
+      CI: "true"
+
+    steps:
+      - name: Validate dispatch branch and apply confirmation
+        shell: bash
+        env:
+          CONFIRM_APPLY: ${{ inputs.confirm_apply }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::This workflow must be dispatched from main. No database changes were made."
+            exit 1
+          fi
+          if [[ "${CONFIRM_APPLY:-}" != "APPLY-REVIEWED-DEV-MIGRATIONS" ]]; then
+            echo "::error::Exact apply confirmation missing. Type APPLY-REVIEWED-DEV-MIGRATIONS. No database changes were made."
+            exit 1
+          fi
+          test -n "${EXPECTED_PENDING_VERSIONS:-}" || {
+            echo "::error::Exact expected pending versions are required. No database changes were made."
+            exit 1
+          }
+
+      - name: Checkout reviewed main migration chain
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Validate credentials and exact Dev target
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN:-}" || { echo "::error::Missing SUPABASE_DEV_ACCESS_TOKEN repository secret"; exit 1; }
+          test -n "${SUPABASE_DB_PASSWORD:-}" || { echo "::error::Missing SUPABASE_DEV_DB_PASSWORD repository secret"; exit 1; }
+          test "$SUPABASE_PROJECT_REF" = "xdtdryvccuflkrogvtdo" || { echo "::error::Refusing non-Dev project target"; exit 1; }
+          test "$SUPABASE_POOLER_HOST" = "aws-0-ap-southeast-2.pooler.supabase.com" || { echo "::error::Refusing unexpected Dev pooler host"; exit 1; }
+
+      - name: Verify the Dev access token against the exact project
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 30s curl -fsS \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            "https://api.supabase.com/v1/projects/${SUPABASE_PROJECT_REF}" \
+            -o /tmp/supabase-dev-project.json
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const expected = process.env.SUPABASE_PROJECT_REF;
+          const project = JSON.parse(readFileSync("/tmp/supabase-dev-project.json", "utf8"));
+          if (project.id !== expected) {
+            console.error("Supabase access token did not resolve the exact Dev project.");
+            process.exit(1);
+          }
+          console.log(`Verified Dev project target ${expected} (status: ${project.status ?? "unknown"}).`);
+          NODE
+
+      - name: Build masked IPv4 session-pooler URL
+        shell: bash
+        run: |
+          set -euo pipefail
+          encoded_password=$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"], safe=""))')
+          db_url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${encoded_password}@${SUPABASE_POOLER_HOST}:5432/postgres?sslmode=require&connect_timeout=15"
+          echo "::add-mask::$encoded_password"
+          echo "::add-mask::$db_url"
+          echo "SUPABASE_DB_URL=$db_url" >> "$GITHUB_ENV"
+
+      - name: Run read-only Dev schema preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 60s psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $preflight$
+          DECLARE
+            v_count integer;
+          BEGIN
+            IF to_regclass('public.customer_activity_events') IS NULL THEN
+              RAISE EXCEPTION 'Legacy migration version exists but customer_activity_events table is missing';
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_indexes
+              WHERE schemaname='public' AND tablename='customer_activity_events'
+                AND indexname='customer_activity_user_created_idx'
+            ) OR NOT EXISTS (
+              SELECT 1 FROM pg_indexes
+              WHERE schemaname='public' AND tablename='customer_activity_events'
+                AND indexname='customer_activity_type_created_idx'
+            ) THEN
+              RAISE EXCEPTION 'Customer activity indexes do not match the reviewed migration';
+            END IF;
+            IF NOT (
+              SELECT relrowsecurity FROM pg_class
+              WHERE oid='public.customer_activity_events'::regclass
+            ) THEN
+              RAISE EXCEPTION 'Customer activity RLS is not enabled';
+            END IF;
+            SELECT count(*) INTO v_count
+            FROM pg_policies
+            WHERE schemaname='public' AND tablename='customer_activity_events'
+              AND policyname IN ('customer_activity_insert_self','customer_activity_admin_read');
+            IF v_count <> 2 THEN
+              RAISE EXCEPTION 'Customer activity policies are not the expected pair; found %',v_count;
+            END IF;
+            IF NOT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema='public' AND table_name='customer_activity_events'
+                AND column_name='metadata' AND data_type='jsonb'
+            ) OR NOT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema='public' AND table_name='customer_activity_events'
+                AND column_name='user_id' AND is_nullable='NO'
+            ) THEN
+              RAISE EXCEPTION 'Customer activity table columns do not match the reviewed migration';
+            END IF;
+          END
+          $preflight$;
+
+          DO $admin_preflight$
+          DECLARE
+            v_primary_id uuid;
+            v_privileged_count integer;
+          BEGIN
+            SELECT id INTO v_primary_id FROM auth.users
+            WHERE lower(email)='dairybuy@gmail.com' AND email_confirmed_at IS NOT NULL;
+            IF v_primary_id IS NULL THEN
+              RAISE EXCEPTION 'Verified primary Admin identity is missing';
+            END IF;
+            SELECT count(*) INTO v_privileged_count
+            FROM public.user_roles
+            WHERE role IN ('owner','admin');
+            IF v_privileged_count <> 1 OR NOT EXISTS (
+              SELECT 1 FROM public.user_roles
+              WHERE user_id=v_primary_id AND role IN ('owner','admin')
+            ) THEN
+              RAISE EXCEPTION 'Refusing Dev apply: privileged role inventory is not exactly the verified primary identity';
+            END IF;
+          END
+          $admin_preflight$;
+          SQL
+
+      - name: Validate exact normalized pending tail before repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/verify-migration-manifest.mjs --manifest-output /tmp/local-versions.txt
+
+          timeout 30s psql "$SUPABASE_DB_URL" -Atqc \
+            "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" \
+            > /tmp/remote-before.txt
+          raw_remote_count=$(wc -l < /tmp/remote-before.txt | tr -d ' ')
+          test "$raw_remote_count" -gt 0 || { echo "::error::Dev migration ledger is empty; refusing apply"; exit 1; }
+
+          legacy_count=$(psql "$SUPABASE_DB_URL" -Atqc \
+            "SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version='20261127145811'")
+          canonical_count=$(psql "$SUPABASE_DB_URL" -Atqc \
+            "SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version='20261127165343'")
+          if [[ "$legacy_count" -eq 1 && "$canonical_count" -eq 0 ]]; then
+            echo "Legacy alias 20261127145811 detected; canonical 20261127165343 will be recorded after repair."
+          elif [[ "$legacy_count" -eq 0 && "$canonical_count" -eq 1 ]]; then
+            echo "Ledger alias already normalized; repair will be skipped."
+          else
+            echo "::error::Unexpected Dev ledger alias state: legacy=$legacy_count canonical=$canonical_count"
+            exit 1
+          fi
+
+          node scripts/verify-migration-manifest.mjs \
+            --remote-file /tmp/remote-before.txt \
+            --normalize-remote-alias 20261127145811=20261127165343 \
+            --normalized-remote-output /tmp/remote-normalized-before.txt
+          remote_count=$(wc -l < /tmp/remote-normalized-before.txt | tr -d ' ')
+          pending_versions=$(tail -n +"$((remote_count + 1))" /tmp/local-versions.txt | paste -sd "," -)
+          test "$pending_versions" = "$EXPECTED_PENDING_VERSIONS" || {
+            echo "::error::Approved pending versions do not match the current reviewed Dev tail."
+            echo "::error::Expected input: $EXPECTED_PENDING_VERSIONS"
+            echo "::error::Actual pending versions: $pending_versions"
+            exit 1
+          }
+          echo "Preflight passed. Exact approved pending versions: $pending_versions"
+
+      - name: Repair the one-time legacy Dev migration alias
+        shell: bash
+        run: |
+          set -euo pipefail
+          legacy_count=$(psql "$SUPABASE_DB_URL" -Atqc \
+            "SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version='20261127145811'")
+          canonical_count=$(psql "$SUPABASE_DB_URL" -Atqc \
+            "SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version='20261127165343'")
+          if [[ "$legacy_count" -eq 1 && "$canonical_count" -eq 0 ]]; then
+            supabase migration repair 20261127145811 --status reverted --db-url "$SUPABASE_DB_URL" --yes
+            supabase migration repair 20261127165343 --status applied --db-url "$SUPABASE_DB_URL" --yes
+          elif [[ "$legacy_count" -eq 0 && "$canonical_count" -eq 1 ]]; then
+            echo "Ledger alias already normalized; skipping repair."
+          else
+            echo "::error::Unexpected Dev ledger alias state before repair: legacy=$legacy_count canonical=$canonical_count"
+            exit 1
+          fi
+
+          post_legacy=$(psql "$SUPABASE_DB_URL" -Atqc \
+            "SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version='20261127145811'")
+          post_canonical=$(psql "$SUPABASE_DB_URL" -Atqc \
+            "SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version='20261127165343'")
+          test "$post_legacy" = "0" || { echo "::error::Legacy alias 20261127145811 still present after repair"; exit 1; }
+          test "$post_canonical" = "1" || { echo "::error::Canonical version 20261127165343 missing after repair"; exit 1; }
+          echo "Repaired Dev ledger alias: 20261127145811 -> 20261127165343"
+
+      - name: Re-verify exact pending tail after repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 30s psql "$SUPABASE_DB_URL" -Atqc \
+            "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" \
+            > /tmp/remote-after-repair.txt
+          node scripts/verify-migration-manifest.mjs --remote-file /tmp/remote-after-repair.txt
+          remote_count=$(wc -l < /tmp/remote-after-repair.txt | tr -d ' ')
+          pending_versions=$(tail -n +"$((remote_count + 1))" /tmp/local-versions.txt | paste -sd "," -)
+          test "$pending_versions" = "$EXPECTED_PENDING_VERSIONS" || {
+            echo "::error::Pending versions changed after alias repair."
+            echo "::error::Expected input: $EXPECTED_PENDING_VERSIONS"
+            echo "::error::Actual pending versions: $pending_versions"
+            exit 1
+          }
+          echo "Post-repair pending versions remain exactly approved: $pending_versions"
+
+      - name: Preview the exact approved pending Dev migrations
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --dry-run
+
+      - name: Apply the exact approved pending Dev migrations
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --yes
+
+      - name: Verify exact Dev migration parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 30s psql "$SUPABASE_DB_URL" -Atqc \
+            "SELECT version FROM supabase_migrations.schema_migrations ORDER BY version" \
+            > /tmp/remote-after-apply.txt
+          node scripts/verify-migration-manifest.mjs --remote-file /tmp/remote-after-apply.txt --require-exact
+          echo "Dev migration history exactly matches the reviewed main migration manifest."

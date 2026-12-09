@@ -166,6 +166,10 @@ const devPreviewWorkflow = readFileSync(
   new URL("../.github/workflows/dev-apply-reviewed-pending-migrations.yml", import.meta.url),
   "utf8",
 );
+const devApplyWorkflow = readFileSync(
+  new URL("../.github/workflows/dev-apply-reviewed-migrations.yml", import.meta.url),
+  "utf8",
+);
 
 test("pending Production apply confirmation description matches its execution gate", () => {
   const describedToken = pendingApplyWorkflow.match(
@@ -233,4 +237,27 @@ test("Dev migration workflow is preview-only, Dev-scoped, and never applies", ()
   assert.match(devPreviewWorkflow, /supabase db push --db-url "\$SUPABASE_DB_URL" --dry-run/);
   assert.match(devPreviewWorkflow, /20261127145811_legacy_alias_of_20261127165343\.sql/);
   assert.match(devPreviewWorkflow, /preview_dir="\$RUNNER_TEMP\/dev-migration-preview"/);
+});
+
+test("Dev apply workflow is Dev-scoped, main-only, confirmed, and verifies parity", () => {
+  assert.match(devApplyWorkflow, /secrets\.SUPABASE_DEV_ACCESS_TOKEN/);
+  assert.match(devApplyWorkflow, /secrets\.SUPABASE_DEV_DB_PASSWORD/);
+  assert.doesNotMatch(devApplyWorkflow, /secrets\.SUPABASE_ACCESS_TOKEN/);
+  assert.doesNotMatch(devApplyWorkflow, /secrets\.SUPABASE_DB_PASSWORD/);
+  assert.doesNotMatch(devApplyWorkflow, /wjnzlacgihdihqnrbflx/);
+  assert.match(devApplyWorkflow, /APPLY-REVIEWED-DEV-MIGRATIONS/);
+  assert.match(devApplyWorkflow, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(devApplyWorkflow, /expected_pending_versions/);
+  assert.match(devApplyWorkflow, /--normalize-remote-alias 20261127145811=20261127165343/);
+  assert.match(
+    devApplyWorkflow,
+    /supabase migration repair 20261127145811 --status reverted --db-url "\$SUPABASE_DB_URL" --yes/,
+  );
+  assert.match(
+    devApplyWorkflow,
+    /supabase migration repair 20261127165343 --status applied --db-url "\$SUPABASE_DB_URL" --yes/,
+  );
+  assert.match(devApplyWorkflow, /supabase db push --db-url "\$SUPABASE_DB_URL" --dry-run/);
+  assert.match(devApplyWorkflow, /supabase db push --db-url "\$SUPABASE_DB_URL" --yes/);
+  assert.match(devApplyWorkflow, /--require-exact/);
 });
