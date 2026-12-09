@@ -5,6 +5,14 @@ import { requireAdmin } from "@/lib/services/admin-authorization";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+function kolkataTimestamp() {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date());
+}
+
 function Metric({
   label,
   value,
@@ -89,6 +97,7 @@ export default async function AdminHomePage() {
             <p className="mt-2 text-sm text-slate-600">
               Live operational queues for orders and subscription deliveries
             </p>
+            <p className="mt-1 text-xs text-slate-400">Updated {kolkataTimestamp()} · Kolkata time</p>
           </div>
           <Link
             href="/"
@@ -124,6 +133,18 @@ export default async function AdminHomePage() {
             Some live counts are temporarily unavailable. The dash indicates unavailable data, not a zero count. Open the relevant module to inspect its queue.
           </p>
         ) : null}
+
+        <section aria-label="Quick actions" className="mt-7 grid gap-3 sm:grid-cols-3">
+          <Link href="/admin/orders" className="flex min-h-14 items-center justify-between rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-900 no-underline transition hover:border-sky-300 hover:bg-sky-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">
+            Review one-time orders <span aria-hidden="true">→</span>
+          </Link>
+          <Link href="/admin/subscription-deliveries" className="flex min-h-14 items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 no-underline transition hover:border-sky-200 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">
+            Manage delivery runs <span aria-hidden="true">→</span>
+          </Link>
+          <Link href="/admin/reports" className="flex min-h-14 items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 no-underline transition hover:border-sky-200 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600">
+            View business reports <span aria-hidden="true">→</span>
+          </Link>
+        </section>
 
         <section className="mt-9">
           <div className="mb-4">
