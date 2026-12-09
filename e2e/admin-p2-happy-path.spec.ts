@@ -70,6 +70,8 @@ test('primary Admin can update catalogue metadata and open vendor and pricing wo
     await expect(page.getByRole('heading', { name: /Customer account/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Order history' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Subscription history' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Wallet overview' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Subscription refund requests' })).toBeVisible();
   }
 
 });
