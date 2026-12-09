@@ -4,6 +4,7 @@ import { Container } from "@/components/brand/Container";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 import { reviewSubscriptionRefundAction } from "@/app/admin/subscription-refunds/actions";
 import { updateAdminCustomerProfileAction } from "./actions";
+import { manageAdminCustomerAddressAction } from "./address-actions";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -499,29 +500,51 @@ export default async function AdminCustomerDetailPage({
         </div>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
-            <div className="border-b border-[#E2E8F0] px-5 py-4">
-              <h2 className="font-bold text-[#141923]">Saved delivery addresses</h2>
-            </div>
-            {addresses.length ? (
-              <ul className="divide-y divide-[#E2E8F0]">
-                {addresses.map((address) => (
-                  <li key={address.id} className="px-5 py-4">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold text-[#141923]">{address.recipient_name}</p>
-                      {address.is_default ? <span className="rounded-full bg-[#E0F2FE] px-2 py-0.5 text-[11px] font-semibold text-[#0369A1]">Default</span> : null}
-                      <span className="text-xs capitalize text-[#64748B]">{address.address_type}</span>
-                    </div>
-                    <p className="mt-1 text-sm text-[#334155]">
-                      {address.address_line1}{address.address_line2 ? `, ${address.address_line2}` : ""}{address.landmark ? `, ${address.landmark}` : ""}
-                    </p>
-                    <p className="mt-1 text-xs text-[#64748B]">{address.city}, {address.state} – {address.pincode} · {address.phone}</p>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="px-5 py-8 text-sm text-[#64748B]">No saved addresses.</p>}
+          <section id="customer-addresses" className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+            <div className="border-b border-[#E2E8F0] px-5 py-4"><h2 className="font-bold text-[#141923]">Saved delivery addresses</h2><p className="mt-1 text-xs text-[#64748B]">Changes apply to future deliveries only. Existing order delivery snapshots remain unchanged.</p></div>
+            {query["addressResult"] === "success" ? <p role="status" className="border-b border-emerald-100 bg-emerald-50 p-3 text-sm text-emerald-800">Customer address updated.</p> : null}
+            {query["addressResult"] && query["addressResult"] !== "success" ? <p role="alert" className="border-b border-rose-100 bg-rose-50 p-3 text-sm text-rose-800">{query["addressResult"] === "linked" ? "This address is linked to an order or subscription and cannot be deleted." : "Address operation failed. Check serviceability and field values, then try again."}</p> : null}
+            <form action={manageAdminCustomerAddressAction} className="grid gap-3 border-b border-[#E2E8F0] p-5 sm:grid-cols-2">
+              <input type="hidden" name="customer_id" value={id} /><input type="hidden" name="operation" value="create" />
+              <p className="font-semibold text-[#141923] sm:col-span-2">Add new address</p>
+              <label className="grid gap-1 text-xs font-semibold text-[#475569]">Address label<select name="address_type" defaultValue="home" className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal"><option value="home">Home</option><option value="work">Work</option><option value="other">Other</option></select></label>
+              <label className="grid gap-1 text-xs font-semibold text-[#475569]">Recipient name<input name="recipient_name" required maxLength={100} className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal" /></label>
+              <label className="grid gap-1 text-xs font-semibold text-[#475569]">Phone<input name="phone" required inputMode="tel" className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal" /></label>
+              <label className="grid gap-1 text-xs font-semibold text-[#475569]">Pincode<input name="pincode" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal" /></label>
+              <label className="grid gap-1 text-xs font-semibold text-[#475569] sm:col-span-2">Address line 1<input name="address_line1" required maxLength={500} className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal" /></label>
+              <label className="grid gap-1 text-xs font-semibold text-[#475569]">Address line 2<input name="address_line2" maxLength={500} className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal" /></label>
+              <label className="grid gap-1 text-xs font-semibold text-[#475569]">Landmark<input name="landmark" maxLength={250} className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal" /></label>
+              <label className="grid gap-1 text-xs font-semibold text-[#475569]">City<input name="city" defaultValue="Kolkata" required maxLength={100} className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal" /></label>
+              <label className="grid gap-1 text-xs font-semibold text-[#475569]">State<input name="state" defaultValue="West Bengal" required maxLength={100} className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal" /></label>
+              <button type="submit" className="min-h-10 rounded-lg bg-[#0284C7] px-4 text-sm font-semibold text-white sm:col-span-2">Add address</button>
+            </form>
+            {addresses.length ? <ul className="divide-y divide-[#E2E8F0]">{addresses.map((address) => (
+              <li key={address.id} className="space-y-3 p-5">
+                <div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-[#141923]">{address.recipient_name}</p>{address.is_default ? <span className="rounded-full bg-[#E0F2FE] px-2 py-0.5 text-[11px] font-semibold text-[#0369A1]">Default</span> : null}<span className="text-xs capitalize text-[#64748B]">{address.address_type}</span></div>
+                <p className="text-sm text-[#334155]">{address.address_line1}{address.address_line2 ? `, ${address.address_line2}` : ""}{address.landmark ? `, ${address.landmark}` : ""}</p>
+                <p className="text-xs text-[#64748B]">{address.city}, {address.state} – {address.pincode} · {address.phone}</p>
+                <details><summary className="cursor-pointer text-sm font-semibold text-[#0284C7]">Edit address</summary>
+                  <form action={manageAdminCustomerAddressAction} className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <input type="hidden" name="customer_id" value={id}/><input type="hidden" name="address_id" value={address.id}/><input type="hidden" name="operation" value="update"/>
+                    <label className="grid gap-1 text-xs font-semibold text-[#475569]">Label<select name="address_type" defaultValue={address.address_type} className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal"><option value="home">Home</option><option value="work">Work</option><option value="other">Other</option></select></label>
+                    <label className="grid gap-1 text-xs font-semibold text-[#475569]">Recipient<input name="recipient_name" required maxLength={100} defaultValue={address.recipient_name} className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal"/></label>
+                    <label className="grid gap-1 text-xs font-semibold text-[#475569]">Phone<input name="phone" required defaultValue={address.phone} inputMode="tel" className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal"/></label>
+                    <label className="grid gap-1 text-xs font-semibold text-[#475569]">Pincode<input name="pincode" required pattern="[0-9]{6}" maxLength={6} defaultValue={address.pincode} inputMode="numeric" className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal"/></label>
+                    <label className="grid gap-1 text-xs font-semibold text-[#475569] sm:col-span-2">Address line 1<input name="address_line1" required maxLength={500} defaultValue={address.address_line1} className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal"/></label>
+                    <label className="grid gap-1 text-xs font-semibold text-[#475569]">Address line 2<input name="address_line2" maxLength={500} defaultValue={address.address_line2 ?? ""} className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal"/></label>
+                    <label className="grid gap-1 text-xs font-semibold text-[#475569]">Landmark<input name="landmark" maxLength={250} defaultValue={address.landmark ?? ""} className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal"/></label>
+                    <label className="grid gap-1 text-xs font-semibold text-[#475569]">City<input name="city" required maxLength={100} defaultValue={address.city} className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal"/></label>
+                    <label className="grid gap-1 text-xs font-semibold text-[#475569]">State<input name="state" required maxLength={100} defaultValue={address.state} className="min-h-10 rounded-lg border border-[#CBD5E1] px-3 text-sm font-normal"/></label>
+                    <button type="submit" className="min-h-10 rounded-lg bg-[#0284C7] px-4 text-sm font-semibold text-white sm:col-span-2">Save address</button>
+                  </form>
+                </details>
+                <div className="flex flex-wrap gap-2">
+                  {!address.is_default ? <form action={manageAdminCustomerAddressAction}><input type="hidden" name="customer_id" value={id}/><input type="hidden" name="address_id" value={address.id}/><input type="hidden" name="operation" value="set_default"/><button type="submit" className="min-h-9 rounded-lg border border-[#CBD5E1] px-3 text-xs font-semibold text-[#334155]">Make default</button></form> : null}
+                  <form action={manageAdminCustomerAddressAction}><input type="hidden" name="customer_id" value={id}/><input type="hidden" name="address_id" value={address.id}/><input type="hidden" name="operation" value="delete"/><button type="submit" className="min-h-9 rounded-lg border border-rose-200 px-3 text-xs font-semibold text-rose-700">Delete address</button></form>
+                </div>
+              </li>
+            ))}</ul> : <p className="px-5 py-6 text-sm text-[#64748B]">No saved addresses yet.</p>}
           </section>
-
           <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
             <div className="border-b border-[#E2E8F0] px-5 py-4">
               <h2 className="font-bold text-[#141923]">Activity timeline</h2>
