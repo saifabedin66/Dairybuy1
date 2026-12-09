@@ -1,7 +1,7 @@
 -- P8.2 behavior regression: settlement request, exact collection, cash handover,
 -- Primary Admin wallet approval, zero-delta activation, disputes and customer isolation.
 BEGIN;
-SELECT extensions.plan(18);
+SELECT extensions.plan(19);
 
 CREATE TEMP TABLE p8_settlement_dates ON COMMIT DROP AS
 SELECT
@@ -536,6 +536,16 @@ SELECT extensions.ok(
       AND pg_catalog.pg_get_constraintdef(c.oid) ILIKE '%subscription_vendor_change%'
   ),
   'settlement and cash tables have RLS and the wallet ledger permits only the dedicated vendor-change source type'
+);
+
+SELECT extensions.ok(
+  (SELECT pg_catalog.count(*)=3 FROM pg_trigger
+   WHERE NOT tgisinternal AND tgname IN (
+     'trg_guard_subscription_vendor_settlement_snapshot',
+     'trg_guard_subscription_vendor_collection_snapshot',
+     'trg_guard_subscription_vendor_handover_snapshot'
+   )),
+  'settlement, surcharge receivable and cash handover financial snapshots are immutable after creation'
 );
 
 SELECT * FROM extensions.finish();
