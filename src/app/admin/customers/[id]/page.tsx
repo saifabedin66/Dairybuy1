@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 
@@ -45,6 +45,12 @@ function eventLabel(value: string) {
 }
 function readableStatus(value: string) {
   return value.replaceAll("_", " ");
+}
+
+const ORDER_PAGE_SIZE = 10;
+
+function customerOrderPageHref(customerId: string, page: number) {
+  return "/admin/customers/" + customerId + "?ordersPage=" + page + "#order-history";
 }
 
 export default async function AdminCustomerDetailPage({
