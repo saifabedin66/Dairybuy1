@@ -214,8 +214,15 @@ export default async function AdminCustomersPage({
                     return (
                       <tr key={profile.id} className="align-top">
                         <td className="px-5 py-4">
-                          <p className="font-semibold text-[#141923]">{profile.full_name || "Name not provided"}</p>
+                          <Link
+                            href={`/admin/customers/${profile.id}`}
+                            className="font-semibold text-[#0284C7] underline-offset-4 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
+                            aria-label={`View customer: ${profile.full_name || profile.email || profile.id}`}
+                          >
+                            {profile.full_name || "Name not provided"}
+                          </Link>
                           <p className="mt-1 break-all text-xs text-[#64748B]">{profile.email || "Email unavailable"}</p>
+                          <p className="mt-1 text-xs font-semibold text-[#0284C7]">View customer details →</p>
                         </td>
                         <td className="px-5 py-4 text-[#334155]">{profile.phone || "—"}</td>
                         <td className="px-5 py-4">

@@ -62,4 +62,14 @@ test('primary Admin can update catalogue metadata and open vendor and pricing wo
   await expect(page.getByRole('navigation', { name: 'Reservation pagination' })).toBeAttached();
   await expect(reservationSection.getByRole('columnheader', { name: /Customer|Phone|Address/i })).toHaveCount(0);
 
+  await page.goto('/admin/customers');
+  await expect(page.getByRole('heading', { name: 'Customer management' })).toBeVisible();
+  const customerLinks = page.getByRole('link', { name: /^View customer:/ });
+  if (await customerLinks.count()) {
+    await customerLinks.first().click();
+    await expect(page.getByRole('heading', { name: /Customer account/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Order history' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Subscription history' })).toBeVisible();
+  }
+
 });
