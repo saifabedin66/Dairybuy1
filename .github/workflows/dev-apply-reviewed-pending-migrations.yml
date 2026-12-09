@@ -233,9 +233,29 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          timeout 240s supabase db push --db-url "$SUPABASE_DB_URL" --dry-run 2>&1 | tee /tmp/dev-db-push-dry-run.log
+
+          # The Dev ledger records the reviewed customer_activity_events migration
+          # under legacy version 20261127145811 while the repo uses canonical
+          # 20261127165343. The CLI refuses to preview when a remote version is not
+          # present locally, so build an ephemeral alias shim in the runner. This
+          # never edits the repository, the remote ledger, or the database.
+          preview_dir="$RUNNER_TEMP/dev-migration-preview"
+          rm -rf "$preview_dir"
+          mkdir -p "$preview_dir/supabase"
+          cp -R supabase/migrations "$preview_dir/supabase/migrations"
+          if [[ -f supabase/config.toml ]]; then
+            cp supabase/config.toml "$preview_dir/supabase/config.toml"
+          fi
+          canonical_file=$(find "$preview_dir/supabase/migrations" -maxdepth 1 -type f -name '20261127165343_*.sql' -print -quit)
+          test -n "$canonical_file" || { echo "::error::Canonical reviewed migration 20261127165343 is missing"; exit 1; }
+          mv "$canonical_file" "$preview_dir/supabase/migrations/20261127145811_legacy_alias_of_20261127165343.sql"
+
+          (
+            cd "$preview_dir"
+            timeout 240s supabase db push --db-url "$SUPABASE_DB_URL" --dry-run 2>&1 | tee /tmp/dev-db-push-dry-run.log
+          )
           {
             echo ""
-            echo "> The dry-run is informational only. No migration, repair, or schema write was performed."
-            echo "> If the live ledger still contains legacy \`20261127145811\`, the CLI may list canonical \`20261127165343\` as pending because this preview never repairs the ledger."
+            echo "> The dry-run used an ephemeral local alias shim for \`20261127145811\` -> \`20261127165343\` that exists only in the runner."
+            echo "> No migration, ledger repair, or schema write was performed."
           } >> "$GITHUB_STEP_SUMMARY"
