@@ -82,7 +82,8 @@ BEGIN
       FOR UPDATE;
       IF NOT FOUND OR v_collection.status<>'collected'
          OR v_collection.amount_collected_paise<>v_collection.amount_due_paise
-         OR v_collection.collected_by_staff_id IS DISTINCT FROM v_actor
+         OR v_collection.collected_by_staff_id IS DISTINCT FROM v_collection.assigned_staff_id
+         OR (v_collection.collected_by_staff_id IS DISTINCT FROM v_actor AND NOT private.is_admin_or_owner())
          OR v_collection.delivery_date IS DISTINCT FROM v_settlement.collection_delivery_date
          OR v_collection.delivery_date>=v_settlement.effective_from THEN
         RAISE EXCEPTION 'Assigned delivery staff must confirm the exact surcharge before vendor activation' USING ERRCODE='23514';
@@ -93,7 +94,7 @@ BEGIN
           AND d.subscription_id=v_settlement.subscription_id
           AND d.delivery_date=v_collection.delivery_date
           AND d.status='delivered'
-          AND d.assigned_staff_id=v_actor
+          AND d.assigned_staff_id=v_collection.assigned_staff_id
       ) THEN
         RAISE EXCEPTION 'Surcharge collection must be linked to the assigned staff member after delivery' USING ERRCODE='23514';
       END IF;
@@ -101,7 +102,16 @@ BEGIN
       IF v_settlement.status<>'approved'
          OR v_settlement.wallet_transaction_id IS NULL
          OR v_settlement.reviewed_by_admin_id IS DISTINCT FROM v_actor
-         OR NOT private.is_admin_or_owner() THEN
+         OR NOT private.is_admin_or_owner()
+         OR NOT EXISTS (
+           SELECT 1 FROM public.customer_wallet_transactions t
+           WHERE t.id=v_settlement.wallet_transaction_id
+             AND t.customer_id=v_settlement.customer_id
+             AND t.direction='credit'
+             AND t.amount_paise=pg_catalog.abs(v_settlement.total_difference_paise)
+             AND t.source_type='subscription_vendor_change'
+             AND t.source_id=v_settlement.id
+         ) THEN
         RAISE EXCEPTION 'Primary Admin-approved wallet credit is required before vendor activation' USING ERRCODE='42501';
       END IF;
     END IF;
@@ -315,7 +325,8 @@ BEGIN
   IF FOUND THEN
     IF v_existing_change.subscription_id<>p_subscription_id
        OR v_existing_change.new_vendor_id<>p_new_vendor_id
-       OR v_existing_change.effective_from<>p_effective_from THEN
+       OR v_existing_change.effective_from<>p_effective_from
+       OR v_existing_change.created_by<>v_actor THEN
       RAISE EXCEPTION 'Vendor-change idempotency key was reused with a different request' USING ERRCODE='23505';
     END IF;
     RETURN QUERY SELECT NULL::uuid,v_existing_change.id,v_existing_change.subscription_id,
