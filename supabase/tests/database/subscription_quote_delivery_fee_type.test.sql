@@ -3,15 +3,15 @@ BEGIN;
 SELECT extensions.plan(3);
 
 SELECT extensions.ok(
-  position('pg_catalog.greatest(v_delivery_fee,v_line_fee::bigint)' IN
-    pg_get_functiondef('private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure)) > 0,
-  'subscription quote compares delivery fee candidates using bigint on both sides'
+  position('greatest(v_delivery_fee,v_line_fee::bigint)' IN
+    replace(pg_get_functiondef('private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure),' ','')) > 0,
+  'subscription quote uses unqualified SQL GREATEST with bigint delivery fee operands'
 );
 
 SELECT extensions.is(
-  pg_typeof(pg_catalog.greatest(0::bigint, 0::bigint))::text,
+  pg_typeof(greatest(0::bigint, 0::bigint))::text,
   'bigint',
-  'greatest resolves to bigint for the quote accumulator and candidate'
+  'GREATEST resolves to bigint for the quote accumulator and candidate'
 );
 
 SELECT extensions.ok(
