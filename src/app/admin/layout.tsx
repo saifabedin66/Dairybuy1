@@ -3,71 +3,12 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { signOutAction } from "@/app/auth/actions";
 import { requireAdmin } from "@/lib/services/admin-authorization";
+import { AdminBreadcrumb, AdminNavigation } from "@/app/admin/AdminNavigation";
 
 export const metadata: Metadata = {
   title: { default: "Admin · Dairybuy", template: "%s · Dairybuy Admin" },
   robots: { index: false, follow: false, noarchive: true },
 };
-
-const groups = [
-  {
-    label: "Workspace",
-    links: [
-      { href: "/admin", label: "Overview", short: "Home" },
-      { href: "/admin/orders", label: "One-time orders", short: "Orders" },
-      { href: "/admin/subscription-deliveries", label: "Deliveries", short: "Deliveries" },
-    ],
-  },
-  {
-    label: "Finance",
-    links: [
-      { href: "/admin/reports", label: "Reports", short: "Reports" },
-      { href: "/admin/subscription-refunds", label: "Refunds", short: "Refunds" },
-      { href: "/admin/cod", label: "COD & cash", short: "COD cash" },
-    ],
-  },
-  {
-    label: "Manage",
-    links: [
-      { href: "/admin/inventory", label: "Inventory", short: "Stock" },
-      { href: "/admin/customers", label: "Customers", short: "Customers" },
-      { href: "/admin/catalogue", label: "Catalogue", short: "Catalogue" },
-      { href: "/admin/vendors", label: "Vendors", short: "Vendors" },
-      { href: "/admin/pricing", label: "Pricing", short: "Pricing" },
-      { href: "/admin/settings", label: "Settings", short: "Settings" },
-    ],
-  },
-] as const;
-
-function AdminLinks({ mobile = false }: { mobile?: boolean }) {
-  return (
-    <>
-      {groups.map((group) => (
-        <section key={group.label} className={mobile ? "min-w-0" : "mb-6"}>
-          <h2 className={mobile
-            ? "mb-2 px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400"
-            : "mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400"}>
-            {group.label}
-          </h2>
-          <div className={mobile ? "grid grid-cols-2 gap-2" : "grid gap-1"}>
-            {group.links.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-label={item.label}
-                className={mobile
-                  ? "flex min-h-12 items-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 no-underline transition hover:border-sky-200 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-                  : "flex min-h-10 items-center rounded-xl px-3 py-2 text-sm font-medium text-slate-700 no-underline transition hover:bg-sky-50 hover:text-sky-800 focus-visible:outline-2 focus-visible:outline-sky-600"}
-              >
-                {mobile ? item.short : item.label}
-              </Link>
-            ))}
-          </div>
-        </section>
-      ))}
-    </>
-  );
-}
 
 function SignOutForm({ mobile = false }: { mobile?: boolean }) {
   return (
@@ -90,12 +31,13 @@ export default async function AdminLayout({
 
   return (
     <div data-admin-shell className="min-h-[100dvh] bg-slate-50 text-slate-900 md:flex">
-      <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white px-4 py-6 md:flex md:flex-col">
+      <a href="#admin-main-content" className="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-sky-800 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to main content</a>
+      <aside className="hidden h-[100dvh] w-64 shrink-0 border-r border-slate-200 bg-white px-4 py-6 md:sticky md:top-0 md:flex md:flex-col">
         <Link href="/admin" className="mb-7 rounded-xl px-3 py-2 text-lg font-bold tracking-tight text-slate-950 no-underline">
           Dairybuy <span className="text-sky-700">Admin</span>
         </Link>
         <nav aria-label="Admin navigation" className="min-h-0 flex-1 overflow-y-auto">
-          <AdminLinks />
+          <AdminNavigation />
         </nav>
         <div className="mb-4 rounded-2xl border border-sky-100 bg-sky-50 p-4">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-800">Signed in as</p>
@@ -122,14 +64,14 @@ export default async function AdminLayout({
                   <p className="mt-1 break-all text-sm font-semibold text-slate-900">{adminEmail}</p>
                 </div>
                 <nav aria-label="Admin navigation">
-                  <AdminLinks mobile />
+                  <AdminNavigation mobile />
                 </nav>
                 <SignOutForm mobile />
               </div>
             </details>
           </div>
         </header>
-        <div className="min-h-[calc(100dvh-3.5rem)]">{children}</div>
+        <div className="min-h-[calc(100dvh-3.5rem)]"><AdminBreadcrumb />{children}</div>
       </div>
     </div>
   );
