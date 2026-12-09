@@ -317,8 +317,8 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
       await page.getByRole('button', { name: 'Open navigation menu' }).tap();
       const mobileNav = page.getByRole('navigation', { name: 'Mobile navigation' });
       await expect(mobileNav).toBeVisible();
-      await mobileNav.getByRole('link', { name: 'Milk' }).tap();
-      await expect(page).toHaveURL(/\/milk$/);
+      await mobileNav.getByRole('link', { name: 'Shop' }).tap();
+      await expect(page).toHaveURL(/\/products$/);
     } finally {
       await page.close();
     }

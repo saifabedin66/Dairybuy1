@@ -13,7 +13,7 @@ import { signOutAction } from "@/app/auth/actions";
 const navItems = [
   { label: "Home", href: "/" },
   { label: "Shop", href: "/products" },
-  { label: "Milk", href: "/milk" },
+  { label: "Dairybuy Wallet", href: "/account/wallet" },
   { label: "Subscriptions", href: "/account/subscriptions" },
   { label: "My Orders", href: "/account/orders" },
   { label: "About", href: "/about" },

@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Package, ReceiptText, UserRound } from "lucide-react";
+import { Home, Package, ReceiptText, UserRound, Wallet } from "lucide-react";
 
 const items = [
   { label: "Home", href: "/", icon: Home },
   { label: "Shop", href: "/products", icon: Package },
   { label: "Orders", href: "/account/orders", icon: ReceiptText },
+  { label: "Wallet", href: "/account/wallet", icon: Wallet },
   { label: "Account", href: "/account", icon: UserRound },
 ] as const;
 
