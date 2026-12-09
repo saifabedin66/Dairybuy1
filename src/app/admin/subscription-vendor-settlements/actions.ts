@@ -60,3 +60,36 @@ export async function reviewVendorCashHandoverAction(formData: FormData) {
   });
   back("success");
 }
+
+export async function submitVendorCashHandoverAction(formData: FormData) {
+  const ids = formData.getAll("collectionIds");
+  const collectionIds = ids.filter((value): value is string => typeof value === "string");
+  const amountText = String(formData.get("receivedAmountRupees") ?? "").trim();
+  const match = /^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$/.exec(amountText);
+  const [rupees, fraction = ""] = amountText.split(".");
+  const amountPaise = match ? Number(rupees) * 100 + Number(fraction.padEnd(2, "0")) : Number.NaN;
+  const idempotencyKey = String(formData.get("idempotencyKey") ?? "").trim();
+  if (!collectionIds.length || collectionIds.length > 200 ||
+      collectionIds.some((id) => !UUID_PATTERN.test(id)) ||
+      new Set(collectionIds).size !== collectionIds.length ||
+      !Number.isSafeInteger(amountPaise) || amountPaise < 0 || amountPaise > 9_223_372_036_854_775_807 ||
+      !UUID_PATTERN.test(idempotencyKey)) back("invalid");
+
+  const context = await getAdminContext();
+  if (!context.ok) back("denied");
+  const rpc = context.supabase.rpc.bind(context.supabase) as unknown as (
+    name: string, args: Record<string, unknown>
+  ) => Promise<RpcResult>;
+  const { error } = await rpc("submit_subscription_vendor_change_cash_handover", {
+    p_collection_ids: collectionIds,
+    p_received_amount_paise: amountPaise,
+    p_idempotency_key: idempotencyKey,
+  });
+  if (error) {
+    console.error("[admin/vendor-settlements] handover submit failed", { code: error.code ?? "unknown" });
+    back("failed");
+  }
+  revalidatePath("/admin/subscription-vendor-settlements");
+  revalidatePath("/admin/subscription-deliveries");
+  back("success");
+}
