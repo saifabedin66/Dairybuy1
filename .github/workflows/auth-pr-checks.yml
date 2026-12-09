@@ -27,6 +27,7 @@ on:
       - ".github/workflows/production-incremental-db-migrations.yml"
       - ".github/workflows/reconcile-production-migration-history.yml"
       - ".github/workflows/production-apply-pending-migrations.yml"
+      - ".github/workflows/dev-apply-reviewed-pending-migrations.yml"
   push:
     branches: ["main", "feature/supabase-auth-flow"]
 
