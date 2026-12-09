@@ -93,7 +93,9 @@ BEGIN
         WHERE d.id=v_collection.delivery_id
           AND d.subscription_id=v_settlement.subscription_id
           AND d.delivery_date=v_collection.delivery_date
+          AND d.delivery_date<=(pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date
           AND d.status='delivered'
+          AND d.delivered_at IS NOT NULL
           AND d.assigned_staff_id=v_collection.assigned_staff_id
       ) THEN
         RAISE EXCEPTION 'Surcharge collection must be linked to the assigned staff member after delivery' USING ERRCODE='23514';
