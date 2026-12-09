@@ -49,6 +49,7 @@ function readableStatus(value: string) {
 
 const ORDER_PAGE_SIZE = 10;
 const SUBSCRIPTION_PAGE_SIZE = 10;
+const WALLET_TRANSACTION_PAGE_SIZE = 10;
 
 function customerOrderPageHref(customerId: string, page: number, subscriptionsPage: number) {
   return "/admin/customers/" + customerId + "?ordersPage=" + page + "&subscriptionsPage=" + subscriptionsPage + "#order-history";
@@ -56,6 +57,10 @@ function customerOrderPageHref(customerId: string, page: number, subscriptionsPa
 
 function customerSubscriptionPageHref(customerId: string, page: number, ordersPage: number) {
   return "/admin/customers/" + customerId + "?ordersPage=" + ordersPage + "&subscriptionsPage=" + page + "#subscription-history";
+}
+
+function customerWalletPageHref(customerId: string, page: number, ordersPage: number, subscriptionsPage: number) {
+  return "/admin/customers/" + customerId + "?ordersPage=" + ordersPage + "&subscriptionsPage=" + subscriptionsPage + "&walletPage=" + page + "#wallet-history";
 }
 
 export default async function AdminCustomerDetailPage({
@@ -66,15 +71,18 @@ export default async function AdminCustomerDetailPage({
   const query = await searchParams;
   const requestedOrdersPage = Number(typeof query["ordersPage"] === "string" ? query["ordersPage"] : "1");
   const requestedSubscriptionsPage = Number(typeof query["subscriptionsPage"] === "string" ? query["subscriptionsPage"] : "1");
+  const requestedWalletPage = Number(typeof query["walletPage"] === "string" ? query["walletPage"] : "1");
   const normalizePage = (value: number) => Number.isSafeInteger(value) && value > 0 ? Math.min(value, 10000) : 1;
   const normalizedRequestedOrdersPage = normalizePage(requestedOrdersPage);
   const normalizedRequestedSubscriptionsPage = normalizePage(requestedSubscriptionsPage);
+  const normalizedRequestedWalletPage = normalizePage(requestedWalletPage);
   if (!isUuid(id)) notFound();
 
   const { supabase } = await requireAdmin();
-  const [orderCountResult, subscriptionCountResult] = await Promise.all([
+  const [orderCountResult, subscriptionCountResult, walletTransactionCountResult] = await Promise.all([
     supabase.from("orders").select("id", { count: "exact", head: true }).eq("customer_id", id),
     supabase.from("subscriptions").select("id", { count: "exact", head: true }).eq("customer_id", id),
+    supabase.from("customer_wallet_transactions").select("id", { count: "exact", head: true }).eq("customer_id", id),
   ]);
   if (orderCountResult.error) {
     console.error("[admin/customers/detail] Order count query failed:", orderCountResult.error.message);
@@ -84,16 +92,25 @@ export default async function AdminCustomerDetailPage({
     console.error("[admin/customers/detail] Subscription count query failed:", subscriptionCountResult.error.message);
     throw new Error("Unable to load customer subscription history.");
   }
+  if (walletTransactionCountResult.error) {
+    console.error("[admin/customers/detail] Wallet transaction count query failed:", walletTransactionCountResult.error.message);
+    throw new Error("Unable to load customer wallet history.");
+  }
   const totalOrders = orderCountResult.count ?? 0;
   const totalOrderPages = Math.max(1, Math.ceil(totalOrders / ORDER_PAGE_SIZE));
   const totalSubscriptions = subscriptionCountResult.count ?? 0;
   const totalSubscriptionPages = Math.max(1, Math.ceil(totalSubscriptions / SUBSCRIPTION_PAGE_SIZE));
+  const totalWalletTransactions = walletTransactionCountResult.count ?? 0;
+  const totalWalletPages = Math.max(1, Math.ceil(totalWalletTransactions / WALLET_TRANSACTION_PAGE_SIZE));
   if (normalizedRequestedOrdersPage > totalOrderPages) redirect(customerOrderPageHref(id, totalOrderPages, normalizedRequestedSubscriptionsPage));
   if (normalizedRequestedSubscriptionsPage > totalSubscriptionPages) redirect(customerSubscriptionPageHref(id, totalSubscriptionPages, normalizedRequestedOrdersPage));
+  if (normalizedRequestedWalletPage > totalWalletPages) redirect(customerWalletPageHref(id, totalWalletPages, normalizedRequestedOrdersPage, normalizedRequestedSubscriptionsPage));
   const ordersPage = normalizedRequestedOrdersPage;
   const subscriptionsPage = normalizedRequestedSubscriptionsPage;
+  const walletPage = normalizedRequestedWalletPage;
   const orderRangeFrom = (ordersPage - 1) * ORDER_PAGE_SIZE;
   const subscriptionRangeFrom = (subscriptionsPage - 1) * SUBSCRIPTION_PAGE_SIZE;
+  const walletRangeFrom = (walletPage - 1) * WALLET_TRANSACTION_PAGE_SIZE;
 
   const [profileResult, addressResult, ordersResult, subscriptionsResult, activityResult, walletResult, walletTransactionsResult, refundRequestsResult] =
     await Promise.all([
@@ -139,7 +156,8 @@ export default async function AdminCustomerDetailPage({
         .select("id,direction,amount_paise,source_type,description,created_at")
         .eq("customer_id", id)
         .order("created_at", { ascending: false })
-        .limit(10),
+        .order("id", { ascending: true })
+        .range(walletRangeFrom, walletRangeFrom + WALLET_TRANSACTION_PAGE_SIZE - 1),
       supabase
         .from("subscription_refund_requests")
         .select("id,subscription_id,requested_amount_paise,eligible_amount_paise,status,customer_reason,decision_reason,created_at,reviewed_at")
@@ -339,10 +357,10 @@ export default async function AdminCustomerDetailPage({
         </section>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+          <section id="wallet-history" className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
             <div className="border-b border-[#E2E8F0] px-5 py-4">
               <h2 className="font-bold text-[#141923]">Wallet overview</h2>
-              <p className="mt-1 text-xs text-[#64748B]">Read-only balance and latest ledger entries</p>
+              <p className="mt-1 text-xs text-[#64748B]">Read-only balance and transaction history · {totalWalletTransactions} total</p>
             </div>
             <div className="border-b border-[#E2E8F0] px-5 py-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">Available Dairybuy credit</p>
@@ -364,6 +382,17 @@ export default async function AdminCustomerDetailPage({
                 ))}
               </ul>
             ) : <p className="px-5 py-6 text-sm text-[#64748B]">No wallet transactions recorded.</p>}
+            {totalWalletPages > 1 ? (
+              <nav aria-label="Customer wallet history pagination" className="flex items-center justify-between border-t border-[#E2E8F0] px-5 py-4">
+                {walletPage > 1 ? (
+                  <Link href={customerWalletPageHref(id, walletPage - 1, ordersPage, subscriptionsPage)} rel="prev" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Previous transactions</Link>
+                ) : <span />}
+                <span className="text-xs tabular-nums text-[#64748B]">Page {walletPage} of {totalWalletPages}</span>
+                {walletPage < totalWalletPages ? (
+                  <Link href={customerWalletPageHref(id, walletPage + 1, ordersPage, subscriptionsPage)} rel="next" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Next transactions</Link>
+                ) : <span />}
+              </nav>
+            ) : null}
           </section>
 
           <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
