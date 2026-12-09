@@ -72,3 +72,30 @@ P8.1 provides a read-only repricing quote, but its delivery-count assumption is 
 - All money is integer paise; all settlement transitions are transactional and idempotent.
 - Customer-facing reads are ownership-scoped; only Primary Admin can approve wallet credits; only the assigned delivery staff can record delivery cash.
 - No production migration, production write, cron invocation or deployment is included in this branch.
+
+
+## Additional confirmation from the connected development schema
+
+Read-only inspection of `Dairybuy-dev` (`xdtdryvccuflkrogvtdo`) confirms the repository findings and resolves the price-field ambiguity:
+
+- `subscription_items.price_per_delivery_paise` is explicitly documented as the frozen **product-only** amount per delivery, excluding the order-level delivery fee.
+- `subscription_items.delivery_fee_per_delivery_paise` is a frozen fee candidate; the maximum candidate is charged once per delivery.
+- `subscriptions.delivery_fee_paise` is the frozen order-level delivery fee for the complete plan.
+- `subscription_deliveries` has statuses `scheduled`, `assigned`, `out_for_delivery`, `delivered`, `skipped`, `failed`; it is not a complete future schedule.
+- `subscription_day_allocations` is present in the dev schema and contains one row per prepaid package day. This is the right base set for prepaid remaining-day calculations, with delivery rows used to exclude ineligible states.
+- The wallet source constraint is exactly `subscription_refund` or `order_payment`; vendor settlement must be added as its own source type.
+- The handover item table has a required FK to `cod_collections`, confirming a dedicated settlement association is required.
+
+**Confirmed P8.1 pricing defect:** its quote calculates a replacement amount using the vendor customer total (product price plus delivery fee) and compares that value to `subscription_items.price_per_delivery_paise`, which is product-only. It also multiplies the computed per-item difference by item quantity while the delivery fee is a once-per-order maximum candidate. The replacement quote must instead calculate:
+- product delta = (new product-only per-delivery amount − frozen old product-only amount) × item quantity;
+- old basket fee = maximum current delivery-fee candidate across subscription items;
+- new basket fee = maximum of the replacement vendor's candidate and all unchanged item candidates;
+- true per-delivery delta = product delta + (new basket fee − old basket fee).
+
+This avoids charging a delivery fee per pack or per item and preserves the one-fee-per-order rule.
+
+## Development migration parity
+
+The connected development project's migration ledger currently ends at `20261209192811` (`fix_subscription_quote_fee_case_expression`). It does not yet include the three 2026-12-10 quote-fix migrations or the P8.1 migration `20261210130000_p8_1_subscription_vendor_repricing_quote`. The connected production project was not queried. This is repository-vs-development schema parity evidence only; no migration was applied.
+
+**Implementation consequence:** do not use the current dev database as proof that the P8.1 quote function is installed. The feature branch must carry a new additive migration and its tests; any dev migration application remains a separate, explicitly approved step.
