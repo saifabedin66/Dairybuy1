@@ -113,7 +113,7 @@ export default async function AdminSubscriptionDeliveryDetailPage({
           .select("id,amount_collected_paise,collected_at,receipt_reference")
           .eq("subscription_id", subscription.id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
-    subscription.billing_model === "prepaid_package_cod" && delivery.status === "delivered"
+    subscription.billing_model === "prepaid_package_cod"
       ? surchargeDb.from<VendorSurchargeCollection>("subscription_vendor_change_collections")
           .select("id,amount_due_paise,amount_collected_paise,status,idempotency_key,created_at")
           .eq("subscription_id", subscription.id)
@@ -344,7 +344,9 @@ export default async function AdminSubscriptionDeliveryDetailPage({
                     </form>
                   ) : (
                     <p className="mt-2 text-sm font-semibold text-[#64748B]">
-                      Collection status: {label(collection.status)}
+                      {collection.status === "pending" && delivery.status !== "delivered"
+                        ? "Collect after this delivery is completed · " + label(delivery.status)
+                        : "Collection status: " + label(collection.status)}
                       {collection.amount_collected_paise !== null ? " · Received " + formatInr(collection.amount_collected_paise) : ""}
                     </p>
                   )}
