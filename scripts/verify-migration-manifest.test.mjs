@@ -231,4 +231,6 @@ test("Dev migration workflow is preview-only, Dev-scoped, and never applies", ()
   assert.match(devPreviewWorkflow, /refs\/heads\/main/);
   assert.match(devPreviewWorkflow, /--normalize-remote-alias 20261127145811=20261127165343/);
   assert.match(devPreviewWorkflow, /supabase db push --db-url "\$SUPABASE_DB_URL" --dry-run/);
+  assert.match(devPreviewWorkflow, /20261127145811_legacy_alias_of_20261127165343\.sql/);
+  assert.match(devPreviewWorkflow, /preview_dir="\$RUNNER_TEMP\/dev-migration-preview"/);
 });
