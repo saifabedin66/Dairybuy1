@@ -213,10 +213,10 @@ export default async function AdminCustomerDetailPage({
           </article>
         </div>
 
-        <section className="mt-6 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+        <section id="order-history" className="mt-6 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
           <div className="border-b border-[#E2E8F0] px-5 py-4">
             <h2 className="font-bold text-[#141923]">Order history</h2>
-            <p className="mt-1 text-xs text-[#64748B]">Read-only recent order and payment status summary</p>
+            <p className="mt-1 text-xs text-[#64748B]">Read-only order and payment status history · {totalOrders} total</p>
           </div>
           {orders.length ? (
             <div className="overflow-x-auto">
@@ -254,6 +254,17 @@ export default async function AdminCustomerDetailPage({
               </table>
             </div>
           ) : <p className="px-5 py-8 text-sm text-[#64748B]">No orders recorded for this customer.</p>}
+          {totalOrderPages > 1 ? (
+            <nav aria-label="Customer order history pagination" className="flex items-center justify-between border-t border-[#E2E8F0] px-5 py-4">
+              {ordersPage > 1 ? (
+                <Link href={customerOrderPageHref(id, ordersPage - 1)} rel="prev" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Previous orders</Link>
+              ) : <span />}
+              <span className="text-xs tabular-nums text-[#64748B]">Page {ordersPage} of {totalOrderPages}</span>
+              {ordersPage < totalOrderPages ? (
+                <Link href={customerOrderPageHref(id, ordersPage + 1)} rel="next" className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm font-semibold text-[#334155]">Next orders</Link>
+              ) : <span />}
+            </nav>
+          ) : null}
         </section>
 
         <section className="mt-5 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
