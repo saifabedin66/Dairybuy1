@@ -137,7 +137,7 @@ export async function recordSubscriptionVendorSurchargeAction(formData: FormData
   const deliveryId = String(formData.get("deliveryId") ?? "").trim();
   const idempotencyKey = String(formData.get("idempotencyKey") ?? "").trim();
   const amountText = String(formData.get("amountRupees") ?? "").trim();
-  const match = /^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$/.exec(amountText);
+  const match = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.exec(amountText);
   const [rupees, fraction = ""] = amountText.split(".");
   const amountPaise = match ? Number(rupees) * 100 + Number(fraction.padEnd(2, "0")) : Number.NaN;
   const receipt = String(formData.get("receiptReference") ?? "").trim();
