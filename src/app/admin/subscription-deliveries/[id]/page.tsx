@@ -32,6 +32,7 @@ function formatTimestamp(value: string) {
 
 type VendorSurchargeCollection = {
   id: string;
+  delivery_date: string;
   amount_due_paise: number;
   amount_collected_paise: number | null;
   status: string;
@@ -62,6 +63,9 @@ export default async function AdminSubscriptionDeliveryDetailPage({
 }: PageProps<"/admin/subscription-deliveries/[id]">) {
   const { id } = await params;
   const query = await searchParams;
+  const todayKolkata = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
   if (!isValidSubscriptionDeliveryId(id)) notFound();
 
   const { supabase } = await requireAdmin();
@@ -115,7 +119,7 @@ export default async function AdminSubscriptionDeliveryDetailPage({
       : Promise.resolve({ data: null, error: null }),
     subscription.billing_model === "prepaid_package_cod"
       ? surchargeDb.from<VendorSurchargeCollection>("subscription_vendor_change_collections")
-          .select("id,amount_due_paise,amount_collected_paise,status,idempotency_key,created_at")
+          .select("id,delivery_date,amount_due_paise,amount_collected_paise,status,idempotency_key,created_at")
           .eq("subscription_id", subscription.id)
           .eq("delivery_date", delivery.delivery_date)
           .order("created_at", { ascending: true })
@@ -325,7 +329,7 @@ export default async function AdminSubscriptionDeliveryDetailPage({
               {(surchargeCollectionResult.data ?? []).map((collection) => (
                 <div key={collection.id} className="rounded-xl border border-[#E2E8F0] p-4">
                   <p className="text-sm font-semibold text-[#141923]">Amount due: {formatInr(collection.amount_due_paise)}</p>
-                  {collection.status === "pending" && delivery.status === "delivered" ? (
+                  {collection.status === "pending" && delivery.status === "delivered" && delivery.delivery_date === todayKolkata ? (
                     <form action={recordSubscriptionVendorSurchargeAction} className="mt-4 grid gap-3">
                       <input type="hidden" name="collectionId" value={collection.id} />
                       <input type="hidden" name="deliveryId" value={delivery.id} />
@@ -344,9 +348,13 @@ export default async function AdminSubscriptionDeliveryDetailPage({
                     </form>
                   ) : (
                     <p className="mt-2 text-sm font-semibold text-[#64748B]">
-                      {collection.status === "pending" && delivery.status !== "delivered"
-                        ? "Collect after this delivery is completed · " + label(delivery.status)
-                        : "Collection status: " + label(collection.status)}
+                      {collection.status === "pending" && delivery.delivery_date < todayKolkata
+                        ? "Scheduled collection date has passed. Do not collect late; Primary Admin must cancel or review this request."
+                        : collection.status === "pending" && delivery.delivery_date > todayKolkata
+                          ? "Collect only on the scheduled delivery date, after delivery is completed."
+                          : collection.status === "pending" && delivery.status !== "delivered"
+                            ? "Collect after this delivery is completed · " + label(delivery.status)
+                            : "Collection status: " + label(collection.status)}
                       {collection.amount_collected_paise !== null ? " · Received " + formatInr(collection.amount_collected_paise) : ""}
                     </p>
                   )}
