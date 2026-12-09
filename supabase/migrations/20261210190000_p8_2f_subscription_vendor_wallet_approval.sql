@@ -30,7 +30,7 @@ DECLARE
   v_change_id uuid;
   v_amount bigint;
 BEGIN
-  IF v_actor IS NULL OR NOT private.is_admin_or_owner() THEN
+  IF v_actor IS NULL OR NOT private.is_primary_admin() THEN
     RAISE EXCEPTION 'Primary Admin authorization required' USING ERRCODE='42501';
   END IF;
   IF p_settlement_id IS NULL OR v_decision NOT IN ('approve','reject')
