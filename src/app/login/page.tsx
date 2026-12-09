@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { signInAction, type AuthState } from "@/app/auth/actions";
 import { Container } from "@/components/brand/Container";
@@ -11,7 +11,16 @@ const initial: AuthState = {};
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const [nextPath, setNextPath] = useState("");
   const [state, action, pending] = useActionState(signInAction, initial);
+
+  useEffect(() => {
+    setNextPath(new URLSearchParams(window.location.search).get("next") ?? "");
+  }, []);
+
+  const signupHref = nextPath
+    ? `/signup?next=${encodeURIComponent(nextPath)}`
+    : "/signup";
 
   return (
     <main className="db-page py-(--section-y)">
@@ -23,6 +32,7 @@ export default function LoginPage() {
           <h1 className="mt-2 text-3xl text-[#141923]">Login to Dairybuy</h1>
 
           <form action={action} className="mt-7 space-y-5">
+            <input type="hidden" name="next" value={nextPath} />
             <div>
               <label htmlFor="email" className="mb-2 block text-sm font-semibold text-[#141923]">
                 Email
@@ -81,7 +91,7 @@ export default function LoginPage() {
 
           <p className="mt-6 text-center text-sm text-[#4D596B]">
             New to Dairybuy?{" "}
-            <Link href="/signup" className="font-semibold text-[#0284C7] underline">
+            <Link href={signupHref} className="font-semibold text-[#0284C7] underline">
               Create account
             </Link>
           </p>
