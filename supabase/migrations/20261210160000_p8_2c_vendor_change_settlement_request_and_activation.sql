@@ -486,4 +486,52 @@ GRANT EXECUTE ON FUNCTION public.request_subscription_item_vendor_change_settlem
 COMMENT ON FUNCTION public.request_subscription_item_vendor_change_settlement(uuid,uuid,varchar,date,uuid) IS
 'Creates an idempotent vendor repricing settlement request. Positive deltas await cash on a prior eligible delivery; negative deltas await Primary Admin wallet approval; zero deltas activate without a settlement.';
 
+
+-- The legacy same-price RPC remains callable for compatibility, but it cannot
+-- insert a competing change while a repricing settlement is pending.
+CREATE OR REPLACE FUNCTION private.guard_subscription_item_vendor_change_settlement()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $guard$
+DECLARE
+  v_settlement public.subscription_vendor_change_settlements%ROWTYPE;
+BEGIN
+  IF NEW.settlement_id IS NULL THEN
+    IF EXISTS (
+      SELECT 1 FROM public.subscription_vendor_change_settlements s
+      WHERE s.subscription_item_id=NEW.subscription_item_id
+        AND s.status IN ('pending_collection','pending_admin_approval','collected','disputed')
+    ) THEN
+      RAISE EXCEPTION 'A pending vendor repricing settlement blocks legacy vendor-change activation' USING ERRCODE='23514';
+    END IF;
+  ELSE
+    SELECT s.* INTO v_settlement
+    FROM public.subscription_vendor_change_settlements s
+    WHERE s.id=NEW.settlement_id
+    FOR UPDATE;
+    IF NOT FOUND
+       OR v_settlement.subscription_id<>NEW.subscription_id
+       OR v_settlement.subscription_item_id<>NEW.subscription_item_id
+       OR v_settlement.old_vendor_id<>NEW.old_vendor_id
+       OR v_settlement.new_vendor_id<>NEW.new_vendor_id
+       OR v_settlement.effective_from<>NEW.effective_from
+       OR v_settlement.idempotency_key<>NEW.idempotency_key
+       OR v_settlement.status NOT IN ('collected','approved') THEN
+      RAISE EXCEPTION 'Vendor-change row must be backed by a confirmed settlement state' USING ERRCODE='23514';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$guard$;
+
+REVOKE ALL ON FUNCTION private.guard_subscription_item_vendor_change_settlement()
+  FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS trg_guard_subscription_item_vendor_change_settlement
+  ON public.subscription_item_vendor_changes;
+CREATE TRIGGER trg_guard_subscription_item_vendor_change_settlement
+BEFORE INSERT ON public.subscription_item_vendor_changes
+FOR EACH ROW EXECUTE FUNCTION private.guard_subscription_item_vendor_change_settlement();
+
 COMMIT;
