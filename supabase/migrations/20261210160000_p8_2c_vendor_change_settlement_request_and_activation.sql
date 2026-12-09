@@ -1,6 +1,28 @@
 -- P8.2-C: create settlement-aware vendor-change request and activation gates.
 BEGIN;
 
+-- This project has one privileged operator identity. Database RPCs must
+-- enforce the same identity as the server-side Admin gate, not merely a legacy
+-- owner/admin role label that may exist on historical accounts.
+CREATE OR REPLACE FUNCTION private.is_primary_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT auth.uid() IS NOT NULL
+    AND pg_catalog.lower(COALESCE(auth.jwt()->>'email',''))='dairybuy@gmail.com'
+    AND EXISTS (
+      SELECT 1 FROM public.user_roles r
+      WHERE r.user_id=auth.uid() AND r.role='admin'
+    );
+$function$;
+
+REVOKE ALL ON FUNCTION private.is_primary_admin()
+  FROM PUBLIC,anon,authenticated,service_role;
+
+
 ALTER TABLE public.subscription_item_vendor_changes
   ADD COLUMN IF NOT EXISTS old_product_price_paise integer
     CHECK (old_product_price_paise IS NULL OR old_product_price_paise>0),
@@ -104,7 +126,7 @@ BEGIN
       IF v_settlement.status<>'approved'
          OR v_settlement.wallet_transaction_id IS NULL
          OR v_settlement.reviewed_by_admin_id IS DISTINCT FROM v_actor
-         OR NOT private.is_admin_or_owner()
+         OR NOT private.is_primary_admin()
          OR NOT EXISTS (
            SELECT 1 FROM public.customer_wallet_transactions t
            WHERE t.id=v_settlement.wallet_transaction_id
