@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
 import { createSupabaseServerClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
