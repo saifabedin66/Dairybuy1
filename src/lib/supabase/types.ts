@@ -1903,6 +1903,14 @@ export type Database = {
       }
     }
     Functions: {
+      admin_update_customer_profile: {
+        Args: {
+          p_customer_id: string
+          p_full_name: string
+          p_phone: string | null
+        }
+        Returns: undefined
+      }
       get_admin_reporting_order_summary: {
         Args: {
           p_from_date: string
