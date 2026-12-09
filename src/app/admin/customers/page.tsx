@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
 import { CustomerActivityRealtimeStatus } from "./CustomerActivityRealtimeStatus";
 import { requireAdmin } from "@/lib/services/admin-authorization";
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const PAGE_SIZE = 25;
+const CUSTOMER_ROLE_FILTERS = ["customer", "admin", "manager", "operations_staff", "owner"] as const;
 type SearchParams = Record<string, string | string[] | undefined>;
 type ProfileRow = {
   id: string;
@@ -46,9 +48,10 @@ function eventLabel(value: string) {
   return labels[value] ?? "Customer activity";
 }
 
-function pageHref(page: number, query: string) {
+function pageHref(page: number, query: string, role: string) {
   const params = new URLSearchParams();
   if (query) params.set("q", query);
+  if (role) params.set("role", role);
   params.set("page", String(page));
   return `/admin/customers?${params.toString()}`;
 }
@@ -66,8 +69,18 @@ export default async function AdminCustomersPage({
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
     ? Math.min(requestedPage, 10000)
     : 1;
+  const rawRole = typeof params["role"] === "string" ? params["role"] : "";
+  const roleFilter = CUSTOMER_ROLE_FILTERS.find((role) => role === rawRole) ?? "";
 
   const { supabase } = await requireAdmin();
+  const roleUsersResult = roleFilter
+    ? await supabase.from("user_roles").select("user_id").eq("role", roleFilter)
+    : null;
+  if (roleUsersResult?.error) {
+    console.error("[admin/customers] Role filter query failed:", roleUsersResult.error.message);
+    throw new Error("Unable to filter customer accounts.");
+  }
+  const roleUserIds = (roleUsersResult?.data ?? []).map((entry) => entry.user_id);
 
   let profilesQuery = supabase
     .from("profiles")
@@ -76,6 +89,13 @@ export default async function AdminCustomersPage({
     .order("id", { ascending: true })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
+  if (roleFilter) {
+    // A role filter is resolved through the protected role table before profiles are queried.
+    // The sentinel UUID produces an empty result without relying on empty .in() semantics.
+    profilesQuery = roleUserIds.length
+      ? profilesQuery.in("id", roleUserIds)
+      : profilesQuery.eq("id", "00000000-0000-0000-0000-000000000000");
+  }
   if (query) {
     const pattern = `%${query}%`;
     profilesQuery = profilesQuery.or(
@@ -135,6 +155,7 @@ export default async function AdminCustomersPage({
   }
   const total = profilesResult.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (page > totalPages) redirect(pageHref(totalPages, query, roleFilter));
 
   return (
     <main className="db-page min-h-[70vh] py-(--section-y)">
@@ -174,7 +195,7 @@ export default async function AdminCustomersPage({
           </article>
         </section>
 
-        <form method="get" className="mb-5 flex flex-col gap-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:flex-row">
+        <form method="get" className="mb-5 flex flex-col gap-2 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:flex-row sm:flex-wrap">
           <label htmlFor="customer-search" className="sr-only">Search customers</label>
           <input
             id="customer-search"
@@ -185,10 +206,24 @@ export default async function AdminCustomersPage({
             placeholder="Search by name, email or phone"
             className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#CBD5E1] px-3 text-sm text-[#141923]"
           />
+          <label htmlFor="customer-role-filter" className="sr-only">Filter customers by role</label>
+          <select
+            id="customer-role-filter"
+            name="role"
+            defaultValue={roleFilter}
+            className="min-h-11 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm text-[#141923]"
+          >
+            <option value="">All account roles</option>
+            <option value="customer">Customers</option>
+            <option value="admin">Admin</option>
+            <option value="manager">Manager (legacy)</option>
+            <option value="operations_staff">Operations staff (legacy)</option>
+            <option value="owner">Owner (legacy)</option>
+          </select>
           <button type="submit" className="min-h-11 rounded-xl bg-[#0284C7] px-5 text-sm font-semibold text-white hover:bg-[#0369A1]">
-            Search customers
+            Apply filters
           </button>
-          {query ? <Link href="/admin/customers" className="inline-flex min-h-11 items-center justify-center px-3 text-sm font-semibold text-[#475569]">Clear</Link> : null}
+          {query || roleFilter ? <Link href="/admin/customers" className="inline-flex min-h-11 items-center justify-center px-3 text-sm font-semibold text-[#475569]">Clear filters</Link> : null}
         </form>
 
         <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
@@ -253,8 +288,8 @@ export default async function AdminCustomersPage({
           <footer className="flex items-center justify-between border-t border-[#E2E8F0] px-5 py-4 text-sm">
             <span className="text-[#64748B]">Page {page} of {totalPages}</span>
             <div className="flex gap-2">
-              {page > 1 ? <Link href={pageHref(page - 1, query)} className="rounded-lg border border-[#CBD5E1] px-3 py-2 font-semibold text-[#334155]">Previous</Link> : null}
-              {page < totalPages ? <Link href={pageHref(page + 1, query)} className="rounded-lg border border-[#CBD5E1] px-3 py-2 font-semibold text-[#334155]">Next</Link> : null}
+              {page > 1 ? <Link href={pageHref(page - 1, query, roleFilter)} className="rounded-lg border border-[#CBD5E1] px-3 py-2 font-semibold text-[#334155]">Previous</Link> : null}
+              {page < totalPages ? <Link href={pageHref(page + 1, query, roleFilter)} className="rounded-lg border border-[#CBD5E1] px-3 py-2 font-semibold text-[#334155]">Next</Link> : null}
             </div>
           </footer>
         </section>

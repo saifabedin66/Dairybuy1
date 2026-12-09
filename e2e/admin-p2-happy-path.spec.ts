@@ -64,6 +64,12 @@ test('primary Admin can update catalogue metadata and open vendor and pricing wo
 
   await page.goto('/admin/customers');
   await expect(page.getByRole('heading', { name: 'Customer management' })).toBeVisible();
+  const roleFilter = page.getByLabel('Filter customers by role');
+  await expect(roleFilter).toBeVisible();
+  await roleFilter.selectOption('customer');
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+  await expect(page).toHaveURL(/role=customer/);
+  await expect(page.getByRole('heading', { name: 'Customer accounts' })).toBeVisible();
   const customerLinks = page.getByRole('link', { name: /^View customer:/ });
   if (await customerLinks.count()) {
     await customerLinks.first().click();
