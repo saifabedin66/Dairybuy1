@@ -169,7 +169,7 @@ jobs:
           test "$remote_count" -gt 0
           public_table_count=$(psql "$SUPABASE_DB_URL" -Atqc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")
           test "$public_table_count" -gt 0
-          pending_versions=$(tail -n + "$((remote_count + 1))" /tmp/local-versions.txt | paste -sd "," -)
+          pending_versions=$(tail -n +"$((remote_count + 1))" /tmp/local-versions.txt | paste -sd "," -)
           test -n "$pending_versions" || { echo "::error::Dev already matches main"; exit 1; }
           test "$pending_versions" = "$EXPECTED_PENDING_VERSIONS" || {
             echo "::error::Expected pending versions do not match the reviewed migration tail."
