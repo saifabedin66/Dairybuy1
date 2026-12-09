@@ -1,7 +1,7 @@
 -- P8.2 behavior regression: settlement request, exact collection, cash handover,
 -- Primary Admin wallet approval, zero-delta activation, disputes and customer isolation.
 BEGIN;
-SELECT extensions.plan(19);
+SELECT extensions.plan(20);
 
 CREATE TEMP TABLE p8_settlement_dates ON COMMIT DROP AS
 SELECT
@@ -65,13 +65,15 @@ VALUES
   ('p8-settlement-old','P8 Settlement Old Vendor','P8SOLD','milk_vendor',true,true),
   ('p8-settlement-high','P8 Settlement Higher Vendor','P8SHIGH','milk_vendor',true,true),
   ('p8-settlement-low','P8 Settlement Lower Vendor','P8SLOW','milk_vendor',true,true),
-  ('p8-settlement-zero','P8 Settlement Zero Delta Vendor','P8SZERO','milk_vendor',true,true);
+  ('p8-settlement-zero','P8 Settlement Zero Delta Vendor','P8SZERO','milk_vendor',true,true),
+  ('p8-settlement-bypass','P8 Settlement Legacy RPC Bypass Vendor','P8SBYP','milk_vendor',true,true);
 
 INSERT INTO public.vendor_products(vendor_id,product_id,milk_type,is_active)
 VALUES
   ('p8-settlement-high','p8-settlement-milk','cow',true),
   ('p8-settlement-low','p8-settlement-milk','cow',true),
-  ('p8-settlement-zero','p8-settlement-milk','cow',true);
+  ('p8-settlement-zero','p8-settlement-milk','cow',true),
+  ('p8-settlement-bypass','p8-settlement-milk','cow',true);
 
 INSERT INTO public.vendor_prices
   (vendor_id,product_variant_id,milk_type,price_per_delivery_paise,delivery_fee_paise,
@@ -82,7 +84,9 @@ VALUES
   ('p8-settlement-low','p8-settlement-milk-500ml','cow',3900,900,4800,pg_catalog.now()-interval '1 day',NULL,true),
   ('p8-settlement-low','p8-settlement-milk-1l','cow',7800,900,8700,pg_catalog.now()-interval '1 day',NULL,true),
   ('p8-settlement-zero','p8-settlement-milk-500ml','cow',4500,0,4500,pg_catalog.now()-interval '1 day',NULL,true),
-  ('p8-settlement-zero','p8-settlement-milk-1l','cow',9000,0,9000,pg_catalog.now()-interval '1 day',NULL,true);
+  ('p8-settlement-zero','p8-settlement-milk-1l','cow',9000,0,9000,pg_catalog.now()-interval '1 day',NULL,true),
+  ('p8-settlement-bypass','p8-settlement-milk-500ml','cow',3450,900,4350,pg_catalog.now()-interval '1 day',NULL,true),
+  ('p8-settlement-bypass','p8-settlement-milk-1l','cow',6900,900,7800,pg_catalog.now()-interval '1 day',NULL,true);
 
 INSERT INTO public.subscriptions
   (id,subscription_number,customer_id,customer_address_id,service_area_id,delivery_slot_id,
@@ -200,6 +204,19 @@ SELECT pg_catalog.set_config('request.jwt.claim.sub','a8200000-0000-4000-8000-00
 SELECT pg_catalog.set_config('request.jwt.claims',
   '{"sub":"a8200000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
+
+SELECT extensions.throws_ok(
+  $SELECT * FROM public.change_subscription_item_vendor(
+    'a8200000-0000-4000-8000-000000000020',
+    'a8200000-0000-4000-8000-000000000040',
+    'p8-settlement-bypass',
+    (SELECT tomorrow FROM p8_settlement_dates),
+    'a8200000-0000-4000-8000-000000000055'
+  )$,
+  '23514',
+  'A non-zero or stale vendor price difference requires the settlement ledger',
+  'legacy same-price RPC cannot bypass the authoritative basket-fee settlement calculation'
+);
 
 INSERT INTO p8_positive_result
 SELECT * FROM public.request_subscription_item_vendor_change_settlement(
