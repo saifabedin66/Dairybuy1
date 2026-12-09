@@ -5,8 +5,11 @@ BEGIN;
 SELECT extensions.plan(3);
 
 WITH definition AS (
-  SELECT pg_catalog.pg_get_functiondef(
-    'private.create_cod_order(uuid,uuid,date,uuid,text)'::pg_catalog.regprocedure
+  SELECT pg_catalog.regexp_replace(
+    pg_catalog.pg_get_functiondef(
+      'private.create_cod_order(uuid,uuid,date,uuid,text)'::pg_catalog.regprocedure
+    ),
+    '[[:space:]]+', ' ', 'g'
   ) AS body
 )
 SELECT extensions.ok(
@@ -18,8 +21,11 @@ SELECT extensions.ok(
 ) FROM definition;
 
 WITH definition AS (
-  SELECT pg_catalog.pg_get_functiondef(
-    'private.create_cod_order(uuid,uuid,date,uuid,text)'::pg_catalog.regprocedure
+  SELECT pg_catalog.regexp_replace(
+    pg_catalog.pg_get_functiondef(
+      'private.create_cod_order(uuid,uuid,date,uuid,text)'::pg_catalog.regprocedure
+    ),
+    '[[:space:]]+', ' ', 'g'
   ) AS body
 )
 SELECT extensions.is(
@@ -31,8 +37,11 @@ SELECT extensions.is(
 ) FROM definition;
 
 WITH definition AS (
-  SELECT pg_catalog.pg_get_functiondef(
-    'private.create_cod_order(uuid,uuid,date,uuid,text)'::pg_catalog.regprocedure
+  SELECT pg_catalog.regexp_replace(
+    pg_catalog.pg_get_functiondef(
+      'private.create_cod_order(uuid,uuid,date,uuid,text)'::pg_catalog.regprocedure
+    ),
+    '[[:space:]]+', ' ', 'g'
   ) AS body
 )
 SELECT extensions.ok(
