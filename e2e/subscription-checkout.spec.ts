@@ -77,10 +77,15 @@ test.describe("Customer subscription checkout",()=>{
     const base=await checkoutInput(page);
     const quote=await post(page,"/api/subscriptions/quote",base);
     expect(quote.status).toBe(200);
-    const quoteBody=quote.body as {success:boolean;data:{total_paise:number;duration_days:number}};
+    const quoteBody=quote.body as {success:boolean;data:{subtotal_paise:number;delivery_fee_paise:number;discount_paise:number;total_paise:number;duration_days:number}};
     expect(quoteBody.success).toBe(true);
     expect(quoteBody.data.total_paise).toBeGreaterThan(0);
     expect(quoteBody.data.duration_days).toBe(7);
+    expect(quoteBody.data.discount_paise).toBe(0);
+    expect(quoteBody.data.delivery_fee_paise).toBeGreaterThanOrEqual(0);
+    expect(quoteBody.data.total_paise).toBe(
+      quoteBody.data.subtotal_paise+quoteBody.data.delivery_fee_paise-quoteBody.data.discount_paise
+    );
     const idempotencyKey=randomUUID();
     const stale=await post(page,"/api/subscriptions/checkout",{...base,paymentMode:"cod",idempotencyKey,expectedTotalPaise:quoteBody.data.total_paise+1});
     expect(stale.status).toBe(422);
@@ -117,7 +122,23 @@ test.describe("Customer subscription checkout",()=>{
     await page.getByLabel("Volume per delivery").first().selectOption("1.5");
     await page.getByLabel("Units per delivery").first().fill("2");
     await page.getByLabel("Subscription duration").selectOption("30_day");
+    const quoteResponsePromise=page.waitForResponse(response=>
+      response.url().endsWith("/api/subscriptions/quote")&&response.request().method()==="POST"
+    );
     await page.getByRole("button",{name:"Calculate official plan total"}).click();
+    const quoteResponse=await quoteResponsePromise;
+    expect(quoteResponse.ok()).toBeTruthy();
+    const quotePayload=await quoteResponse.json() as {
+      success:boolean;
+      data:{subtotal_paise:number;delivery_fee_paise:number;discount_paise:number;total_paise:number;duration_days:number};
+    };
+    expect(quotePayload.success).toBe(true);
+    expect(quotePayload.data.duration_days).toBe(30);
+    expect(quotePayload.data.discount_paise).toBe(6000);
+    expect(quotePayload.data.delivery_fee_paise).toBeGreaterThanOrEqual(0);
+    expect(quotePayload.data.total_paise).toBe(
+      quotePayload.data.subtotal_paise+quotePayload.data.delivery_fee_paise-quotePayload.data.discount_paise
+    );
     await expect(page.getByText("Plan subtotal",{exact:true})).toBeVisible();
     await expect(page.getByText("Cash on Delivery (COD)")).toBeVisible();
     await expect(page.getByText("Available now",{exact:true})).toBeVisible();
