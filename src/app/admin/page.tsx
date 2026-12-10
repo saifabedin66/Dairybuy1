@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Container } from "@/components/brand/Container";
 import { requireAdmin } from "@/lib/services/admin-authorization";
+import { getAdminReportingOrderSummary } from "@/lib/services/admin-reporting";
+import { getAdminReportingSubscriptionSummary } from "@/lib/services/admin-subscription-reporting";
+import { getKolkataDate } from "@/lib/services/kolkata-date";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -11,6 +14,14 @@ function kolkataTimestamp() {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date());
+}
+
+function formatInrFromPaise(paise: number) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+  }).format(paise / 100);
 }
 
 function Metric({
@@ -64,8 +75,10 @@ function ModuleLink({
 
 export default async function AdminHomePage() {
   const { supabase } = await requireAdmin();
+  const today = getKolkataDate();
+  const todayFilters = { fromDate: today, toDate: today };
 
-  const [ordersResult, scheduledResult, failedResult] = await Promise.all([
+  const [ordersResult, scheduledResult, failedResult, orderDay, subscriptionDay] = await Promise.all([
     supabase
       .from("orders")
       .select("id", { count: "exact", head: true })
@@ -79,9 +92,14 @@ export default async function AdminHomePage() {
       .from("subscription_deliveries")
       .select("id", { count: "exact", head: true })
       .eq("status", "failed"),
+    getAdminReportingOrderSummary(todayFilters),
+    getAdminReportingSubscriptionSummary(todayFilters),
   ]);
 
   const metricsError = ordersResult.error || scheduledResult.error || failedResult.error;
+  const orderDayData = orderDay.ok ? orderDay.data : null;
+  const subscriptionDayData = subscriptionDay.ok ? subscriptionDay.data : null;
+  const todayError = !orderDayData || !subscriptionDayData;
 
   return (
     <main className="db-page min-h-[70vh] py-(--section-y)">
@@ -131,6 +149,59 @@ export default async function AdminHomePage() {
         {metricsError ? (
           <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
             Some live counts are temporarily unavailable. The dash indicates unavailable data, not a zero count. Open the relevant module to inspect its queue.
+          </p>
+        ) : null}
+
+        <section aria-label="Today at a glance" className="mt-8">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="text-xl font-bold text-slate-950">Today at a glance</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Kolkata business date {today}. Amounts are gross value in integer paise converted to rupees, not cash collected unless shown as package COD.
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <Metric
+              label="One-time orders placed"
+              value={orderDayData ? orderDayData.created_order_count : "—"}
+              detail={orderDayData ? `Gross ${formatInrFromPaise(orderDayData.created_order_value_paise)}` : "Unavailable"}
+              href="/admin/orders"
+            />
+            <Metric
+              label="One-time orders delivered"
+              value={orderDayData ? orderDayData.delivered_order_count : "—"}
+              detail={orderDayData ? `Gross ${formatInrFromPaise(orderDayData.delivered_order_value_paise)}` : "Unavailable"}
+              href="/admin/orders"
+            />
+            <Metric
+              label="Subscription deliveries"
+              value={subscriptionDayData ? subscriptionDayData.delivery_count : "—"}
+              detail={
+                subscriptionDayData
+                  ? `${subscriptionDayData.delivered_delivery_count} delivered · ${subscriptionDayData.scheduled_delivery_count} scheduled · ${subscriptionDayData.failed_delivery_count} failed`
+                  : "Unavailable"
+              }
+              href="/admin/subscription-deliveries"
+            />
+            <Metric
+              label="Package COD collected"
+              value={subscriptionDayData ? formatInrFromPaise(subscriptionDayData.package_cod_collected_paise) : "—"}
+              detail={subscriptionDayData ? `${subscriptionDayData.package_cod_collection_count} collection(s)` : "Unavailable"}
+              href="/admin/cod"
+            />
+            <Metric
+              label="Refund wallet credits"
+              value={subscriptionDayData ? formatInrFromPaise(subscriptionDayData.wallet_refund_credit_paise) : "—"}
+              detail={subscriptionDayData ? `${subscriptionDayData.wallet_refund_credit_count} credit(s)` : "Unavailable"}
+              href="/admin/subscription-refunds"
+            />
+          </div>
+        </section>
+
+        {todayError ? (
+          <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            Some today-in-review figures are temporarily unavailable. The dash indicates unavailable data, not a zero count. Open Reports for date-filtered totals.
           </p>
         ) : null}
 
