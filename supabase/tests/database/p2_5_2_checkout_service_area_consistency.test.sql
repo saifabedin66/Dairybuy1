@@ -1,5 +1,5 @@
 BEGIN;
-SELECT extensions.plan(15);
+SELECT extensions.plan(16);
 
 SELECT extensions.ok(
   to_regprocedure('private.resolve_customer_address_service_area()') IS NOT NULL,
@@ -109,6 +109,13 @@ SELECT extensions.is(
   (SELECT service_area_id FROM public.customer_addresses WHERE id='c2525252-0000-4000-8000-000000000021'),
   'c2525252-0000-4000-8000-000000000002'::uuid,
   'address edits derive service area from pincode rather than trusting supplied IDs'
+);
+
+DELETE FROM public.service_area_pincodes WHERE pincode='700047';
+SELECT extensions.is(
+  (SELECT service_area_id FROM public.customer_addresses WHERE id='c2525252-0000-4000-8000-000000000021'),
+  NULL::uuid,
+  'deleting a pincode mapping clears its saved address service area'
 );
 
 UPDATE public.customer_addresses
