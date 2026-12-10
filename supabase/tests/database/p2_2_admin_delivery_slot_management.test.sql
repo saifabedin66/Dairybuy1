@@ -30,7 +30,7 @@ SELECT extensions.lives_ok(
 );
 RESET ROLE;
 SELECT extensions.is((SELECT label FROM public.delivery_slots WHERE id='00000000-0000-0000-0000-000000000011'),'Morning','delivery slot update persists');
-SELECT extensions.is((SELECT count(*)::int FROM public.audit_logs WHERE entity_type='delivery_slots' AND entity_id='00000000-0000-0000-0000-000000000011' AND action='delivery_slot.updated'),1,'delivery slot update writes audit log');
+SELECT extensions.is((SELECT count(*)::int FROM public.audit_logs WHERE table_name='delivery_slots' AND record_id='00000000-0000-0000-0000-000000000011' AND action='delivery_slot.updated'),1,'delivery slot update writes audit log');
 
 SELECT set_config('request.jwt.claim.sub','c1111111-1111-4111-8111-111111111111',true);
 SELECT set_config('request.jwt.claims','{"sub":"c1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
