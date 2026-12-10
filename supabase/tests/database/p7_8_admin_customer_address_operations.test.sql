@@ -1,6 +1,6 @@
 -- P7 customer address operations: guarded CRUD, serviceability, defaults, audit and FK protection.
 BEGIN;
-SELECT extensions.plan(19);
+SELECT extensions.plan(20);
 
 SELECT extensions.ok(to_regprocedure('private.admin_manage_customer_address(text,uuid,uuid,text,text,text,text,text,text,text,text,text)') IS NOT NULL,'private address manager exists');
 SELECT extensions.ok(to_regprocedure('public.admin_manage_customer_address(text,uuid,uuid,text,text,text,text,text,text,text,text,text)') IS NOT NULL,'public RPC entry point exists');
@@ -31,6 +31,11 @@ SELECT extensions.throws_ok(
   $$SELECT public.admin_manage_customer_address('create','b8888888-8888-4888-8888-888888888888',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL)$$,
   '42501','Primary Admin authorization required',
   'non-admin authenticated caller cannot manage customer addresses'
+);
+SELECT extensions.throws_ok(
+  $SELECT private.admin_manage_customer_address('create','b8888888-8888-4888-8888-888888888888',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL)$,
+  '42501','Primary Admin authorization required',
+  'non-admin cannot bypass the public wrapper by calling the guarded private implementation'
 );
 RESET ROLE;
 
