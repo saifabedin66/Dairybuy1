@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { loadStorefrontMilkCatalogue } from "@/lib/services/storefront-server";
 
-const PUBLIC_CACHE_CONTROL = "public, s-maxage=15, stale-while-revalidate=60";
+const PUBLIC_CACHE_CONTROL = "public, s-maxage=15, must-revalidate";
 
 export async function GET() {
   try {
