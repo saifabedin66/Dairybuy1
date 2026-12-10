@@ -1,32 +1,57 @@
-import { Container } from "@/components/brand/Container";
+import { Clock3, CalendarClock, ShieldCheck } from "lucide-react";
 import { requireAdmin } from "@/lib/services/admin-authorization";
+import { AdminPageHeader, AdminStat, AdminStats, AdminSection } from "@/app/admin/_components/AdminPage";
 import { DeliverySlotForm } from "./DeliverySlotForm";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function AdminDeliverySlotsPage() {
- const { supabase } = await requireAdmin();
- const { data, error } = await supabase
-  .from("delivery_slots")
-  .select("id,slot_code,label,start_time,end_time,order_cutoff_time,cancellation_deadline_time,is_active")
-  .order("start_time", { ascending: true });
- if (error) {
-  console.error("[admin/delivery-slots] query failed", { code: error.code });
-  throw new Error("Unable to load delivery-slot configuration.");
- }
- const slots = data ?? [];
- return <main className="min-h-[70vh] bg-slate-50 py-8"><Container className="max-w-7xl">
-  <header className="mb-7">
-   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">Dairybuy · Primary Admin</p>
-   <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Delivery slots &amp; cutoffs</h1>
-   <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Configure active delivery windows, order cutoffs, and cancellation deadlines. Times are interpreted in Asia/Kolkata. Existing orders and subscriptions keep their stored slot reference/snapshot.</p>
-  </header>
-  <section className="mb-7 grid grid-cols-2 gap-3 sm:grid-cols-3">
-   <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Configured slots</p><p className="mt-1 text-2xl font-bold tabular-nums text-slate-950">{slots.length}</p></div>
-   <div className="rounded-xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Active slots</p><p className="mt-1 text-2xl font-bold tabular-nums text-slate-950">{slots.filter((slot) => slot.is_active).length}</p></div>
-   <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-4 sm:col-span-1"><p className="text-xs text-slate-500">Policy</p><p className="mt-1 text-sm font-semibold text-slate-950">Asia/Kolkata</p></div>
-  </section>
-  <section className="grid gap-4 xl:grid-cols-2">{slots.map((row) => <DeliverySlotForm key={row.id} row={row} />)}</section>
- </Container></main>;
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase
+    .from("delivery_slots")
+    .select("id,slot_code,label,start_time,end_time,order_cutoff_time,cancellation_deadline_time,is_active")
+    .order("start_time", { ascending: true });
+  if (error) {
+    console.error("[admin/delivery-slots] query failed", { code: error.code });
+    throw new Error("Unable to load delivery-slot configuration.");
+  }
+  const slots = data ?? [];
+
+  return (
+    <main className="min-h-[70vh] bg-slate-50/80 py-6 sm:py-8">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <AdminPageHeader
+          title="Delivery slots & cutoffs"
+          description="Configure active delivery windows, order cutoffs, and cancellation deadlines. Times are interpreted in Asia/Kolkata. Changes are saved through the audited Primary Admin workflow."
+        />
+
+        <div className="mb-6 rounded-2xl border border-sky-100 bg-sky-50/70 px-4 py-3 text-sm leading-6 text-sky-950">
+          <span className="font-semibold">Policy note:</span> updates affect future order/subscription validation for the same slot ID. Existing orders and subscriptions keep their stored slot reference/snapshot and are not rewritten.
+        </div>
+
+        <AdminStats>
+          <AdminStat label="Configured slots" value={slots.length} detail="Delivery windows in system" icon={Clock3} tone="slate" />
+          <AdminStat label="Active slots" value={slots.filter((slot) => slot.is_active).length} detail="Customer-visible windows" icon={CalendarClock} tone="emerald" />
+          <AdminStat label="Timezone" value="IST" detail="Asia/Kolkata for all cutoffs" icon={ShieldCheck} tone="sky" />
+        </AdminStats>
+
+        <AdminSection
+          title="Configured delivery slots"
+          description="Review and update each slot's window and cutoff times. At least one slot must remain active."
+        >
+          {slots.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+              <p className="text-sm font-medium text-slate-900">No delivery slots found.</p>
+              <p className="mt-1 text-sm text-slate-500">Delivery slots are system-configured records; contact engineering if expected slots are missing.</p>
+            </div>
+          ) : (
+            <div className="grid gap-4 xl:grid-cols-2">
+              {slots.map((row) => <DeliverySlotForm key={row.id} row={row} />)}
+            </div>
+          )}
+        </AdminSection>
+      </div>
+    </main>
+  );
 }
