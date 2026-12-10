@@ -18,7 +18,7 @@ BEGIN
  IF auth.uid() IS NULL OR NOT private.is_admin_or_owner() THEN
   RAISE EXCEPTION 'Primary Admin authorization required' USING ERRCODE='42501';
  END IF;
- IF p_operation NOT IN ('create','update') THEN
+ IF p_operation IS NULL OR p_operation NOT IN ('create','update') THEN
   RAISE EXCEPTION 'Unsupported service area operation' USING ERRCODE='22023';
  END IF;
  IF v_code !~ '^[a-z0-9]+(-[a-z0-9]+)*$' OR char_length(v_code)>50

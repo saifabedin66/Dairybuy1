@@ -84,4 +84,32 @@ test.describe("Primary Admin reports and settings", () => {
     await expect(page.getByRole("alert")).toHaveText("");
     await expect(page.locator("main input, main button, main select, main textarea")).toHaveCount(0);
   });
+  
+  test("Primary Admin can create service areas and public serviceability reflects the saved pincode", async ({ page }) => {
+    await loginAsPrimaryAdmin(page);
+    await page.goto("/admin/service-areas");
+    await expect(page.getByRole("heading", { name: "Service areas & pincodes", exact: true })).toBeVisible();
+
+    const form = page.locator("form").filter({ has: page.getByRole("heading", { name: "Add service area", exact: true }) });
+    await form.getByLabel("Area code").fill("ci-service-area-e2e");
+    await form.getByLabel("Area name").fill("CI Service Area");
+    await form.getByLabel("City").fill("Kolkata");
+    await form.getByLabel("State").fill("West Bengal");
+    await form.getByLabel("Serviceable pincodes").fill("799999");
+    await form.getByRole("button", { name: "Create service area" }).click();
+    await expect(form.getByRole("status")).toHaveText("Service area saved successfully.");
+
+    const serviceability = await page.request.get("/api/service-areas/check?pincode=799999");
+    expect(serviceability.status()).toBe(200);
+    const payload = await serviceability.json();
+    expect(payload.data.isServiceable).toBe(true);
+    expect(payload.data.serviceArea.code).toBe("ci-service-area-e2e");
+
+    const conflictingForm = page.locator("form").filter({ has: page.getByRole("heading", { name: "Add service area", exact: true }) });
+    await conflictingForm.getByLabel("Area code").fill("ci-service-area-conflict");
+    await conflictingForm.getByLabel("Area name").fill("CI Conflicting Area");
+    await conflictingForm.getByLabel("Serviceable pincodes").fill("799999");
+    await conflictingForm.getByRole("button", { name: "Create service area" }).click();
+    await expect(conflictingForm.getByRole("status")).toContainText("already assigned");
+  });
 });

@@ -1,5 +1,6 @@
 BEGIN;
-SELECT extensions.plan(13);
+SELECT extensions.plan(14);
+SELECT extensions.ok(pg_get_functiondef('private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])'::regprocedure) LIKE '%p_operation IS NULL%' ,'null operation is rejected before mutation');
 SELECT extensions.ok(to_regprocedure('private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])') IS NOT NULL,'private service-area manager exists');
 SELECT extensions.ok(to_regprocedure('public.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])') IS NOT NULL,'public service-area RPC exists');
 SELECT extensions.ok((SELECT prosecdef FROM pg_proc WHERE oid='private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])'::regprocedure),'private manager is SECURITY DEFINER');
