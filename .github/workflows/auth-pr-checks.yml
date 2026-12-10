@@ -195,6 +195,7 @@ jobs:
           e2e/checkout-validation.spec.ts
           e2e/cod-customer-journey.spec.ts
           e2e/admin-p3-mobile-smoke.spec.ts
+          e2e/admin-reports-settings.spec.ts
           e2e/p8-mobile-accessibility.spec.ts
           'src/app/admin/subscription-deliveries/[id]/actions.test.ts'
           src/app/api/subscriptions/quote/route.ts
@@ -231,6 +232,10 @@ jobs:
           src/components/layout/LocationStrip.tsx
           src/app/admin/inventory/page.tsx
           src/app/admin/page.tsx
+          src/app/admin/AdminNavigation.tsx
+          src/app/admin/service-areas/actions.ts
+          src/app/admin/service-areas/ServiceAreaForms.tsx
+          src/app/admin/service-areas/page.tsx
           src/app/admin/customers/page.tsx
           'src/app/admin/customers/[id]/page.tsx'
           src/app/admin/customers/CustomerActivityRealtimeStatus.tsx
@@ -429,6 +434,8 @@ jobs:
         run: grep -RInE --exclude-dir=node_modules --exclude-dir=.next 'app_settings|appSettings|app-settings' src scripts supabase/migrations supabase/tests
       - name: Run P7.5 app settings Primary Admin access regression
         run: supabase test db supabase/tests/database/p7_5_app_settings_primary_admin_only.test.sql
+      - name: Run P2.1 Primary Admin service-area management regression
+        run: supabase test db supabase/tests/database/p2_1_admin_service_area_management.test.sql
       - name: Run P7.6 append-only audit log security regression
         run: supabase test db supabase/tests/database/p7_6_audit_logs_append_only.test.sql
       - name: Run Admin vendor pricing and primary product image security regression
