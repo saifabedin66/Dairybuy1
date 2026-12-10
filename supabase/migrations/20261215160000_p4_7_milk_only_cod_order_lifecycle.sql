@@ -11,16 +11,16 @@ DECLARE
 $cancel_anchor$;
   v_cancel_replacement text := $cancel_replacement$
   IF NOT EXISTS (
-    SELECT 1 FROM public.order_items oi WHERE oi.order_id = p_order_id
-  ) OR (
-    EXISTS (
+    SELECT 1 FROM public.inventory_movements im
+    WHERE im.reference_id = p_order_id::text
+      AND im.movement_type = 'order_reservation'
+  ) AND (
+    NOT EXISTS (
+      SELECT 1 FROM public.order_items oi WHERE oi.order_id = p_order_id
+    )
+    OR EXISTS (
       SELECT 1 FROM public.order_items oi
       WHERE oi.order_id = p_order_id AND oi.milk_type IS NULL
-    )
-    AND NOT EXISTS (
-      SELECT 1 FROM public.inventory_movements im
-      WHERE im.reference_id = p_order_id::text
-        AND im.movement_type = 'order_reservation'
     )
   ) THEN
 $cancel_replacement$;
