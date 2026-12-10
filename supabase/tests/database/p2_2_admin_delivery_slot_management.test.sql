@@ -1,5 +1,5 @@
 BEGIN;
-SELECT extensions.plan(19);
+SELECT extensions.plan(23);
 SELECT extensions.ok(to_regprocedure('private.admin_save_delivery_slot(uuid,text,time,time,time,time,boolean)') IS NOT NULL,'private delivery-slot manager exists');
 SELECT extensions.ok(to_regprocedure('public.admin_save_delivery_slot(uuid,text,time,time,time,time,boolean)') IS NOT NULL,'public delivery-slot RPC exists');
 SELECT extensions.ok((SELECT prosecdef FROM pg_proc WHERE oid='private.admin_save_delivery_slot(uuid,text,time,time,time,time,boolean)'::regprocedure),'private manager is SECURITY DEFINER');
@@ -30,13 +30,35 @@ SELECT extensions.lives_ok(
 );
 RESET ROLE;
 SELECT extensions.is((SELECT label FROM public.delivery_slots WHERE id='00000000-0000-0000-0000-000000000011'),'Morning','delivery slot update persists');
+SELECT extensions.ok(
+  EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='public.delivery_slots'::regclass AND conname='delivery_slots_fixed_schedule_check'),
+  'database constraint locks both finalized delivery windows'
+);
 SELECT extensions.is((SELECT count(*)::int FROM public.audit_logs WHERE table_name='delivery_slots' AND record_id='00000000-0000-0000-0000-000000000011' AND action='delivery_slot.updated'),1,'delivery slot update writes audit log');
 
 SELECT set_config('request.jwt.claim.sub','c1111111-1111-4111-8111-111111111111',true);
 SELECT set_config('request.jwt.claims','{"sub":"c1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
 SELECT extensions.throws_ok(
-  $$SELECT public.admin_save_delivery_slot('00000000-0000-0000-0000-000000000011','Bad','11:00','08:00','07:00','07:00',true)$$,
+  $SELECT public.admin_save_delivery_slot('00000000-0000-0000-0000-000000000011','Morning','09:00','12:00','07:00','07:00',true)$,
+  '23514',
+  NULL,
+  'Primary Admin cannot change finalized morning delivery times'
+);
+SELECT extensions.throws_ok(
+  $SELECT public.admin_save_delivery_slot('00000000-0000-0000-0000-000000000012','Evening Plus','17:00','21:00','16:00','16:00',true)$,
+  '23514',
+  NULL,
+  'Primary Admin cannot rename finalized delivery slots'
+);
+SELECT extensions.throws_ok(
+  $SELECT public.admin_save_delivery_slot('00000000-0000-0000-0000-000000000011','Morning','08:00','11:00','07:00','07:00',false)$,
+  '23514',
+  NULL,
+  'Primary Admin cannot deactivate a finalized delivery slot'
+);
+SELECT extensions.throws_ok(
+  $SELECT public.admin_save_delivery_slot('00000000-0000-0000-0000-000000000011','Bad','11:00','08:00','07:00','07:00',true)$,
   '22023',
   NULL,
   'invalid delivery window is rejected'
