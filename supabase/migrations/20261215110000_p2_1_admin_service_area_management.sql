@@ -97,9 +97,24 @@ REVOKE ALL ON FUNCTION public.admin_save_service_area(text,uuid,text,text,text,t
 GRANT EXECUTE ON FUNCTION public.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[]) TO authenticated;
 COMMENT ON FUNCTION public.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[]) IS 'Primary Admin-only transactional service-area and pincode management with ownership serialization and immutable audit history.';
 
--- All writes must pass through the audited transaction; browser clients retain read-only serviceability access.
-DROP POLICY IF EXISTS service_areas_modify_admin_only ON public.service_areas;
-DROP POLICY IF EXISTS service_pincodes_modify_admin_only ON public.service_area_pincodes;
+-- Remove every legacy write policy regardless of its historical name; only the audited RPC may mutate these tables.
+DO $policy_cleanup$
+DECLARE
+ v_policy record;
+BEGIN
+ FOR v_policy IN
+  SELECT schemaname, tablename, policyname
+  FROM pg_catalog.pg_policies
+  WHERE schemaname='public'
+   AND tablename IN ('service_areas','service_area_pincodes')
+   AND cmd IN ('INSERT','UPDATE','DELETE','ALL')
+ LOOP
+  EXECUTE pg_catalog.format('DROP POLICY %I ON %I.%I',v_policy.policyname,v_policy.schemaname,v_policy.tablename);
+ END LOOP;
+END;
+$policy_cleanup$;
+
+-- Preserve read access for storefront/Admin and trusted server-side readers, while removing direct writes and TRUNCATE.
 REVOKE ALL PRIVILEGES ON TABLE public.service_areas, public.service_area_pincodes FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT ON TABLE public.service_areas, public.service_area_pincodes TO anon, authenticated;
+GRANT SELECT ON TABLE public.service_areas, public.service_area_pincodes TO anon, authenticated, service_role;
 COMMIT;
