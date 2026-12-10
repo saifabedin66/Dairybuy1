@@ -30,6 +30,8 @@ VALUES
    'other-admin@test.invalid','',pg_catalog.now(),
    '{"provider":"email","providers":["email"]}'::jsonb,'{"full_name":"P8 Nonprimary Admin"}'::jsonb);
 
+DROP INDEX IF EXISTS public.user_roles_single_admin_idx;
+
 UPDATE public.user_roles SET role='operations_staff'::public.user_role_enum
 WHERE user_id='a8200000-0000-4000-8000-000000000003';
 UPDATE public.user_roles SET role='admin'::public.user_role_enum
