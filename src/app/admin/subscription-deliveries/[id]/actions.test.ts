@@ -35,7 +35,7 @@ describe("adminSubscriptionDeliveryAction", () => {
       maybeSingle: mocks.maybeSingle,
     };
     mocks.maybeSingle.mockResolvedValue({
-      data: { id: deliveryId, status: "scheduled" },
+      data: { id: deliveryId, status: "scheduled", subscription_id: "subscription-id" },
       error: null,
     });
     mocks.rpc.mockResolvedValue({ data: [{ delivery_status: "out_for_delivery" }], error: null });
@@ -65,6 +65,8 @@ describe("adminSubscriptionDeliveryAction", () => {
     expect(mocks.revalidatePath).toHaveBeenCalledWith(
       "/admin/subscription-deliveries/" + deliveryId,
     );
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/account/subscriptions");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/account/subscriptions/subscription-id");
   });
 
   it("completes a dispatched subscription through the guarded completion RPC", async () => {
