@@ -24,19 +24,19 @@ export function BagDrawer() {
   } = useBag();
   const pathname = usePathname();
   const router = useRouter();
-  const [giftSelection, setGiftSelection] = useState<{ milkType: "cow" | "buffalo" | "canteen"; vendorId: string } | null>(null);
+  const [giftSelection, setGiftSelection] = useState<{ milkType: "cow" | "buffalo" | "canteen"; vendorId: string; savingsPaise?: number | null } | null>(null);
 
   useEffect(() => {
     if (!isOpen || pathname.startsWith("/admin")) return;
     let active = true;
     void fetch("/api/offers/first-order-milk", { cache: "no-store" })
       .then((response) => response.json())
-      .then((payload: { success?: boolean; data?: { selection?: { milkType?: string; vendorId?: string } | null } }) => {
+      .then((payload: { success?: boolean; data?: { selection?: { milkType?: string; vendorId?: string } | null; savingsPaise?: number | null } }) => {
         const selection = payload.data?.selection;
         if (!active || !payload.success || !selection ||
             (selection.milkType !== "cow" && selection.milkType !== "buffalo" && selection.milkType !== "canteen") ||
             typeof selection.vendorId !== "string") return;
-        setGiftSelection({ milkType: selection.milkType, vendorId: selection.vendorId });
+        setGiftSelection({ milkType: selection.milkType, vendorId: selection.vendorId, savingsPaise: typeof payload.data?.savingsPaise === "number" ? payload.data.savingsPaise : null });
       })
       .catch(() => { if (active) setGiftSelection(null); });
     return () => { active = false; };
@@ -222,7 +222,7 @@ export function BagDrawer() {
                     <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT · FREE</p>
                     <p className="font-heading text-sm font-bold text-[#141923]">{giftSelection.milkType === "cow" ? "Cow Milk" : giftSelection.milkType === "buffalo" ? "Buffalo Milk" : "Canteen Milk"} · 250 ml</p>
                     <p className="text-xs text-[#4D596B]">Selected supplier: {giftSelection.vendorId === "canteen-milk-centre" ? "Canteen Milk Centre" : "Your chosen milk vendor"}</p>
-                    <p className="mt-1 text-xs font-extrabold text-[#9D174D]">₹0 · Added with your first paid order</p>
+                    <p className="mt-1 text-xs font-extrabold text-[#9D174D]">₹0{giftSelection.savingsPaise ? ` · You save ₹${(giftSelection.savingsPaise/100).toFixed(2).replace(/\.00$/, "")}` : ""} · Added with your first paid order</p>
                   </div>
                 </li>
               ) : null}

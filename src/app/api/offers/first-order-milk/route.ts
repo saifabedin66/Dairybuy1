@@ -27,6 +27,7 @@ export async function GET() {
     const supabase = await createSupabaseServerClient();
     const { data: { user } } = await supabase.auth.getUser();
     let selection: { milkType: string; vendorId: string } | null = null;
+    let savingsPaise: number | null = null;
     if (user) {
       const { data: savedSelection, error: selectionError } = await admin
         .from("first_order_milk_offer_selections")
@@ -36,11 +37,14 @@ export async function GET() {
       if (selectionError) throw selectionError;
       if (savedSelection) {
         selection = { milkType: savedSelection.milk_type, vendorId: savedSelection.vendor_id };
+        const halfVariantId = savedSelection.milk_type === "cow" ? "milk-cow-500ml" : savedSelection.milk_type === "buffalo" ? "milk-buffalo-500ml" : "milk-canteen-500ml";
+        const { data: half } = await admin.from("product_variants").select("final_price_paise").eq("id", halfVariantId).maybeSingle();
+        savingsPaise = Math.max(0, Math.round((half?.final_price_paise ?? 0) / 2));
       }
     }
     return NextResponse.json({
       success: true,
-      data: { active: remaining > 0, remaining, selection },
+      data: { active: remaining > 0, remaining, selection, savingsPaise },
     }, { headers });
   } catch {
     // Before the guarded production migration, these tables do not exist.

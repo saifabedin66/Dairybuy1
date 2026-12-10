@@ -32,6 +32,18 @@ type Slot = {
   endTime: string;
 };
 
+type CheckoutGiftPreview = {
+  milkType: "cow" | "buffalo" | "canteen";
+  vendorId: string;
+  vendorName: string;
+  productName: string;
+  variantName: string;
+  unitPricePaise: 0;
+  lineTotalPaise: 0;
+  savingsPaise: number;
+  status: "eligible" | "selected";
+};
+
 type CheckoutPreview = {
   address: {
     recipientName: string;
@@ -66,6 +78,7 @@ type CheckoutPreview = {
     deliveryFeePaise: number;
     totalPaise: number;
   };
+  gift?: CheckoutGiftPreview | null;
   deliveryFeePaise: number;
   totalPaise: number;
 };
@@ -543,6 +556,17 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
                     </p>
                   </li>
                 ))}
+                {preview.gift ? (
+                  <li className="flex items-start justify-between gap-3 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] p-3 text-sm">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT</p>
+                      <p className="font-semibold text-[#141923]">{preview.gift.productName} · 250 ml</p>
+                      <p className="mt-0.5 text-xs text-[#64748B]">{preview.gift.vendorName}</p>
+                      <p className="mt-0.5 text-xs text-[#9D174D]">{inr(0)} × 1 · You save {inr(preview.gift.savingsPaise)}</p>
+                    </div>
+                    <p className="shrink-0 font-semibold tabular-nums text-[#9D174D]">FREE</p>
+                  </li>
+                ) : null}
               </ul>
             </section>
             <dl className="mt-4 space-y-3 text-sm text-[#141923]">
