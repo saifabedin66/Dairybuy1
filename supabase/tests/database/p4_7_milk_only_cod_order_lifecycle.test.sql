@@ -2,7 +2,7 @@
 -- require physical inventory reservation evidence for cancellation or delivery.
 -- Physical grocery lines must continue to require their reservation ledger.
 BEGIN;
-SELECT extensions.plan(13);
+SELECT extensions.plan(14);
 
 SELECT extensions.ok(
   pg_catalog.strpos(pg_catalog.pg_get_functiondef(
@@ -40,14 +40,13 @@ BEGIN
        '{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
   END IF;
 
-  UPDATE public.user_roles
-  SET role='admin'
-  WHERE user_id=(
-    SELECT id FROM auth.users
-    WHERE pg_catalog.lower(email)='dairybuy@gmail.com'
-    ORDER BY created_at
-    LIMIT 1
-  );
+  INSERT INTO public.user_roles (user_id, role)
+  SELECT id, 'admin'
+  FROM auth.users
+  WHERE pg_catalog.lower(email)='dairybuy@gmail.com'
+  ORDER BY created_at
+  LIMIT 1
+  ON CONFLICT (user_id, role) DO NOTHING;
 END
 $admin$;
 
