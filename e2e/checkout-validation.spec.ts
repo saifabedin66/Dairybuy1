@@ -131,8 +131,9 @@ test.describe('Dairybuy authenticated checkout validation against local Supabase
     await expect(page.getByLabel('Recipient name')).toHaveValue('Dairybuy Checkout E2E Customer');
     const foreignAddressId = await createAddress(page, 'Foreign Checkout Customer');
 
+    const originBeforeLogout = new URL(page.url()).origin;
     await page.getByRole('button', { name: 'Logout' }).click();
-    await expect(page).toHaveURL((url) => url.pathname === '/login');
+    await expect(page).toHaveURL((url) => url.origin === originBeforeLogout && url.pathname === '/login');
 
     // Sign in as a different customer and create a real persisted address/cart.
     await signupAndConfirm(page, request);
