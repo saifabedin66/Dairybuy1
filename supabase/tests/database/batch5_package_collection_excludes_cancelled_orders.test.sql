@@ -33,7 +33,7 @@ INSERT INTO public.subscriptions(
   (now() AT TIME ZONE 'Asia/Kolkata')::date-5,(now() AT TIME ZONE 'Asia/Kolkata')::date+24,
   (now() AT TIME ZONE 'Asia/Kolkata')::date+1,FALSE,
   100000,8000,92000,30,'b4510000-0000-4000-8000-000000000099',
-  pg_catalog.now(),'{}'::jsonb,'{}'::jsonb,'prepaid_package_cod');
+  pg_catalog.now(),'{"recipient_name":"Batch 5","phone":"9000000047","address_line1":"47 Test Road","city":"Kolkata","state":"West Bengal","pincode":"700046"}'::jsonb,'{"id":"00000000-0000-0000-0000-000000000011"}'::jsonb,'prepaid_package_cod');
 
 INSERT INTO public.subscription_items(
   subscription_id,product_variant_id,vendor_id,milk_type,quantity,quantity_litres,
