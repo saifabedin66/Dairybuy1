@@ -23,7 +23,7 @@ type CheckState =
   | { status: "error"; message: string };
 
 export function sanitizePincodeInput(value: string): string {
-  return value.replace(/\\D/g, "").slice(0, 6);
+  return value.replace(/\D/g, "").slice(0, 6);
 }
 
 export function ServiceabilityChecker() {
