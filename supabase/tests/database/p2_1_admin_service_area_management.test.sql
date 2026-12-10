@@ -1,5 +1,5 @@
 BEGIN;
-SELECT extensions.plan(24);
+SELECT extensions.plan(23);
 SELECT extensions.ok(pg_get_functiondef('private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])'::regprocedure) LIKE '%p_operation IS NULL%' ,'null operation is rejected before mutation');
 SELECT extensions.ok(to_regprocedure('private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])') IS NOT NULL,'private service-area manager exists');
 SELECT extensions.ok(to_regprocedure('public.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])') IS NOT NULL,'public service-area RPC exists');
@@ -35,7 +35,7 @@ SELECT extensions.lives_ok(
 RESET ROLE;
 SELECT extensions.is((SELECT count(*)::int FROM public.service_areas WHERE code='p24-test-area' AND is_active),1,'service area row is persisted');
 SELECT extensions.is((SELECT count(*)::int FROM public.service_area_pincodes WHERE service_area_id=current_setting('test.p21_area')::uuid AND is_active),2,'active pincodes are persisted');
-SELECT extensions.is((SELECT count(*)::int FROM public.admin_audit_log WHERE entity_type='service_areas' AND entity_id=current_setting('test.p21_area') AND action='service_area.created'),1,'service area create writes audit log');
+SELECT extensions.is((SELECT count(*)::int FROM public.audit_logs WHERE entity_type='service_areas' AND entity_id=current_setting('test.p21_area') AND action='service_area.created'),1,'service area create writes audit log');
 
 SELECT set_config('request.jwt.claim.sub','b1111111-1111-4111-8111-111111111111',true);
 SELECT set_config('request.jwt.claims','{"sub":"b1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
