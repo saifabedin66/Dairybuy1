@@ -30,6 +30,15 @@ describe("POST /api/subscriptions/checkout", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
+  it("rejects blank product and vendor identifiers", async () => {
+    const response = await POST(new Request("http://localhost/api/subscriptions/checkout", {
+      method: "POST",
+      body: JSON.stringify({ ...input, items: [{ ...input.items[0], product_variant_id: " ", vendor_id: "" }] }),
+    }));
+    expect(response.status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
   it("rejects malformed line item shapes", async () => {
     const response = await POST(new Request("http://localhost/api/subscriptions/checkout", {
       method: "POST", body: JSON.stringify({ ...input, items: [null] }),
