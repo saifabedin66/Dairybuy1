@@ -95,4 +95,31 @@ test.describe("Primary Admin P3 mobile operations", () => {
     }));
     expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
   });
+
+  test("Primary Admin can sign out from the mobile workspace", async ({ page }) => {
+    const email = process.env["DAIRYBUY_ADMIN_E2E_EMAIL"];
+    const password = process.env["DAIRYBUY_ADMIN_E2E_PASSWORD"];
+    expect(email?.toLowerCase()).toBe("dairybuy@gmail.com");
+    expect(password).toBeTruthy();
+
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email!);
+    await page.getByRole("textbox", { name: "Password", exact: true }).fill(password!);
+    await page.getByRole("button", { name: "Login" }).tap();
+    await expect(page).toHaveURL(/\\/account$/);
+
+    await page.goto("/admin");
+    const menu = page.locator("header details");
+    await menu.locator("summary").tap();
+    const logoutResponsePromise = page.waitForResponse((response) =>
+      response.url().endsWith("/auth/logout") && response.request().method() === "POST",
+    );
+    await menu.getByRole("button", { name: "Sign out of Admin" }).click();
+    const logoutResponse = await logoutResponsePromise;
+    expect(logoutResponse.status()).toBe(303);
+    await expect(page).toHaveURL((url) => url.pathname === "/login");
+
+    await page.goto("/admin");
+    await expect(page).not.toHaveURL(/\\/admin$/);
+  });
 });
