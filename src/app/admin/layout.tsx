@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronDown, Droplets, ShieldCheck } from "lucide-react";
-import { signOutAction } from "@/app/auth/actions";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 import { AdminBreadcrumb, AdminNavigation } from "@/app/admin/AdminNavigation";
 
@@ -29,7 +28,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
 
 function SignOutForm({ mobile = false }: { mobile?: boolean }) {
   return (
-    <form action={signOutAction} className={mobile ? "mt-4 border-t border-slate-200 pt-3" : "mt-auto border-t border-slate-200 pt-4"}>
+    <form action="/auth/logout" method="post" className={mobile ? "mt-4 border-t border-slate-200 pt-3" : "mt-auto border-t border-slate-200 pt-4"}>
       <button
         type="submit"
         className="flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
