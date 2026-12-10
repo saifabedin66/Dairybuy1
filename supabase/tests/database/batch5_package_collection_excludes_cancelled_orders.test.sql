@@ -35,6 +35,14 @@ INSERT INTO public.subscriptions(
   100000,8000,92000,30,'b4510000-0000-4000-8000-000000000099',
   pg_catalog.now(),'{}'::jsonb,'{}'::jsonb,'prepaid_package_cod');
 
+INSERT INTO public.subscription_items(
+  subscription_id,product_variant_id,vendor_id,milk_type,quantity,quantity_litres,
+  price_per_delivery_paise,product_name_snapshot,variant_name_snapshot,
+  vendor_name_snapshot,line_total_paise
+) VALUES(
+  'b4510000-0000-4000-8000-000000000010','milk-cow-500ml','healthy-haryana','cow',1,0.5,
+  3200,'Cow Milk','500 ml','Healthy Haryana',96000);
+
 INSERT INTO public.payments(subscription_id,amount_paise,currency,gateway,status,method)
 VALUES ('b4510000-0000-4000-8000-000000000010',92000,'INR','cod','pending','cod');
 
