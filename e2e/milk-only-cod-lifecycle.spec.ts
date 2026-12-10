@@ -79,8 +79,9 @@ async function placeMilkOnlyCodOrder(page: Page): Promise<string> {
   const vendor = page.locator('section[aria-labelledby="vendor-healthy-haryana"]');
   await expect(vendor.getByRole("heading", { name: "Healthy Haryana Milk Centre" })).toBeVisible();
   const cowVolume = vendor.getByLabel("Select milk volume for Healthy Haryana Milk Centre Cow Milk");
+  const cowOption = cowVolume.locator("xpath=../..");
   await cowVolume.selectOption("1");
-  await expect(vendor.getByText(/^Selected: 1 L · Final price:/)).toBeVisible();
+  await expect(cowOption.getByText(/^Selected: 1 L · Final price:/)).toBeVisible();
   await vendor.getByRole("button", { name: /Add 1 L to Bag/ }).click();
 
   const bag = page.getByRole("dialog", { name: "Selection Bag" });
