@@ -37,13 +37,13 @@ SELECT extensions.throws_ok(
       INSERT INTO public.subscriptions(
         subscription_number,customer_id,customer_address_id,service_area_id,delivery_slot_id,
         plan_type,status,start_date,end_date,next_delivery_date,auto_renew,
-        subtotal_paise,discount_paise,total_paise,duration_days,idempotency_key,
+        subtotal_paise,discount_paise,total_paise,duration_days,idempotency_key,cod_activated_at,
         address_snapshot,delivery_slot_snapshot,billing_model
       ) VALUES(
         'DBY-B4-D01','b4100000-0000-4000-8000-000000000001','b4100000-0000-4000-8000-000000000002',
         '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000011',
         '30_day','active','2026-12-20','2027-01-18','2026-12-20',FALSE,
-        100000,8000,92000,30,'b4100000-0000-4000-8000-000000000101',
+        100000,8000,92000,30,'b4100000-0000-4000-8000-000000000101',pg_catalog.now(),
         '{}'::jsonb,'{}'::jsonb,'legacy_per_delivery');
       EXECUTE 'SET CONSTRAINTS ALL IMMEDIATE';
     END
@@ -59,13 +59,13 @@ SELECT extensions.lives_ok(
       INSERT INTO public.subscriptions(
         subscription_number,customer_id,customer_address_id,service_area_id,delivery_slot_id,
         plan_type,status,start_date,end_date,next_delivery_date,auto_renew,
-        subtotal_paise,discount_paise,total_paise,duration_days,idempotency_key,
+        subtotal_paise,discount_paise,total_paise,duration_days,idempotency_key,cod_activated_at,
         address_snapshot,delivery_slot_snapshot,billing_model
       ) VALUES(
         'DBY-B4-D02','b4100000-0000-4000-8000-000000000001','b4100000-0000-4000-8000-000000000002',
         '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000011',
         '30_day','active','2026-12-20','2027-01-18','2026-12-20',FALSE,
-        100000,6000,94000,30,'b4100000-0000-4000-8000-000000000102',
+        100000,6000,94000,30,'b4100000-0000-4000-8000-000000000102',pg_catalog.now(),
         '{}'::jsonb,'{}'::jsonb,'legacy_per_delivery');
       EXECUTE 'SET CONSTRAINTS ALL IMMEDIATE';
     END
@@ -80,13 +80,13 @@ SELECT extensions.lives_ok(
       INSERT INTO public.subscriptions(
         subscription_number,customer_id,customer_address_id,service_area_id,delivery_slot_id,
         plan_type,status,start_date,end_date,next_delivery_date,auto_renew,
-        subtotal_paise,discount_paise,total_paise,duration_days,idempotency_key,
+        subtotal_paise,discount_paise,total_paise,duration_days,idempotency_key,cod_activated_at,
         address_snapshot,delivery_slot_snapshot,billing_model
       ) VALUES(
         'DBY-B4-D03','b4100000-0000-4000-8000-000000000001','b4100000-0000-4000-8000-000000000002',
         '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000011',
         '30_day','active','2026-12-20','2027-01-18','2026-12-20',FALSE,
-        100000,8000,92000,30,'b4100000-0000-4000-8000-000000000103',
+        100000,8000,92000,30,'b4100000-0000-4000-8000-000000000103',pg_catalog.now(),
         '{}'::jsonb,'{}'::jsonb,'prepaid_package_cod');
       EXECUTE 'SET CONSTRAINTS ALL IMMEDIATE';
     END
@@ -101,13 +101,13 @@ SELECT extensions.throws_ok(
       INSERT INTO public.subscriptions(
         subscription_number,customer_id,customer_address_id,service_area_id,delivery_slot_id,
         plan_type,status,start_date,end_date,next_delivery_date,auto_renew,
-        subtotal_paise,discount_paise,total_paise,duration_days,idempotency_key,
+        subtotal_paise,discount_paise,total_paise,duration_days,idempotency_key,cod_activated_at,
         address_snapshot,delivery_slot_snapshot,billing_model
       ) VALUES(
         'DBY-B4-D04','b4100000-0000-4000-8000-000000000001','b4100000-0000-4000-8000-000000000002',
         '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000011',
         '30_day','active','2026-12-20','2027-01-18','2026-12-20',FALSE,
-        100000,6000,94000,30,'b4100000-0000-4000-8000-000000000104',
+        100000,6000,94000,30,'b4100000-0000-4000-8000-000000000104',pg_catalog.now(),
         '{}'::jsonb,'{}'::jsonb,'prepaid_package_cod');
       EXECUTE 'SET CONSTRAINTS ALL IMMEDIATE';
     END
