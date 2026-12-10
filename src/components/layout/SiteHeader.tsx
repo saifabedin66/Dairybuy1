@@ -145,7 +145,6 @@ export function SiteHeader() {
                 <form action="/auth/logout" method="post">
                   <button
                     type="submit"
-                    onClick={() => setMobileMenuOpen(false)}
                     className="flex min-h-11 w-full items-center rounded-xl px-4 text-left text-sm font-semibold text-[#9D174D] hover:bg-[#FFF5F8]"
                   >
                     Logout
