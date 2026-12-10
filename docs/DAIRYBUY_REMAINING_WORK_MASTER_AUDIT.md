@@ -72,7 +72,7 @@ Verified against `origin/main` code, not documentation claims.
 | P4 Inventory | **COMPLETE** | `src/app/admin/inventory` + audited stock RPCs/reconciliation |
 | P5 Subscription admin | **COMPLETE** | subscription delivery queue/detail, package collection, lifecycle RPCs |
 | P6 Payments/refunds (COD-only) | **COMPLETE** | `/admin/cod`, `/admin/subscription-refunds`, wallet/COD closeout migrations `202612061*` |
-| P7 Reports & settings | **IN PROGRESS** | Reports/CSV/settings inventory present (P7.1–P7.6); dashboard KPI expansion (P7.2) not implemented; settings writes intentionally deferred |
+| P7 Reports & settings | **COMPLETE** | Reports/CSV/settings inventory present (P7.1–P7.6); dashboard P7.2 KPIs added in Batch 6; settings stay read-only by owner decision |
 | P8 Release readiness | **IN PROGRESS** | P8.1 merged; P8.2 in PR #49 (separate); production release gates open (§6) |
 
 Authorization audit: **no missing admin boundary found** — every admin page calls `requireAdmin()`, every admin action/reporting service calls `getAdminContext()`, and `/api/admin/reports/export` fails closed with 401/403.
@@ -136,8 +136,8 @@ Positive controls confirmed: 197 `SECURITY DEFINER` sites all pair `SET search_p
 
 | ID | Finding | Severity | Status | Evidence |
 |---|---|---|---|---|
-| A1 | Dashboard shows only 3 counts, no P7.2 KPI expansion | P2 | PENDING (Batch 6) | `src/app/admin/page.tsx:71-80` |
-| A2 | Settings writes (P7.6) intentionally not implemented; P7 exit criterion wording conflicts | P2 | **COMPLETE by decision** (stay read-only; wording to be reconciled in Batch 6) | commit `5aaaf0d`; `src/app/admin/settings/page.tsx` |
+| A1 | Dashboard shows only 3 counts, no P7.2 KPI expansion | P2 | **COMPLETE (Batch 6)** | `src/app/admin/page.tsx` now adds today-in-review KPIs from P7.1/P7.3 RPCs |
+| A2 | Settings writes (P7.6) intentionally not implemented; P7 exit criterion wording conflicts | P2 | **COMPLETE by decision (Batch 6)** — stays read-only; page states edits are unavailable and stored values are reference-only | commit `5aaaf0d`; `src/app/admin/settings/page.tsx` |
 | A3 | Audit-log viewer absent | P3 | Deferred (optional) | plan marks it optional |
 | A4 | Admin→customer cache invalidation (same as C7) | P2 | **COMPLETE (Batch 3)** | see C7 |
 
@@ -184,7 +184,7 @@ No production migration, deployment, DNS, or Hostinger change is part of any bat
 | 3 | `feat/rw-customer-correctness` → PR **#50** | C7/A4 admin→customer cache invalidation (`updateTag`) | **COMPLETE — CI green** |
 | 4 | `feat/rw-customer-correctness` → PR **#50** | D1–D4, W1, W2 (D5/D6 deferred) | **COMPLETE — CI green** |
 | 5 | `feat/rw-customer-correctness` → PR **#50** | S1–S5, W3 (policy per decision #3); S6 concurrency script deferred | **COMPLETE — CI green (S6 deferred)** |
-| 6 | new | A1 dashboard KPIs, A2 wording closeout | PENDING |
+| 6 | `feat/rw-customer-correctness` → PR **#50** | A1 dashboard KPIs, A2 wording closeout | **COMPLETE — CI green** |
 | 7 | new | Release-readiness regression, docs, runbook update | PENDING |
 
 Each batch: separate commits → PR → `verify`, `database-rbac`, `auth-e2e`, `load-smoke` green on the exact head → record SHA/run IDs below.
@@ -201,3 +201,4 @@ Each batch: separate commits → PR → `verify`, `database-rbac`, `auth-e2e`, `
 | 2026-12-10 | 3 | `0bc3c99` | #50 | Auth PR checks `48446518332` **success**; Storefront performance `48446518481` **success** | Admin catalogue/pricing/inventory mutations now expire `storefront-catalogue`/`storefront-milk` tags immediately via Next 16 `updateTag` (Server Actions; single-arg `revalidateTag` is deprecated). Shared constants/helpers in `src/lib/services/storefront-cache.ts` with unit tests (400 tests pass). |
 | 2026-12-10 | 4 | `876a669` `3812794` `22f3616` `24fa0fe` `12f7d0a` `350f9b6` | #50 | Batch 4 workflow `48450396870` **success**; Auth PR checks `48450396843` **success** (all required checks green; Vercel preview fail is an external deployment rate-limit) | Explicit RLS on 5 cash tables; wallet ledger immutability trigger; deferred discount final-state trigger (statement CHECK must stay permissive for the checkout→activation flip); payment gateway/method mismatch CHECK; first-order selection excludes cancelled/failed; bootstrap provisioner raises on missing primary user (not invoked at migration replay). Dedicated workflow avoids PR #49 shared-file conflicts. Three fix iterations: bigint cast, `SET CONSTRAINTS ALL` syntax, activation-mode + serviceable-pincode fixtures. D5 (duplicate migration names) and D6 (stale grants) deferred as not in approved Batch 4 scope. |
 | 2026-12-10 | 5 | `10b9bfc` `a3ca7d3` `56b7ba9` `b01e9fa` `54e9ea4` `6a85852` `1627604` `a25872f` | #50 | DB hardening `48453756691` **success**; Auth PR checks `48453756669` **success** (incl. existing P5/P6 suites; one auth-e2e infra flake in Chromium apt install, green on job re-run) | Paused allocations no longer refundable (sync-trigger guard on pause note); failed allocations refundable; cancellation sweep covers past undelivered allocations; terminal-delivery completion trigger counts delivered+skipped+failed; package collection excludes cancelled/failed orders; generator catch-up (`next_delivery_date<=p_delivery_date`, same-day payment guard unchanged). Dedicated Batch 5 pgTAP tests added. S6/W3 refund-concurrency script deferred as follow-up (existing single-threaded idempotency coverage retained). |
+| 2026-12-10 | 6 | `93e9cf3` | #50 | Auth PR checks `48456031005` **success**; DB hardening `48456030926` **success**; Storefront performance `48456030695` **success**; Vercel preview **success** | Dashboard "Today at a glance" adds one-time placed/delivered counts+gross, subscription delivery outcomes, package COD collected and refund wallet credits for the Kolkata business date, reusing P7.1/P7.3 Primary-Admin RPCs with fail-soft dashes. Settings page wording confirms read-only reference-only stored values. Lint/tsc/400 unit tests/build pass locally. |
