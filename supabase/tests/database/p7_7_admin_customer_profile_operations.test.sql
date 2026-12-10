@@ -30,7 +30,7 @@ SELECT extensions.throws_ok(
   'non-admin authenticated caller cannot update customer profile'
 );
 SELECT extensions.throws_ok(
-  $SELECT private.admin_update_customer_profile('b7777777-7777-4777-8777-777777777777','Unauthorized direct call',NULL)$,
+  $q$SELECT private.admin_update_customer_profile('b7777777-7777-4777-8777-777777777777','Unauthorized direct call',NULL)$q$,
   '42501','Primary Admin authorization required',
   'non-admin cannot bypass the public wrapper by calling the guarded private implementation'
 );
