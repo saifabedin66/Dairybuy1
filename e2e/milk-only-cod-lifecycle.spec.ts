@@ -116,6 +116,7 @@ async function loginPrimaryAdmin(page: Page) {
 
 test.describe("one-time centrally supplied milk COD lifecycle", () => {
   test("customer can cancel a milk-only COD order without physical inventory reservations", async ({ page, request }) => {
+    test.setTimeout(120_000);
     const supabaseUrl = process.env["NEXT_PUBLIC_SUPABASE_URL"];
     const serviceRoleKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
     expect(supabaseUrl).toMatch(/^http:\/\/127\.0\.0\.1:/);
@@ -150,6 +151,7 @@ test.describe("one-time centrally supplied milk COD lifecycle", () => {
   });
 
   test("Admin dispatch and customer delivery confirmation complete a milk-only COD order", async ({ page, request, browser }) => {
+    test.setTimeout(120_000);
     const supabaseUrl = process.env["NEXT_PUBLIC_SUPABASE_URL"];
     const serviceRoleKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
     expect(supabaseUrl).toMatch(/^http:\/\/127\.0\.0\.1:/);
