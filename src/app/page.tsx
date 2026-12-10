@@ -10,6 +10,7 @@ import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { HomeMilkConfigurator } from "@/components/milk/HomeMilkConfigurator";
 import { FirstOrderOfferBanner } from "@/components/home/FirstOrderOfferBanner";
 import { SubscriptionBanner } from "@/components/home/SubscriptionBanner";
+import { ServiceabilityChecker } from "@/components/serviceability/ServiceabilityChecker";
 import { buttonClasses } from "@/components/ui/button";
 import { loadStorefrontHomeData } from "@/lib/services/storefront-server";
 
@@ -137,6 +138,9 @@ export default async function Home() {
 
       {/* 4. Premium 3D Dairy Hero */}
       <HeroCarousel />
+
+      {/* Check delivery coverage before browsing the catalogue. */}
+      <ServiceabilityChecker />
 
       {/* 5. Category Discovery Grid */}
       {visibleCategories.length > 0 ? (
