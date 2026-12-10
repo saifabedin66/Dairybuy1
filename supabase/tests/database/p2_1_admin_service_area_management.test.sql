@@ -22,20 +22,21 @@ VALUES
  ('b1111111-1111-4111-8111-111111111111','authenticated','authenticated','p24-admin@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
  ('b2222222-2222-4222-8222-222222222222','authenticated','authenticated','p24-customer@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
-UPDATE public.user_roles SET role='admin'::public.user_role_enum WHERE user_id='b1111111-1111-4111-8111-111111111111';
+INSERT INTO public.user_roles(user_id, role) VALUES ('b1111111-1111-4111-8111-111111111111','admin'::public.user_role_enum)
+ON CONFLICT (user_id) DO UPDATE SET role=EXCLUDED.role;
 
 SELECT set_config('request.jwt.claim.sub','b1111111-1111-4111-8111-111111111111',true);
 SELECT set_config('request.jwt.claims','{"sub":"b1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
 
 SELECT extensions.lives_ok(
-  $$SELECT set_config('test.p21_area', public.admin_save_service_area('create',NULL,'p24-test-area','P24 Test Area','Kolkata','West Bengal','test',true,ARRAY['700101','700102'])::text, true)$$,
+  $$SELECT public.admin_save_service_area('create',NULL,'p24-test-area','P24 Test Area','Kolkata','West Bengal','test',true,ARRAY['700101','700102'])$$,
   'primary admin can create service area via audited RPC'
 );
 RESET ROLE;
 SELECT extensions.is((SELECT count(*)::int FROM public.service_areas WHERE code='p24-test-area' AND is_active),1,'service area row is persisted');
-SELECT extensions.is((SELECT count(*)::int FROM public.service_area_pincodes WHERE service_area_id=current_setting('test.p21_area')::uuid AND is_active),2,'active pincodes are persisted');
-SELECT extensions.is((SELECT count(*)::int FROM public.audit_logs WHERE entity_type='service_areas' AND entity_id=current_setting('test.p21_area') AND action='service_area.created'),1,'service area create writes audit log');
+SELECT extensions.is((SELECT count(*)::int FROM public.service_area_pincodes WHERE service_area_id=(SELECT id FROM public.service_areas WHERE code='p24-test-area') AND is_active),2,'active pincodes are persisted');
+SELECT extensions.is((SELECT count(*)::int FROM public.audit_logs WHERE entity_type='service_areas' AND entity_id=(SELECT id::text FROM public.service_areas WHERE code='p24-test-area') AND action='service_area.created'),1,'service area create writes audit log');
 
 SELECT set_config('request.jwt.claim.sub','b1111111-1111-4111-8111-111111111111',true);
 SELECT set_config('request.jwt.claims','{"sub":"b1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);

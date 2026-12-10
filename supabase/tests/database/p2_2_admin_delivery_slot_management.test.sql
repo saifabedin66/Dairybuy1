@@ -19,7 +19,8 @@ VALUES
  ('c1111111-1111-4111-8111-111111111111','authenticated','authenticated','p24-slot-admin@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
  ('c2222222-2222-4222-8222-222222222222','authenticated','authenticated','p24-slot-customer@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
-UPDATE public.user_roles SET role='admin'::public.user_role_enum WHERE user_id='c1111111-1111-4111-8111-111111111111';
+INSERT INTO public.user_roles(user_id, role) VALUES ('c1111111-1111-4111-8111-111111111111','admin'::public.user_role_enum)
+ON CONFLICT (user_id) DO UPDATE SET role=EXCLUDED.role;
 
 SELECT set_config('request.jwt.claim.sub','c1111111-1111-4111-8111-111111111111',true);
 SELECT set_config('request.jwt.claims','{"sub":"c1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
