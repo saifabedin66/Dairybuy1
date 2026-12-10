@@ -30,6 +30,8 @@ GROUP BY i.id
 ORDER BY i.id
 LIMIT 1;
 
+GRANT SELECT ON p46_context TO authenticated;
+
 SELECT extensions.ok(EXISTS(SELECT 1 FROM p46_context),
   'disposable database has an inventory row for opening-balance test');
 
