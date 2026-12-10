@@ -84,8 +84,8 @@ export function SiteFooter() {
         <nav aria-label="Legal policies" className="mt-8 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/15 pt-6 text-xs text-white/70">
           <Link href="/privacy-policy" className="hover:text-[#BAE6FD]">Privacy Policy</Link>
           <Link href="/terms-and-conditions" className="hover:text-[#BAE6FD]">Terms &amp; Conditions</Link>
-          <Link href="/refund-cancellation-policy" className="hover:text-[#BAE6FD]">Refund &amp; Cancellation</Link>
-          <Link href="/shipping-delivery-policy" className="hover:text-[#BAE6FD]">Shipping &amp; Delivery</Link>
+          <Link href="/refund-cancellation" className="hover:text-[#BAE6FD]">Refund &amp; Cancellation</Link>
+          <Link href="/shipping-delivery" className="hover:text-[#BAE6FD]">Shipping &amp; Delivery</Link>
         </nav>
         <div className="mt-6 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/70 sm:flex-row sm:items-center">
           <p>&copy; {new Date().getFullYear()} Dairybuy. Freshness delivered.</p>
