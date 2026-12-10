@@ -273,3 +273,71 @@ test.describe('Dairybuy customer checkout screen', () => {
     await expect(page.getByRole('button', { name: 'Place COD order' })).toBeDisabled();
   });
 });
+
+test.describe('Dairybuy customer order journey', () => {
+  test('customer places a COD order, sees its confirmation and cancels it from order history', async ({ page, request }) => {
+    await signupAndConfirm(page, request);
+    await createAddress(page, 'One-time Order E2E Customer');
+
+    // Seed the authenticated server cart without racing the mounted BagProvider.
+    const browserContext = page.context();
+    await page.close();
+    const cartSave = await browserContext.request.put(`${appOrigin}/api/cart`, {
+      data: {
+        items: [{
+          kind: 'catalogue',
+          productVariantId: 'ghee-red-cow-200ml',
+          quantity: 1,
+        }],
+      },
+    });
+    expect(cartSave.status()).toBe(200);
+    expect(responseBody(await cartSave.json())['success']).toBe(true);
+
+    const checkoutPage = await browserContext.newPage();
+    await checkoutPage.goto('/checkout');
+    await expect(checkoutPage.getByRole('heading', { name: 'Complete your order' })).toBeVisible();
+    await expect(checkoutPage.locator('input[name="checkout-address"]')).toHaveCount(1);
+    await checkoutPage.locator('input[name="checkout-address"]').first().check();
+    await checkoutPage.getByLabel('Delivery date').fill(tomorrowInKolkata());
+    await checkoutPage.locator('input[name="delivery-slot"]').first().check();
+
+    await checkoutPage.getByRole('button', { name: 'Review latest total' }).click();
+    await expect(checkoutPage.getByText('Delivering to', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByText('One-time Order E2E Customer')).toBeVisible();
+    await expect(checkoutPage.getByText('Asia/Kolkata', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByRole('button', { name: 'Place COD order' })).toBeEnabled();
+
+    await checkoutPage.getByRole('button', { name: 'Place COD order' }).click();
+    await expect(checkoutPage).toHaveURL(/\/orders\/[0-9a-f-]+(?:\?wallet=applied)?$/i);
+    await expect(checkoutPage.getByRole('heading', { name: 'Thanks, your order is placed!' })).toBeVisible();
+
+    const orderUrl = new URL(checkoutPage.url());
+    const orderId = orderUrl.pathname.split('/').filter(Boolean).at(-1);
+    expect(orderId).toMatch(/^[0-9a-f-]{36}$/i);
+    const orderNumber = (await checkoutPage.getByText(/^DBY-/).textContent())?.trim();
+    expect(orderNumber).toMatch(/^DBY-/);
+    await expect(checkoutPage.getByText('pending confirmation', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByText(/Cash on delivery · pending/)).toBeVisible();
+    await expect(checkoutPage.getByText('Total to pay on delivery', { exact: true })).toBeVisible();
+
+    const cartAfterOrder = await apiJson(checkoutPage, '/api/cart', 'GET');
+    expect(cartAfterOrder.status).toBe(200);
+    const clearedCart = responseBody(responseBody(cartAfterOrder.body)['data']);
+    expect(clearedCart['items']).toHaveLength(0);
+
+    await checkoutPage.goto('/account/orders');
+    await expect(checkoutPage.getByRole('heading', { name: 'My orders' })).toBeVisible();
+    await expect(checkoutPage.getByText(orderNumber!, { exact: true })).toBeVisible();
+    await checkoutPage.getByRole('button', { name: 'Cancel order' }).click();
+    await expect(checkoutPage.getByText('Cancellation deadline: 7 AM IST')).toBeVisible();
+    await checkoutPage.getByRole('button', { name: 'Confirm cancellation' }).click();
+    await expect(checkoutPage.getByRole('status')).toContainText('Order cancelled successfully.');
+
+    await checkoutPage.goto(`/orders/${encodeURIComponent(orderId!)}`);
+    await expect(checkoutPage.getByRole('heading', { name: 'This order was cancelled' })).toBeVisible();
+    await expect(checkoutPage.getByText('No payment due', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByText('cancelled', { exact: true })).toBeVisible();
+  });
+});
+
