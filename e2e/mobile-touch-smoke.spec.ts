@@ -8,13 +8,16 @@ test.describe("mobile storefront touch targets", () => {
     hasTouch: true,
   });
 
-  test("hero shows images only and crossfades automatically every five seconds", async ({ page }) => {
+  test("hero exposes one accessible Shop Now CTA and crossfades automatically every five seconds", async ({ page }) => {
     await page.goto("/");
     const hero = page.getByTestId("hero-image-carousel");
     await expect(hero).toBeVisible();
     await expect(hero.getByRole("button")).toHaveCount(0);
     await expect(hero.getByRole("heading")).toHaveCount(0);
-    await expect(hero.getByRole("link")).toHaveCount(0);
+    const shopNow = hero.getByRole("link", { name: /^Shop now:/i });
+    await expect(shopNow).toHaveCount(1);
+    await expect(shopNow).toBeVisible();
+    await expect(shopNow).toHaveAttribute("href", "/products");
     await expect(hero.locator("img")).toHaveCount(4);
     await expect(hero).toHaveAttribute("data-active-slide", "0");
     await expect.poll(async () => hero.getAttribute("data-active-slide"), { timeout: 7000 }).toBe("1");
