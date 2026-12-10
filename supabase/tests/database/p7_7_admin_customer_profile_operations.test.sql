@@ -1,6 +1,6 @@
 -- P7 customer profile operations: authorization, scope, and audit contract.
 BEGIN;
-SELECT extensions.plan(10);
+SELECT extensions.plan(14);
 
 SELECT extensions.ok(
   to_regprocedure('private.admin_update_customer_profile(uuid,text,text)') IS NOT NULL,
@@ -19,12 +19,29 @@ SELECT extensions.ok(
   'private updater pins an empty search_path'
 );
 SELECT extensions.ok(
+  (SELECT prosecdef FROM pg_proc WHERE oid='public.admin_update_customer_profile(uuid,text,text)'::regprocedure),
+  'public RPC wrapper is SECURITY DEFINER'
+);
+SELECT extensions.ok(
+  (SELECT proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.admin_update_customer_profile(uuid,text,text)'::regprocedure),
+  'public RPC wrapper pins an empty search_path'
+);
+SELECT extensions.ok(
+  pg_get_functiondef('public.admin_update_customer_profile(uuid,text,text)'::regprocedure)
+    LIKE '%private.admin_update_customer_profile%',
+  'public RPC wrapper delegates to the private implementation'
+);
+SELECT extensions.ok(
   has_function_privilege('authenticated','public.admin_update_customer_profile(uuid,text,text)','EXECUTE'),
   'authenticated role can invoke the guarded RPC'
 );
 SELECT extensions.ok(
   NOT has_function_privilege('anon','public.admin_update_customer_profile(uuid,text,text)','EXECUTE'),
   'anonymous role cannot invoke the RPC'
+);
+SELECT extensions.ok(
+  NOT has_function_privilege('service_role','public.admin_update_customer_profile(uuid,text,text)','EXECUTE'),
+  'service role cannot invoke the public RPC directly'
 );
 SELECT extensions.ok(
   NOT has_function_privilege('authenticated','private.admin_update_customer_profile(uuid,text,text)','EXECUTE'),
