@@ -18,6 +18,7 @@ type OrderRow = {
   payment_status: string;
   payment_method: string | null;
   total_paise: number;
+  wallet_applied_paise: number;
   delivery_date: string | null;
   delivery_slot_id: string;
   created_at: string;
@@ -45,7 +46,10 @@ function canCancel(order: OrderRow, slot: SlotRow | undefined) {
       order.delivery_date &&
       isDeliveryCancellationAllowed(order.delivery_date, slot.cancellation_deadline_time) &&
       order.payment_method === "cod" &&
-      order.payment_status === "pending" &&
+      (order.payment_status === "pending" ||
+        (order.payment_status === "captured" &&
+          order.wallet_applied_paise > 0 &&
+          order.total_paise === 0)) &&
       ["pending_confirmation", "confirmed", "processing"].includes(
         order.status,
       ),
@@ -64,7 +68,7 @@ export default async function CustomerOrderHistoryPage() {
   const { data: orderData, error } = await supabase
     .from("orders")
     .select(
-      "id,order_number,status,payment_status,payment_method,total_paise,delivery_date,delivery_slot_id,created_at",
+      "id,order_number,status,payment_status,payment_method,total_paise,wallet_applied_paise,delivery_date,delivery_slot_id,created_at",
     )
     .eq("customer_id", user.id)
     .eq("order_type", "one_time")
@@ -194,8 +198,15 @@ export default async function CustomerOrderHistoryPage() {
                         Total · {(order.payment_method ?? "Payment method pending").replaceAll("_", " ")}
                       </p>
                       <p className="mt-1 font-semibold text-[#141923] tabular-nums">
-                        {formatInr(order.total_paise)}
+                        {formatInr(order.total_paise + order.wallet_applied_paise)}
                       </p>
+                      {order.wallet_applied_paise > 0 ? (
+                        <p className="mt-0.5 text-xs text-[#4D596B]">
+                          {order.total_paise === 0
+                            ? "Paid from Dairybuy wallet"
+                            : `${formatInr(order.wallet_applied_paise)} paid from Dairybuy wallet`}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
 

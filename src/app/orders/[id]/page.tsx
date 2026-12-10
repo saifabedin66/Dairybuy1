@@ -95,14 +95,20 @@ export default async function OrderConfirmationPage({
             Dairybuy order confirmation
           </p>
           <h1 className="mt-2 text-3xl font-bold text-[#141923]">
-            Thanks, your order is placed!
+            {order.status === "cancelled"
+              ? "This order was cancelled"
+              : "Thanks, your order is placed!"}
           </h1>
           <p className="mt-2 text-sm text-[#4D596B]">
-            {order.status === "delivered"
-              ? "Your delivery is complete. Thank you for ordering with Dairybuy."
-              : order.status === "out_for_delivery"
-                ? "Your order is out for delivery. You can confirm once it has safely reached you."
-                : "Your order has been received and is awaiting confirmation by the Dairybuy team."}
+            {order.status === "cancelled"
+              ? order.payment_status === "captured"
+                ? "This order was cancelled."
+                : "This order was cancelled. No payment is due."
+              : order.status === "delivered"
+                ? "Your delivery is complete. Thank you for ordering with Dairybuy."
+                : order.status === "out_for_delivery"
+                  ? "Your order is out for delivery. You can confirm once it has safely reached you."
+                  : "Your order has been received and is awaiting confirmation by the Dairybuy team."}
           </p>
 
           <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-5">
@@ -183,15 +189,27 @@ export default async function OrderConfirmationPage({
                   {order.delivery_fee_paise === 0 ? "FREE" : formatInr(order.delivery_fee_paise)}
                 </dd>
               </div>
-              {order.wallet_applied_paise > 0 ? (
+              {order.wallet_applied_paise > 0 && order.status !== "cancelled" ? (
                 <div className="flex justify-between">
                   <dt className="text-[#4D596B]">Dairybuy wallet applied</dt>
                   <dd className="font-semibold tabular-nums">− {formatInr(order.wallet_applied_paise)}</dd>
                 </div>
               ) : null}
               <div className="flex justify-between text-base font-bold">
-                <dt>{order.wallet_applied_paise > 0 ? "Remaining COD payable" : "Total to pay on delivery"}</dt>
-                <dd className="tabular-nums">{formatInr(order.total_paise)}</dd>
+                <dt>
+                  {order.status === "cancelled"
+                    ? "Total"
+                    : order.wallet_applied_paise > 0
+                      ? "Remaining COD payable"
+                      : "Total to pay on delivery"}
+                </dt>
+                <dd className="tabular-nums">
+                  {formatInr(
+                    order.status === "cancelled"
+                      ? order.total_paise + order.wallet_applied_paise
+                      : order.total_paise,
+                  )}
+                </dd>
               </div>
             </dl>
           </div>
