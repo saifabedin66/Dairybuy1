@@ -14,13 +14,10 @@ export function CustomerActivityRealtimeStatus() {
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setState("unavailable");
-      return;
-    }
+    if (!supabase) return;
 
     let refreshPending = false;
-    let refreshTimer: ReturnType<typeof window.setTimeout> | null = null;
+    let refreshTimer: number | null = null;
     let disposed = false;
 
     const channel = supabase
