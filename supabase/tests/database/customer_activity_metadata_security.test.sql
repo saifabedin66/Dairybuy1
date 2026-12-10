@@ -13,7 +13,7 @@ VALUES
   'activity-customer-b@test.invalid','',now(),
   '{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
  ('e7010000-0000-4000-8000-000000000003','authenticated','authenticated',
-  'activity-admin@test.invalid','',now(),
+  'dairybuy@gmail.com','',now(),
   '{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
 
 UPDATE public.user_roles
@@ -44,75 +44,80 @@ SELECT extensions.ok(
   'approved source and empty metadata are accepted'
 );
 
-DO $test$
-DECLARE rejected boolean;
+CREATE FUNCTION pg_temp.activity_insert_rejected(
+  p_user_id uuid,
+  p_metadata jsonb,
+  p_expected_state text DEFAULT '23514'
+)
+RETURNS boolean
+LANGUAGE plpgsql
+AS $function$
 BEGIN
-  rejected := false;
-  BEGIN
-    INSERT INTO public.customer_activity_events(user_id,event_type,metadata)
-    VALUES ('e7010000-0000-4000-8000-000000000001','sign_in','{"email":"private@example.invalid"}');
-  EXCEPTION WHEN check_violation THEN rejected := true;
-  END;
-  PERFORM extensions.ok(rejected,'arbitrary contact metadata is rejected');
+  INSERT INTO public.customer_activity_events(user_id,event_type,metadata)
+  VALUES (p_user_id,'sign_in',p_metadata);
+  RETURN false;
+EXCEPTION
+  WHEN OTHERS THEN
+    RETURN SQLSTATE = p_expected_state;
+END;
+$function$;
 
-  rejected := false;
-  BEGIN
-    INSERT INTO public.customer_activity_events(user_id,event_type,metadata)
-    VALUES ('e7010000-0000-4000-8000-000000000001','sign_in','{"password":"secret"}');
-  EXCEPTION WHEN check_violation THEN rejected := true;
-  END;
-  PERFORM extensions.ok(rejected,'credential metadata is rejected');
-
-  rejected := false;
-  BEGIN
-    INSERT INTO public.customer_activity_events(user_id,event_type,metadata)
-    VALUES ('e7010000-0000-4000-8000-000000000001','sign_in','{"source":"unapproved_source"}');
-  EXCEPTION WHEN check_violation THEN rejected := true;
-  END;
-  PERFORM extensions.ok(rejected,'unapproved source labels are rejected');
-
-  rejected := false;
-  BEGIN
-    INSERT INTO public.customer_activity_events(user_id,event_type,metadata)
-    VALUES ('e7010000-0000-4000-8000-000000000001','sign_in','{"source":123}');
-  EXCEPTION WHEN check_violation THEN rejected := true;
-  END;
-  PERFORM extensions.ok(rejected,'non-string source labels are rejected');
-
-  rejected := false;
-  BEGIN
-    INSERT INTO public.customer_activity_events(user_id,event_type,metadata)
-    VALUES ('e7010000-0000-4000-8000-000000000001','sign_in',
-      jsonb_build_object('source',repeat('x',65)));
-  EXCEPTION WHEN check_violation THEN rejected := true;
-  END;
-  PERFORM extensions.ok(rejected,'source labels longer than 64 characters are rejected');
-
-  rejected := false;
-  BEGIN
-    INSERT INTO public.customer_activity_events(user_id,event_type,metadata)
-    VALUES ('e7010000-0000-4000-8000-000000000001','sign_in','"scalar"');
-  EXCEPTION WHEN check_violation THEN rejected := true;
-  END;
-  PERFORM extensions.ok(rejected,'non-object JSON metadata is rejected');
-
-  rejected := false;
-  BEGIN
-    INSERT INTO public.customer_activity_events(user_id,event_type,metadata)
-    VALUES ('e7010000-0000-4000-8000-000000000001','sign_in','["array"]');
-  EXCEPTION WHEN check_violation THEN rejected := true;
-  END;
-  PERFORM extensions.ok(rejected,'array JSON metadata is rejected');
-
-  rejected := false;
-  BEGIN
-    INSERT INTO public.customer_activity_events(user_id,event_type,metadata)
-    VALUES ('e7010000-0000-4000-8000-000000000001','sign_in','{"source":null}');
-  EXCEPTION WHEN check_violation THEN rejected := true;
-  END;
-  PERFORM extensions.ok(rejected,'null source labels are rejected');
-END
-$test$;
+SELECT extensions.ok(
+  pg_temp.activity_insert_rejected(
+    'e7010000-0000-4000-8000-000000000001',
+    '{"email":"private@example.invalid}'::jsonb
+  ),
+  'arbitrary contact metadata is rejected'
+);
+SELECT extensions.ok(
+  pg_temp.activity_insert_rejected(
+    'e7010000-0000-4000-8000-000000000001',
+    '{"password":"secret}'::jsonb
+  ),
+  'credential metadata is rejected'
+);
+SELECT extensions.ok(
+  pg_temp.activity_insert_rejected(
+    'e7010000-0000-4000-8000-000000000001',
+    '{"source":"unapproved_source}'::jsonb
+  ),
+  'unapproved source labels are rejected'
+);
+SELECT extensions.ok(
+  pg_temp.activity_insert_rejected(
+    'e7010000-0000-4000-8000-000000000001',
+    '{"source":123}'::jsonb
+  ),
+  'non-string source labels are rejected'
+);
+SELECT extensions.ok(
+  pg_temp.activity_insert_rejected(
+    'e7010000-0000-4000-8000-000000000001',
+    jsonb_build_object('source',repeat('x',65))
+  ),
+  'source labels longer than 64 characters are rejected'
+);
+SELECT extensions.ok(
+  pg_temp.activity_insert_rejected(
+    'e7010000-0000-4000-8000-000000000001',
+    '"scalar"'::jsonb
+  ),
+  'non-object JSON metadata is rejected'
+);
+SELECT extensions.ok(
+  pg_temp.activity_insert_rejected(
+    'e7010000-0000-4000-8000-000000000001',
+    '["array"]'::jsonb
+  ),
+  'array JSON metadata is rejected'
+);
+SELECT extensions.ok(
+  pg_temp.activity_insert_rejected(
+    'e7010000-0000-4000-8000-000000000001',
+    '{"source":null}'::jsonb
+  ),
+  'null source labels are rejected'
+);
 
 SELECT set_config('request.jwt.claim.sub','e7010000-0000-4000-8000-000000000001',true);
 SELECT set_config('request.jwt.claims',
@@ -133,18 +138,14 @@ SELECT extensions.is(
   'ordinary customer still cannot read timeline after self-insert'
 );
 
-DO $test$
-DECLARE rejected boolean;
-BEGIN
-  rejected := false;
-  BEGIN
-    INSERT INTO public.customer_activity_events(user_id,event_type,metadata)
-    VALUES ('e7010000-0000-4000-8000-000000000002','sign_in','{}'::jsonb);
-  EXCEPTION WHEN insufficient_privilege THEN rejected := true;
-  END;
-  PERFORM extensions.ok(rejected,'customer cannot insert activity for another user');
-END
-$test$;
+SELECT extensions.ok(
+  pg_temp.activity_insert_rejected(
+    'e7010000-0000-4000-8000-000000000002',
+    '{}'::jsonb,
+    '42501'
+  ),
+  'customer cannot insert activity for another user'
+);
 
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','e7010000-0000-4000-8000-000000000003',true);
