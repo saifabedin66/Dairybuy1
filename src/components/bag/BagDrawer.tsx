@@ -243,7 +243,7 @@ export function BagDrawer() {
                 <div className="flex items-center justify-between gap-4 border-t border-[#E2E8F0] pt-2 text-base">
                   <dt className="font-bold text-[#141923]">Total payable</dt>
                   <dd className="font-bold text-[#141923] tabular-nums">
-                    "Calculated at checkout"
+                    Calculated at checkout
                   </dd>
                 </div>
               </dl>
