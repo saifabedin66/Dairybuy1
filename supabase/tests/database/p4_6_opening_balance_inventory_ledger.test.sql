@@ -1,9 +1,18 @@
 -- P4.6 opening-balance movement is counted as physical on-hand stock.
 BEGIN;
-SELECT extensions.plan(3);
+SELECT extensions.plan(4);
 
 CREATE TEMP TABLE p46_context ON COMMIT DROP AS
 SELECT i.id AS inventory_id,
+       (
+         SELECT ur.user_id
+         FROM public.user_roles ur
+         JOIN auth.users au ON au.id=ur.user_id
+         WHERE ur.role='admin'
+           AND pg_catalog.lower(au.email)='dairybuy@gmail.com'
+           AND au.email_confirmed_at IS NOT NULL
+         LIMIT 1
+       ) AS admin_user_id,
        COALESCE(SUM(im.change_amount) FILTER (
          WHERE im.movement_type IN (
            'opening_balance','stock_receipt','spoilage','damage',
@@ -24,21 +33,16 @@ LIMIT 1;
 SELECT extensions.ok(EXISTS(SELECT 1 FROM p46_context),
   'disposable database has an inventory row for opening-balance test');
 
-INSERT INTO auth.users
-  (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
-VALUES
-  ('c4660000-0000-4000-8000-000000000001','authenticated','authenticated',
-   'dairybuy@gmail.com','',pg_catalog.now(),
-   '{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
-
-UPDATE public.user_roles SET role='admin'
-WHERE user_id='c4660000-0000-4000-8000-000000000001';
+SELECT extensions.ok(
+  EXISTS(SELECT 1 FROM p46_context WHERE admin_user_id IS NOT NULL),
+  'canonical verified Primary Admin exists in the disposable database'
+);
 
 INSERT INTO public.inventory_movements
   (inventory_id,change_amount,movement_type,reference_id,notes,created_by)
 SELECT inventory_id,7,'opening_balance','P4.6-opening-balance-test',
        'Disposable fixture: physical opening balance, not a vendor receipt',
-       'c4660000-0000-4000-8000-000000000001'::uuid
+       admin_user_id
 FROM p46_context;
 
 UPDATE public.inventory i
@@ -48,9 +52,12 @@ FROM p46_context c
 WHERE i.id=c.inventory_id;
 
 SELECT set_config('request.jwt.claim.sub',
-  'c4660000-0000-4000-8000-000000000001',true);
+  (SELECT admin_user_id::text FROM p46_context),true);
 SELECT set_config('request.jwt.claims',
-  '{"sub":"c4660000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+  pg_catalog.jsonb_build_object(
+    'sub',(SELECT admin_user_id::text FROM p46_context),
+    'role','authenticated'
+  )::text,true);
 SET LOCAL ROLE authenticated;
 
 SELECT extensions.is((
