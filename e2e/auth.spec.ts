@@ -208,6 +208,26 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
   });
 
+  test('mobile navigation logout submits before the menu unmounts', async ({ page, request }) => {
+    await signupAndConfirm(page, request);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Open navigation menu' }).click();
+
+    const mobileNavigation = page.getByRole('navigation', { name: 'Mobile navigation' });
+    const logoutButton = mobileNavigation.getByRole('button', { name: 'Logout' });
+    await expect(logoutButton).toBeVisible();
+
+    const logoutResponsePromise = page.waitForResponse((response) =>
+      response.url().endsWith('/auth/logout') && response.request().method() === 'POST',
+    );
+    await logoutButton.click();
+    const logoutResponse = await logoutResponsePromise;
+    expect(logoutResponse.status()).toBe(303);
+    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
+    const cartResponse = await page.request.get(`${appOrigin}/api/cart`);
+    expect(cartResponse.status()).toBe(401);
+  });
+
   test('login persists across reload and logout protects the account route', async ({ page, request }) => {
     const { email } = await signupAndConfirm(page, request);
 
