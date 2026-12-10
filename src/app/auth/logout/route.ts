@@ -10,6 +10,9 @@ const authCodeVerifierPattern = /^sb-.+-auth-token-code-verifier$/;
 
 export async function POST(request: NextRequest) {
   const cookieStore = await cookies();
+  const sessionCookieNames = cookieStore.getAll()
+    .map(({ name }) => name)
+    .filter((name) => authCookiePattern.test(name) || authCodeVerifierPattern.test(name));
 
   // Keep logout independent from the mobile menu's React state: the old
   // button closed and unmounted its own form on click before submission.
@@ -32,14 +35,12 @@ export async function POST(request: NextRequest) {
   // receives; this avoids relying on implicit cookie propagation when a
   // Route Handler returns a newly constructed redirect response.
   const response = NextResponse.redirect(new URL('/login?logged_out=1', request.url), 303);
-  for (const { name } of cookieStore.getAll()) {
-    if (authCookiePattern.test(name) || authCodeVerifierPattern.test(name)) {
-      response.cookies.set(name, '', {
-        path: '/',
-        maxAge: 0,
-        expires: new Date(0),
-      });
-    }
+  for (const name of sessionCookieNames) {
+    response.cookies.set(name, '', {
+      path: '/',
+      maxAge: 0,
+      expires: new Date(0),
+    });
   }
   response.headers.set('Cache-Control', 'no-store');
   return response;
