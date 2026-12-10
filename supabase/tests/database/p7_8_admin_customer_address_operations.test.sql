@@ -1,6 +1,6 @@
 -- P7 customer address operations: guarded CRUD, serviceability, defaults, audit and FK protection.
 BEGIN;
-SELECT extensions.plan(18);
+SELECT extensions.plan(19);
 
 SELECT extensions.ok(to_regprocedure('private.admin_manage_customer_address(text,uuid,uuid,text,text,text,text,text,text,text,text,text)') IS NOT NULL,'private address manager exists');
 SELECT extensions.ok(to_regprocedure('public.admin_manage_customer_address(text,uuid,uuid,text,text,text,text,text,text,text,text,text)') IS NOT NULL,'public RPC entry point exists');
@@ -20,6 +20,19 @@ SELECT extensions.ok(pg_get_functiondef('private.admin_manage_customer_address(t
 SELECT extensions.ok(pg_get_functiondef('private.admin_manage_customer_address(text,uuid,uuid,text,text,text,text,text,text,text,text,text)'::regprocedure) LIKE '%FOR UPDATE%' AND pg_get_functiondef('private.admin_manage_customer_address(text,uuid,uuid,text,text,text,text,text,text,text,text,text)'::regprocedure) LIKE '%profiles%','address mutations serialize on customer profile');
 SELECT extensions.ok(pg_get_functiondef('private.admin_manage_customer_address(text,uuid,uuid,text,text,text,text,text,text,text,text,text)'::regprocedure) LIKE '%replacement_default_selected%' AND pg_get_functiondef('private.admin_manage_customer_address(text,uuid,uuid,text,text,text,text,text,text,text,text,text)'::regprocedure) LIKE '%foreign_key_violation%','delete protects referenced addresses and selects replacement default');
 SELECT extensions.ok(EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.orders'::regclass AND confrelid='public.customer_addresses'::regclass AND confdeltype='r') AND EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='public.subscriptions'::regclass AND confrelid='public.customer_addresses'::regclass AND confdeltype='r'),'order and subscription address references use RESTRICT deletion');
+
+INSERT INTO auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+VALUES ('b8888888-8888-4888-8888-888888888888','authenticated','authenticated','p7-8-denied@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb)
+ON CONFLICT (id) DO NOTHING;
+SELECT set_config('request.jwt.claim.sub','b8888888-8888-4888-8888-888888888888',true);
+SELECT set_config('request.jwt.claims','{"sub":"b8888888-8888-4888-8888-888888888888","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+SELECT extensions.throws_ok(
+  $$SELECT public.admin_manage_customer_address('create','b8888888-8888-4888-8888-888888888888',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL)$$,
+  '42501','Primary Admin authorization required',
+  'non-admin authenticated caller cannot manage customer addresses'
+);
+RESET ROLE;
 
 SELECT * FROM extensions.finish();
 ROLLBACK;
