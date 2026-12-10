@@ -44,6 +44,7 @@ const groups = [
       { href: "/admin/catalogue", label: "Catalogue", short: "Catalogue", icon: Package },
       { href: "/admin/vendors", label: "Vendors", short: "Vendors", icon: Store },
       { href: "/admin/service-areas", label: "Service areas", short: "Areas", icon: MapPinned },
+      { href: "/admin/delivery-slots", label: "Delivery slots", short: "Slots", icon: Truck },
       { href: "/admin/pricing", label: "Pricing", short: "Pricing", icon: Tags },
       { href: "/admin/settings", label: "Settings", short: "Settings", icon: Settings },
     ],

@@ -1917,6 +1917,18 @@ export type Database = {
         }
         Returns: string
       }
+      admin_save_delivery_slot: {
+        Args: {
+          p_slot_id: string
+          p_label: string
+          p_start_time: string
+          p_end_time: string
+          p_order_cutoff_time: string
+          p_cancellation_deadline_time: string
+          p_is_active: boolean
+        }
+        Returns: string
+      }
       admin_update_customer_profile: {
         Args: {
           p_customer_id: string
