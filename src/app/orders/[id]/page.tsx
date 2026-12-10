@@ -101,9 +101,7 @@ export default async function OrderConfirmationPage({
           </h1>
           <p className="mt-2 text-sm text-[#4D596B]">
             {order.status === "cancelled"
-              ? order.payment_status === "captured"
-                ? "This order was cancelled."
-                : "This order was cancelled. No payment is due."
+              ? "This order will not be delivered."
               : order.status === "delivered"
                 ? "Your delivery is complete. Thank you for ordering with Dairybuy."
                 : order.status === "out_for_delivery"
