@@ -9,6 +9,18 @@ async function expectAccountRoute(page: Page) {
   await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/account');
 }
 
+async function logoutCustomer(page: Page) {
+  const logoutResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith('/auth/logout') && response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Logout' }).click();
+  const logoutResponse = await logoutResponsePromise;
+  expect(logoutResponse.status()).toBe(303);
+  await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
+  const cartResponse = await page.request.get(`${appOrigin}/api/cart`);
+  expect(cartResponse.status()).toBe(401);
+}
+
 function newTestEmail() {
   return `dairybuy-e2e+${randomUUID()}@example.test`;
 }
@@ -199,8 +211,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
   test('login persists across reload and logout protects the account route', async ({ page, request }) => {
     const { email } = await signupAndConfirm(page, request);
 
-    await page.getByRole('button', { name: 'Logout' }).click();
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
+    await logoutCustomer(page);
 
     await page.getByLabel('Email').fill(email);
     await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
@@ -212,8 +223,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await expectAccountRoute(page);
     await expect(page.getByText(email, { exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Logout' }).click();
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
+    await logoutCustomer(page);
     await page.goto('/account');
     await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/account');
   });
@@ -221,8 +231,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
   test('login returns the customer to the protected page that requested authentication', async ({ page, request }) => {
     const { email } = await signupAndConfirm(page, request);
 
-    await page.getByRole('button', { name: 'Logout' }).click();
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
+    await logoutCustomer(page);
 
     // Signed-out visit to a protected page must bounce to /login carrying ?next=.
     await page.goto('/checkout');
