@@ -14,9 +14,15 @@ export function CustomerActivityRealtimeStatus() {
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
+    if (!supabase) {
+      setState("unavailable");
+      return;
+    }
 
     let refreshPending = false;
+    let refreshTimer: ReturnType<typeof window.setTimeout> | null = null;
+    let disposed = false;
+
     const channel = supabase
       .channel("admin-customer-activity-live")
       .on(
@@ -27,15 +33,17 @@ export function CustomerActivityRealtimeStatus() {
           table: "customer_activity_events",
         },
         () => {
-          if (refreshPending) return;
+          if (disposed || refreshPending) return;
           refreshPending = true;
           router.refresh();
-          window.setTimeout(() => {
+          refreshTimer = window.setTimeout(() => {
             refreshPending = false;
+            refreshTimer = null;
           }, 750);
         },
       )
       .subscribe((status) => {
+        if (disposed) return;
         if (status === "SUBSCRIBED") {
           setState("connected");
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
@@ -46,6 +54,10 @@ export function CustomerActivityRealtimeStatus() {
       });
 
     return () => {
+      disposed = true;
+      if (refreshTimer !== null) {
+        window.clearTimeout(refreshTimer);
+      }
       void supabase.removeChannel(channel);
     };
   }, [router]);
