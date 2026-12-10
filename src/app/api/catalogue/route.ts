@@ -6,7 +6,7 @@ const VALID_CATEGORIES = new Set<ProductCategory>([
   "all", "milk", "canteen-milk", "ghee", "butter", "cheese", "doi", "firni",
 ]);
 
-const PUBLIC_CACHE_CONTROL = "public, s-maxage=15, stale-while-revalidate=60";
+const PUBLIC_CACHE_CONTROL = "public, s-maxage=15, must-revalidate";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
