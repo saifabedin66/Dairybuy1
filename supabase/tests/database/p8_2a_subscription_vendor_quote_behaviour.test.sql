@@ -7,6 +7,7 @@ CREATE TEMP TABLE p8_quote_context ON COMMIT DROP AS
 SELECT
   (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 1 AS seven_day_start,
   (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date + 10 AS thirty_day_start;
+GRANT SELECT ON p8_quote_context TO authenticated;
 
 INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
