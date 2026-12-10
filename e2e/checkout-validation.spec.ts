@@ -304,7 +304,7 @@ test.describe('Dairybuy customer order journey', () => {
 
     await checkoutPage.getByRole('button', { name: 'Review latest total' }).click();
     await expect(checkoutPage.getByText('Delivering to', { exact: true })).toBeVisible();
-    await expect(checkoutPage.getByText('One-time Order E2E Customer')).toBeVisible();
+    await expect(checkoutPage.getByText('One-time Order E2E Customer').last()).toBeVisible();
     await expect(checkoutPage.getByText('Asia/Kolkata', { exact: true })).toBeVisible();
     await expect(checkoutPage.getByRole('button', { name: 'Place COD order' })).toBeEnabled();
 
