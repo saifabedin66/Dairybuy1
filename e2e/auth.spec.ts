@@ -10,13 +10,14 @@ async function expectAccountRoute(page: Page) {
 }
 
 async function logoutCustomer(page: Page) {
+  const originBeforeLogout = new URL(page.url()).origin;
   const logoutResponsePromise = page.waitForResponse((response) =>
     response.url().endsWith('/auth/logout') && response.request().method() === 'POST',
   );
   await page.getByRole('button', { name: 'Logout' }).click();
   const logoutResponse = await logoutResponsePromise;
   expect(logoutResponse.status()).toBe(303);
-  await expect(page).toHaveURL((url) => url.pathname === '/login');
+  await expect(page).toHaveURL((url) => url.origin === originBeforeLogout && url.pathname === '/login');
   const cartResponse = await page.request.get(new URL('/api/cart', page.url()).toString());
   expect(cartResponse.status()).toBe(401);
 }
@@ -217,13 +218,14 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     const logoutButton = mobileNavigation.getByRole('button', { name: 'Logout' });
     await expect(logoutButton).toBeVisible();
 
+    const originBeforeLogout = new URL(page.url()).origin;
     const logoutResponsePromise = page.waitForResponse((response) =>
       response.url().endsWith('/auth/logout') && response.request().method() === 'POST',
     );
     await logoutButton.click();
     const logoutResponse = await logoutResponsePromise;
     expect(logoutResponse.status()).toBe(303);
-    await expect(page).toHaveURL((url) => url.pathname === '/login');
+    await expect(page).toHaveURL((url) => url.origin === originBeforeLogout && url.pathname === '/login');
     const cartResponse = await page.request.get(new URL('/api/cart', page.url()).toString());
     expect(cartResponse.status()).toBe(401);
   });
