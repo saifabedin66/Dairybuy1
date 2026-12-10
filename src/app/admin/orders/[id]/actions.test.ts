@@ -58,7 +58,7 @@ describe("transitionOrderAction", () => {
     });
   });
 
-  it("dispatches and assigns a one-time COD order in one atomic RPC", async () => {
+  it("dispatches and assigns a one-time COD order in one atomic RPC and refreshes customer order views", async () => {
     const result = await transitionOrderAction(
       { success: false, message: "" },
       form(),
@@ -75,6 +75,8 @@ describe("transitionOrderAction", () => {
     );
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/orders");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/orders/" + orderId);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/account/orders");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/orders/" + orderId);
   });
 
   it("uses the regular guarded transition RPC for non-dispatch status changes", async () => {
@@ -129,5 +131,6 @@ describe("transitionOrderAction", () => {
 
     expect(result.success).toBe(false);
     expect(rpcSpy).toHaveBeenCalledTimes(1);
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 });
