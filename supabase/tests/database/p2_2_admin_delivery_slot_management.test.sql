@@ -16,11 +16,10 @@ SELECT extensions.ok(NOT has_table_privilege('anon','public.delivery_slots','INS
 
 INSERT INTO auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
 VALUES
- ('c1111111-1111-4111-8111-111111111111','authenticated','authenticated','p24-slot-admin@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
+ ('c1111111-1111-4111-8111-111111111111','authenticated','authenticated','dairybuy@gmail.com','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
  ('c2222222-2222-4222-8222-222222222222','authenticated','authenticated','p24-slot-customer@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
-INSERT INTO public.user_roles(user_id, role) VALUES ('c1111111-1111-4111-8111-111111111111','admin'::public.user_role_enum)
-ON CONFLICT (user_id) DO UPDATE SET role=EXCLUDED.role;
+UPDATE public.user_roles SET role='admin'::public.user_role_enum WHERE user_id='c1111111-1111-4111-8111-111111111111';
 
 SELECT set_config('request.jwt.claim.sub','c1111111-1111-4111-8111-111111111111',true);
 SELECT set_config('request.jwt.claims','{"sub":"c1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
