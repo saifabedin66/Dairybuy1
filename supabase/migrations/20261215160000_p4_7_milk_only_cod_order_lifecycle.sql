@@ -8,8 +8,6 @@ DECLARE
   v_cancel_anchor text := $cancel_anchor$
   IF NOT EXISTS (SELECT 1 FROM public.inventory_movements im
     WHERE im.reference_id=p_order_id::text AND im.movement_type='order_reservation') THEN
-    RAISE EXCEPTION 'Order inventory reservation is missing; cancellation was not applied' USING ERRCODE = '23514';
-  END IF;
 $cancel_anchor$;
   v_cancel_replacement text := $cancel_replacement$
   IF NOT EXISTS (
@@ -25,8 +23,6 @@ $cancel_anchor$;
         AND im.movement_type = 'order_reservation'
     )
   ) THEN
-    RAISE EXCEPTION 'Order inventory reservation is missing; cancellation was not applied' USING ERRCODE = '23514';
-  END IF;
 $cancel_replacement$;
   v_cancel_loop_anchor text := '  FOR v_inventory IN';
   v_cancel_guard text := $cancel_guard$
