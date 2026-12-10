@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   BarChart3,
   Boxes,
+  MapPinned,
   ClipboardList,
   Package,
   Settings,
