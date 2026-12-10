@@ -111,13 +111,14 @@ test.describe("Primary Admin P3 mobile operations", () => {
     await page.goto("/admin");
     const menu = page.locator("header details");
     await menu.locator("summary").tap();
+    const originBeforeLogout = new URL(page.url()).origin;
     const logoutResponsePromise = page.waitForResponse((response) =>
       response.url().endsWith("/auth/logout") && response.request().method() === "POST",
     );
     await menu.getByRole("button", { name: "Sign out of Admin" }).click();
     const logoutResponse = await logoutResponsePromise;
     expect(logoutResponse.status()).toBe(303);
-    await expect(page).toHaveURL((url) => url.pathname === "/login");
+    await expect(page).toHaveURL((url) => url.origin === originBeforeLogout && url.pathname === "/login");
 
     await page.goto("/admin");
     await expect(page).toHaveURL((url) => url.pathname === "/admin/login" && url.searchParams.get("next") === "/admin");
