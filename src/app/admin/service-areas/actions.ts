@@ -6,7 +6,8 @@ function value(form:FormData,key:string):string{return String(form.get(key)??"")
 function checked(form:FormData,key:string):boolean{const raw=value(form,key).toLowerCase();return raw==="on"||raw==="true"||raw==="1";}
 export async function saveServiceAreaAction(_previous:ServiceAreaMutationState,form:FormData):Promise<ServiceAreaMutationState>{
  const id=value(form,"id"),code=value(form,"code").toLowerCase(),name=value(form,"name"),city=value(form,"city"),state=value(form,"state"),description=value(form,"description"),isActive=checked(form,"is_active");
- const parsedPincodes=value(form,"pincodes").split(/[\s,;]+/).map(pin=>pin.trim()).filter(Boolean);\n const pincodes=[...new Set(parsedPincodes)].sort();
+ const parsedPincodes=value(form,"pincodes").split(/[\s,;]+/).map(pin=>pin.trim()).filter(Boolean);
+ const pincodes=[...new Set(parsedPincodes)].sort();
  if((id&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code)||code.length>50||name.length<2||name.length>100||city.length<2||city.length>100||state.length<2||state.length>100||description.length>500||parsedPincodes.length!==pincodes.length||pincodes.length>100||(isActive&&pincodes.length===0)||pincodes.some(pin=>!/^[0-9]{6}$/.test(pin))){
   return {success:false,message:"Check the area details and enter unique six-digit pincodes. Active areas need at least one pincode."};
  }
