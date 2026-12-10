@@ -208,7 +208,7 @@ BEGIN
   IF v_handover.status IN ('accepted','disputed') THEN
     IF v_handover.reviewed_by_admin_id=v_actor
        AND v_handover.review_note IS NOT DISTINCT FROM v_reason
-       AND v_handover.status=CASE WHEN v_action='accept' THEN 'accepted' ELSE 'disputed' END THEN
+       AND v_handover.status=(CASE WHEN v_action='accept' THEN 'accepted' ELSE 'disputed' END) THEN
       RETURN QUERY SELECT v_handover.id,v_handover.status,true;
       RETURN;
     END IF;

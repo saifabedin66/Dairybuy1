@@ -50,7 +50,7 @@ BEGIN
 
   IF v_settlement.status IN ('activated','rejected') THEN
     IF v_settlement.reviewed_by_admin_id=v_actor
-       AND v_settlement.status=CASE WHEN v_decision='approve' THEN 'activated' ELSE 'rejected' END
+       AND v_settlement.status=(CASE WHEN v_decision='approve' THEN 'activated' ELSE 'rejected' END)
        AND v_settlement.decision_reason IS NOT DISTINCT FROM v_reason THEN
       RETURN QUERY SELECT v_settlement.id,v_settlement.status,v_settlement.wallet_transaction_id,
         v_settlement.vendor_change_id,pg_catalog.abs(v_settlement.total_difference_paise),true;
