@@ -87,22 +87,22 @@ VALUES
    4100,0,4100,'pending','cod',(pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date+1);
 
 INSERT INTO public.order_items
-  (order_id,product_variant_id,vendor_id,milk_type,quantity,quantity_litres,
-   unit_price_paise,delivery_fee_paise,product_name_snapshot,variant_name_snapshot,
-   vendor_name_snapshot,line_total_paise)
+  (order_id,product_variant_id,vendor_id,milk_type,quantity,unit_price_paise,
+   total_price_paise,quantity_litres,product_name_snapshot,variant_name_snapshot,
+   vendor_name_snapshot,delivery_fee_paise)
 VALUES
-  ('e7470000-0000-4000-8000-000000000020','milk-cow-500ml','healthy-haryana','cow',1,0.5,
-   4100,0,'Cow Milk','Cow Milk 500 ml','Healthy Haryana',4100),
-  ('e7470000-0000-4000-8000-000000000021','milk-cow-500ml','healthy-haryana','cow',1,0.5,
-   4100,0,'Cow Milk','Cow Milk 500 ml','Healthy Haryana',4100),
-  ('e7470000-0000-4000-8000-000000000022','milk-cow-500ml','healthy-haryana','cow',1,0.5,
-   4100,0,'Cow Milk','Cow Milk 500 ml','Healthy Haryana',4100),
-  ('e7470000-0000-4000-8000-000000000023','ghee-red-cow-200ml',NULL,NULL,1,NULL,
-   10000,0,'Ghee','Red Cow Ghee 200 ml','Dairybuy',10000),
-  ('e7470000-0000-4000-8000-000000000024','ghee-red-cow-200ml',NULL,NULL,1,NULL,
-   10000,0,'Ghee','Red Cow Ghee 200 ml','Dairybuy',10000),
-  ('e7470000-0000-4000-8000-000000000025','milk-cow-500ml','healthy-haryana','cow',1,0.5,
-   4100,0,'Cow Milk','Cow Milk 500 ml','Healthy Haryana',4100);
+  ('e7470000-0000-4000-8000-000000000020','milk-cow-500ml','healthy-haryana','cow',1,4100,
+   4100,0.5,'Cow Milk','Cow Milk 500 ml','Healthy Haryana',0),
+  ('e7470000-0000-4000-8000-000000000021','milk-cow-500ml','healthy-haryana','cow',1,4100,
+   4100,0.5,'Cow Milk','Cow Milk 500 ml','Healthy Haryana',0),
+  ('e7470000-0000-4000-8000-000000000022','milk-cow-500ml','healthy-haryana','cow',1,4100,
+   4100,0.5,'Cow Milk','Cow Milk 500 ml','Healthy Haryana',0),
+  ('e7470000-0000-4000-8000-000000000023','ghee-red-cow-200ml',NULL,NULL,1,10000,
+   10000,NULL,'Ghee','Red Cow Ghee 200 ml','Dairybuy',0),
+  ('e7470000-0000-4000-8000-000000000024','ghee-red-cow-200ml',NULL,NULL,1,10000,
+   10000,NULL,'Ghee','Red Cow Ghee 200 ml','Dairybuy',0),
+  ('e7470000-0000-4000-8000-000000000025','milk-cow-500ml','healthy-haryana','cow',1,4100,
+   4100,0.5,'Cow Milk','Cow Milk 500 ml','Healthy Haryana',0);
 
 -- Milk-only customer cancellation succeeds without any physical reservation.
 SELECT set_config('request.jwt.claim.sub','e7470000-0000-4000-8000-000000000001',true);
