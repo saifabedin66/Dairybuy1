@@ -812,7 +812,6 @@ jobs:
             FROM public.order_items oi
             JOIN public.orders o ON o.id=oi.order_id
             WHERE o.order_type='one_time' AND o.payment_method='cod'
-              AND o.delivery_address_snapshot->>'recipient_name'='COD E2E Recipient'
               AND o.delivery_address_snapshot->>'recipient_name'='COD E2E Recipient';
             IF item_count <> 3 THEN
               RAISE EXCEPTION 'Expected three persisted order items, found %', item_count;
@@ -850,10 +849,14 @@ jobs:
 
             SELECT count(*) INTO cancelled_count
             FROM public.orders
-            WHERE order_type='one_time' AND payment_method='cod' AND status='cancelled';
+            WHERE order_type='one_time' AND payment_method='cod'
+              AND delivery_address_snapshot->>'recipient_name'='COD E2E Recipient'
+              AND status='cancelled';
             SELECT count(*) INTO delivered_count
             FROM public.orders
-            WHERE order_type='one_time' AND payment_method='cod' AND status='delivered';
+            WHERE order_type='one_time' AND payment_method='cod'
+              AND delivery_address_snapshot->>'recipient_name'='COD E2E Recipient'
+              AND status='delivered';
             IF cancelled_count <> 2 OR delivered_count <> 1 THEN
               RAISE EXCEPTION 'Expected two cancelled and one delivered order; found cancelled %, delivered %',
                 cancelled_count, delivered_count;
@@ -947,7 +950,6 @@ jobs:
             FROM public.cod_collections c
             JOIN public.orders o ON o.id=c.order_id
             WHERE o.order_type='one_time' AND o.payment_method='cod'
-              AND o.delivery_address_snapshot->>'recipient_name'='COD E2E Recipient'
               AND o.delivery_address_snapshot->>'recipient_name'='COD E2E Recipient';
             IF cod_collection_count <> 1 THEN
               RAISE EXCEPTION 'Expected one Admin-recorded COD collection for the delivered order, found %', cod_collection_count;
