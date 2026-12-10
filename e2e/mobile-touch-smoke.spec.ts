@@ -14,7 +14,7 @@ test.describe("mobile storefront touch targets", () => {
     await expect(hero).toBeVisible();
     await expect(hero.getByRole("button")).toHaveCount(0);
     await expect(hero.getByRole("heading")).toHaveCount(0);
-    await expect(hero.getByRole("link")).toHaveCount(1);
+    await expect(hero.getByRole("link")).toHaveCount(0);
     await expect(hero.locator("img")).toHaveCount(4);
     await expect(hero).toHaveAttribute("data-active-slide", "0");
     await expect.poll(async () => hero.getAttribute("data-active-slide"), { timeout: 7000 }).toBe("1");
