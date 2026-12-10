@@ -219,6 +219,7 @@ export default async function AdminHomePage() {
             <ModuleLink href="/admin/catalogue" title="Catalogue" description="Manage product categories, products, variants, pack sizes and image references." icon={Package} />
             <ModuleLink href="/admin/vendors" title="Vendors" description="Manage internal supplier records and vendor-to-product mappings." icon={Store} />
             <ModuleLink href="/admin/service-areas" title="Service areas" description="Manage active delivery zones and their unique six-digit customer pincodes." icon={MapPinned} />
+            <ModuleLink href="/admin/delivery-slots" title="Delivery slots" description="Manage delivery windows, order cutoffs and cancellation deadlines in Asia/Kolkata time." icon={Truck} />
             <ModuleLink href="/admin/pricing" title="Vendor pricing" description="Review current and historical vendor rates and effective pricing." icon={Tags} />
             <ModuleLink href="/admin/inventory" title="Physical inventory" description="Record receipts, audited stock adjustments and review available and reserved stock. Milk remains outside this physical-stock ledger." icon={Boxes} />
             <ModuleLink href="/admin/cod" title="COD & cash" description="Review cash collection, verification, discrepancies and handover records." icon={Banknote} />

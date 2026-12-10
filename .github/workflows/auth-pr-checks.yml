@@ -236,6 +236,9 @@ jobs:
           src/app/admin/service-areas/actions.ts
           src/app/admin/service-areas/ServiceAreaForms.tsx
           src/app/admin/service-areas/page.tsx
+          src/app/admin/delivery-slots/actions.ts
+          src/app/admin/delivery-slots/DeliverySlotForm.tsx
+          src/app/admin/delivery-slots/page.tsx
           src/app/admin/customers/page.tsx
           'src/app/admin/customers/[id]/page.tsx'
           src/app/admin/customers/CustomerActivityRealtimeStatus.tsx
@@ -436,6 +439,8 @@ jobs:
         run: supabase test db supabase/tests/database/p7_5_app_settings_primary_admin_only.test.sql
       - name: Run P2.1 Primary Admin service-area management regression
         run: supabase test db supabase/tests/database/p2_1_admin_service_area_management.test.sql
+      - name: Run P2.2 Primary Admin delivery-slot management regression
+        run: supabase test db supabase/tests/database/p2_2_admin_delivery_slot_management.test.sql
       - name: Run P7.6 append-only audit log security regression
         run: supabase test db supabase/tests/database/p7_6_audit_logs_append_only.test.sql
       - name: Run Admin vendor pricing and primary product image security regression
