@@ -11,6 +11,7 @@ import {
   isValidServiceAreaId,
   type InventoryAdjustmentType,
 } from "@/lib/services/admin-inventory";
+import { invalidateStorefrontCatalogueCache } from "@/lib/services/storefront-cache";
 
 import type { Json } from "@/lib/supabase/types";
 
@@ -141,6 +142,7 @@ export async function receiveInventoryStockAction(
 
   revalidatePath("/admin/inventory");
   revalidatePath("/admin");
+  invalidateStorefrontCatalogueCache();
   return {
     success: true,
     message: receipt.was_replayed
@@ -241,6 +243,7 @@ export async function adjustInventoryStockAction(
 
   revalidatePath("/admin/inventory");
   revalidatePath("/admin");
+  invalidateStorefrontCatalogueCache();
   return {
     success: true,
     message: adjustment.was_replayed
