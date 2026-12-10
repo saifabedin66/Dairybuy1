@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 const mailpitApi = process.env['MAILPIT_API_URL'] ?? 'http://127.0.0.1:54324';
 const appOrigin = new URL(process.env['PLAYWRIGHT_BASE_URL'] ?? 'http://127.0.0.1:3000').origin;
 const password = 'Dairybuy-Checkout-E2E-Only-2026!';
+const supabaseUrl = process.env['NEXT_PUBLIC_SUPABASE_URL']!;
+const serviceRoleKey = process.env['SUPABASE_SERVICE_ROLE_KEY']!;
+const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
 
 type ApiResult = { status: number; body: unknown };
 
@@ -273,3 +277,113 @@ test.describe('Dairybuy customer checkout screen', () => {
     await expect(page.getByRole('button', { name: 'Place COD order' })).toBeDisabled();
   });
 });
+
+test.describe('Dairybuy customer order journey', () => {
+  test('customer places a COD order, sees its confirmation and cancels it from order history', async ({ page, request }) => {
+    await signupAndConfirm(page, request);
+    const addressId = await createAddress(page, 'COD E2E Recipient');
+
+    // The Phase 4 seed intentionally starts every inventory row at zero.
+    // Provision one unit only in this disposable local E2E database so the
+    // real order RPC exercises stock reservation rather than bypassing it.
+    const addressResult = await admin.from('customer_addresses')
+      .select('service_area_id').eq('id', addressId).single();
+    expect(addressResult.error).toBeNull();
+    expect(addressResult.data?.service_area_id).toBeTruthy();
+    const inventoryResult = await admin.from('inventory')
+      .select('id,available_stock,reserved_stock,safety_stock')
+      .eq('product_variant_id', 'ghee-red-cow-200ml')
+      .eq('service_area_id', addressResult.data!.service_area_id)
+      .single();
+    expect(inventoryResult.error).toBeNull();
+    if (!inventoryResult.data) throw new Error('The local E2E inventory fixture is missing.');
+    const originalAvailableStock = inventoryResult.data.available_stock;
+    const originalReservedStock = inventoryResult.data.reserved_stock;
+    const orderableStock = Math.max(
+      originalAvailableStock,
+      originalReservedStock + inventoryResult.data.safety_stock + 1,
+    );
+    const provisioned = await admin.from('inventory')
+      .update({ available_stock: orderableStock })
+      .eq('id', inventoryResult.data.id);
+    expect(provisioned.error).toBeNull();
+
+    // Seed the authenticated server cart without racing the mounted BagProvider.
+    const browserContext = page.context();
+    await page.close();
+    const cartSave = await browserContext.request.put(`${appOrigin}/api/cart`, {
+      data: {
+        items: [{
+          kind: 'catalogue',
+          productVariantId: 'ghee-red-cow-200ml',
+          quantity: 1,
+        }],
+      },
+    });
+    expect(cartSave.status()).toBe(200);
+    expect(responseBody(await cartSave.json())['success']).toBe(true);
+
+    const checkoutPage = await browserContext.newPage();
+    await checkoutPage.goto('/checkout');
+    await expect(checkoutPage.getByRole('heading', { name: 'Complete your order' })).toBeVisible();
+    await expect(checkoutPage.locator('input[name="checkout-address"]')).toHaveCount(1);
+    await checkoutPage.locator('input[name="checkout-address"]').first().check();
+    await checkoutPage.getByLabel('Delivery date').fill(tomorrowInKolkata());
+    await checkoutPage.getByRole('radio', { name: /Morning/ }).check();
+
+    await checkoutPage.getByRole('button', { name: 'Review latest total' }).click();
+    await expect(checkoutPage.getByText('Delivering to', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByText('COD E2E Recipient').last()).toBeVisible();
+    await expect(checkoutPage.getByText('Asia/Kolkata', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByRole('button', { name: 'Place COD order' })).toBeEnabled();
+
+    await checkoutPage.getByRole('button', { name: 'Place COD order' }).click();
+    await expect(checkoutPage).toHaveURL(/\/orders\/[0-9a-f-]+(?:\?wallet=applied)?$/i);
+    await expect(checkoutPage.getByRole('heading', { name: 'Thanks, your order is placed!' })).toBeVisible();
+
+    const orderUrl = new URL(checkoutPage.url());
+    const orderId = orderUrl.pathname.split('/').filter(Boolean).at(-1);
+    expect(orderId).toMatch(/^[0-9a-f-]{36}$/i);
+    const orderNumber = (await checkoutPage.getByText(/^DBY-/).textContent())?.trim();
+    expect(orderNumber).toMatch(/^DBY-/);
+    await expect(checkoutPage.getByText('pending confirmation', { exact: true }).first()).toBeVisible();
+    await expect(checkoutPage.getByText(/Cash on delivery · pending/)).toBeVisible();
+    await expect(checkoutPage.getByText('Total to pay on delivery', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByRole('heading', { name: 'Items ordered' })).toBeVisible();
+    await expect(checkoutPage.getByText(/Qty 1/)).toBeVisible();
+    await expect(checkoutPage.getByText(/Morning.*08:00.*11:00/)).toBeVisible();
+
+    const cartAfterOrder = await apiJson(checkoutPage, '/api/cart', 'GET');
+    expect(cartAfterOrder.status).toBe(200);
+    const clearedCart = responseBody(responseBody(cartAfterOrder.body)['data']);
+    expect(clearedCart['items']).toHaveLength(0);
+
+    await checkoutPage.goto('/account/orders');
+    await expect(checkoutPage.getByRole('heading', { name: 'My orders' })).toBeVisible();
+    await expect(checkoutPage.getByText(orderNumber!, { exact: true })).toBeVisible();
+    await checkoutPage.getByRole('button', { name: 'Cancel order' }).click();
+    await expect(checkoutPage.getByText('Cancellation deadline: 7 AM IST')).toBeVisible();
+    await checkoutPage.getByRole('button', { name: 'Confirm cancellation' }).click();
+    await expect(checkoutPage.getByRole('status')).toContainText('Order cancelled successfully.');
+
+    await checkoutPage.goto(`/orders/${encodeURIComponent(orderId!)}`);
+    await expect(checkoutPage.getByRole('heading', { name: 'This order was cancelled' })).toBeVisible();
+    await expect(checkoutPage.getByText('No payment due', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByText('cancelled', { exact: true }).first()).toBeVisible();
+
+    // Cancellation must release the reservation; restore the original local
+    // inventory fixture so this test leaves no state for later E2E cases.
+    const restored = await admin.from('inventory')
+      .update({ available_stock: originalAvailableStock })
+      .eq('id', inventoryResult.data.id);
+    expect(restored.error).toBeNull();
+    const finalInventory = await admin.from('inventory')
+      .select('available_stock,reserved_stock').eq('id', inventoryResult.data.id).single();
+    expect(finalInventory.error).toBeNull();
+    expect(finalInventory.data).toMatchObject({
+      available_stock: originalAvailableStock,
+      reserved_stock: originalReservedStock,
+    });
+  });
+});
+
