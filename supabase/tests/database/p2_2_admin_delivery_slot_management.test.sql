@@ -64,17 +64,12 @@ SELECT extensions.throws_ok(
   'invalid delivery window is rejected'
 );
 RESET ROLE;
-UPDATE public.delivery_slots SET is_active=false WHERE slot_code='evening_slot';
-SELECT set_config('request.jwt.claim.sub','c1111111-1111-4111-8111-111111111111',true);
-SELECT set_config('request.jwt.claims','{"sub":"c1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
-SET LOCAL ROLE authenticated;
 SELECT extensions.throws_ok(
-  $$SELECT public.admin_save_delivery_slot('00000000-0000-0000-0000-000000000011','Morning','08:00','11:00','07:00','07:00',false)$$,
+  'UPDATE public.delivery_slots SET is_active=false WHERE slot_code=''evening_slot''',
   '23514',
   NULL,
-  'last active slot cannot be deactivated'
+  'direct database writes cannot deactivate a finalized delivery slot'
 );
-RESET ROLE;
 
 SELECT set_config('request.jwt.claim.sub','c2222222-2222-4222-8222-222222222222',true);
 SELECT set_config('request.jwt.claims','{"sub":"c2222222-2222-4222-8222-222222222222","role":"authenticated"}',true);
