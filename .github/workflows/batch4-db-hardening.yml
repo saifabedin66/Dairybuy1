@@ -8,6 +8,7 @@ on:
       - "supabase/migrations/**"
       - "supabase/tests/database/batch4_*.test.sql"
       - "supabase/tests/database/batch5_*.test.sql"
+      - "supabase/tests/concurrency/subscription-refund-approval-concurrency.sh"
       - "supabase/config.toml"
       - ".github/scripts/**"
       - ".github/workflows/batch4-db-hardening.yml"
@@ -63,6 +64,9 @@ jobs:
       - name: Run Batch 4 first-order offer reselection regression
         run: supabase test db supabase/tests/database/batch4_first_order_offer_cancelled_reselection.test.sql
 
+      - name: Run Batch 4 stale orders UPDATE grant regression
+        run: supabase test db supabase/tests/database/batch4_d6_orders_update_grant_revoked.test.sql
+
       - name: Run Batch 4 primary Admin bootstrap regression
         run: supabase test db supabase/tests/database/batch4_primary_admin_bootstrap_fail_loud.test.sql
 
@@ -74,6 +78,13 @@ jobs:
 
       - name: Run Batch 5 generator catch-up regression
         run: supabase test db supabase/tests/database/batch5_generator_catchup.test.sql
+
+      - name: Install PostgreSQL client for concurrency harnesses
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Run S6/W3 subscription refund request and approval concurrency regression
+        shell: bash
+        run: bash supabase/tests/concurrency/subscription-refund-approval-concurrency.sh
 
       - name: Stop disposable local Supabase stack
         if: ${{ always() && !cancelled() }}
