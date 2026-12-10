@@ -57,5 +57,7 @@ export async function manageAdminCustomerAddressAction(formData: FormData) {
 
   revalidatePath(`/admin/customers/${customerId}`);
   revalidatePath("/admin/customers");
+  revalidatePath("/account");
+  revalidatePath("/checkout");
   redirect(returnPath + "success#customer-addresses");
 }
