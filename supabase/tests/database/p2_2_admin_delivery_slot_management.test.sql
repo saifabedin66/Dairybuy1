@@ -40,25 +40,25 @@ SELECT set_config('request.jwt.claim.sub','c1111111-1111-4111-8111-111111111111'
 SELECT set_config('request.jwt.claims','{"sub":"c1111111-1111-4111-8111-111111111111","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
 SELECT extensions.throws_ok(
-  $SELECT public.admin_save_delivery_slot('00000000-0000-0000-0000-000000000011','Morning','09:00','12:00','07:00','07:00',true)$,
+  'SELECT public.admin_save_delivery_slot(''00000000-0000-0000-0000-000000000011'',''Morning'',''09:00'',''12:00'',''07:00'',''07:00'',true)',
   '23514',
   NULL,
   'Primary Admin cannot change finalized morning delivery times'
 );
 SELECT extensions.throws_ok(
-  $SELECT public.admin_save_delivery_slot('00000000-0000-0000-0000-000000000012','Evening Plus','17:00','21:00','16:00','16:00',true)$,
+  'SELECT public.admin_save_delivery_slot(''00000000-0000-0000-0000-000000000012'',''Evening Plus'',''17:00'',''21:00'',''16:00'',''16:00'',true)',
   '23514',
   NULL,
   'Primary Admin cannot rename finalized delivery slots'
 );
 SELECT extensions.throws_ok(
-  $SELECT public.admin_save_delivery_slot('00000000-0000-0000-0000-000000000011','Morning','08:00','11:00','07:00','07:00',false)$,
+  'SELECT public.admin_save_delivery_slot(''00000000-0000-0000-0000-000000000011'',''Morning'',''08:00'',''11:00'',''07:00'',''07:00'',false)',
   '23514',
   NULL,
   'Primary Admin cannot deactivate a finalized delivery slot'
 );
 SELECT extensions.throws_ok(
-  $SELECT public.admin_save_delivery_slot('00000000-0000-0000-0000-000000000011','Bad','11:00','08:00','07:00','07:00',true)$,
+  'SELECT public.admin_save_delivery_slot(''00000000-0000-0000-0000-000000000011'',''Bad'',''11:00'',''08:00'',''07:00'',''07:00'',true)',
   '22023',
   NULL,
   'invalid delivery window is rejected'
