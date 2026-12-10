@@ -11,9 +11,9 @@ const authCodeVerifierPattern = /^sb-.+-auth-token-code-verifier$/;
 export async function POST(request: NextRequest) {
   const cookieStore = await cookies();
 
-  // Authentication cleanup must not depend on an activity-log insert. The
-  // previous Server Action awaited telemetry before signOut, so a slow
-  // customer_activity_events request could make Logout appear unresponsive.
+  // Keep logout independent from the mobile menu's React state: the old
+  // button closed and unmounted its own form on click before submission.
+  // Do not put awaited activity telemetry in this critical path.
   if (isServerSupabaseConfigured()) {
     try {
       const supabase = await createSupabaseServerClient();
