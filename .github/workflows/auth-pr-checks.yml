@@ -472,6 +472,8 @@ jobs:
         run: supabase test db supabase/tests/database/p4_5_inventory_reconciliation_behaviour.test.sql
       - name: Run P4.6 opening-balance inventory ledger regression
         run: supabase test db supabase/tests/database/p4_6_opening_balance_inventory_ledger.test.sql
+      - name: Run P4.7 milk-only COD order lifecycle regression
+        run: supabase test db supabase/tests/database/p4_7_milk_only_cod_order_lifecycle.test.sql
 
       - name: Run inventory reservation concurrency regression
         run: bash supabase/tests/concurrency/inventory-reservation-concurrency.sh
