@@ -445,6 +445,10 @@ jobs:
         run: supabase test db supabase/tests/database/p2_2_admin_delivery_slot_management.test.sql
       - name: Run P7.6 append-only audit log security regression
         run: supabase test db supabase/tests/database/p7_6_audit_logs_append_only.test.sql
+      - name: Run P7.7 Admin customer profile RPC security regression
+        run: supabase test db supabase/tests/database/p7_7_admin_customer_profile_operations.test.sql
+      - name: Run P7.8 Admin customer address RPC security regression
+        run: supabase test db supabase/tests/database/p7_8_admin_customer_address_operations.test.sql
       - name: Run Admin vendor pricing and primary product image security regression
         run: supabase test db supabase/tests/database/admin_vendor_price_write.test.sql
       - name: Run P4.2 physical receipt eligibility contract regression
