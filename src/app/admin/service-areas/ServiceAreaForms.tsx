@@ -51,7 +51,7 @@ export function ServiceAreaForm({ row }: { row?: ServiceAreaRow }) {
             <span className="flex size-8 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
               <MapPin aria-hidden="true" size={16} />
             </span>
-            <h3 className="text-base font-semibold text-slate-950">{row ? row.name : "New service area"}</h3>
+            <h3 className="text-base font-semibold text-slate-950">{row ? row.name : "Add service area"}</h3>
           </div>
           <p className="mt-2 text-xs leading-5 text-slate-500">
             {row ? `Code: ${row.code} · ${row.pincodes.length} active pincode${row.pincodes.length === 1 ? "" : "s"}` : "Create an active coverage area and assign its pincodes."}
