@@ -33,7 +33,7 @@ SELECT extensions.throws_ok(
   'non-admin authenticated caller cannot manage customer addresses'
 );
 SELECT extensions.throws_ok(
-  $SELECT private.admin_manage_customer_address('create','b8888888-8888-4888-8888-888888888888',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL)$,
+  $q$SELECT private.admin_manage_customer_address('create','b8888888-8888-4888-8888-888888888888',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL)$q$,
   '42501','Primary Admin authorization required',
   'non-admin cannot bypass the public wrapper by calling the guarded private implementation'
 );
