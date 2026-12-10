@@ -238,10 +238,10 @@ export function BagDrawer() {
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <dt className="text-[#4D596B]">Delivery fee</dt>
-                  <dd className="font-semibold text-[#141923]">FREE</dd>
+                  <dd className="font-semibold text-[#141923]">Calculated at checkout</dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 border-t border-[#E2E8F0] pt-2 text-base">
-                  <dt className="font-bold text-[#141923]">Total payable</dt>
+                  <dt className="font-bold text-[#141923]">Products subtotal</dt>
                   <dd className="font-bold text-[#141923] tabular-nums">
                     {hasCompletePrices ? formatInr(subtotalInr) : "Review at checkout"}
                   </dd>
