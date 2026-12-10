@@ -32,7 +32,7 @@ VALUES
 
 DROP INDEX IF EXISTS public.user_roles_single_admin_idx;
 
-UPDATE public.user_roles SET role='admin'::public.user_role_enum
+UPDATE public.user_roles SET role='operations_staff'::public.user_role_enum
 WHERE user_id='a8200000-0000-4000-8000-000000000003';
 UPDATE public.user_roles SET role='admin'::public.user_role_enum
 WHERE user_id='a8200000-0000-4000-8000-000000000004';
@@ -261,12 +261,12 @@ VALUES
    'a8200000-0000-4000-8000-000000000020',
    (SELECT today FROM p8_settlement_dates),
    '00000000-0000-0000-0000-000000000011',
-   'delivered','a8200000-0000-4000-8000-000000000003',pg_catalog.now());
+   'delivered','a8200000-0000-4000-8000-000000000004',pg_catalog.now());
 
 -- Assigned delivery staff records the exact amount after delivery.
-SELECT pg_catalog.set_config('request.jwt.claim.sub','a8200000-0000-4000-8000-000000000003',true);
+SELECT pg_catalog.set_config('request.jwt.claim.sub','a8200000-0000-4000-8000-000000000004',true);
 SELECT pg_catalog.set_config('request.jwt.claims',
-  '{"sub":"a8200000-0000-4000-8000-000000000003","role":"authenticated"}',true);
+  '{"sub":"a8200000-0000-4000-8000-000000000004","role":"authenticated","email":"dairybuy@gmail.com"}',true);
 SET LOCAL ROLE authenticated;
 
 INSERT INTO p8_collection_result
@@ -411,11 +411,11 @@ VALUES
    'a8200000-0000-4000-8000-000000000023',
    (SELECT disputed_start FROM p8_settlement_dates),
    '00000000-0000-0000-0000-000000000011',
-   'delivered','a8200000-0000-4000-8000-000000000003',pg_catalog.now());
+   'delivered','a8200000-0000-4000-8000-000000000004',pg_catalog.now());
 
-SELECT pg_catalog.set_config('request.jwt.claim.sub','a8200000-0000-4000-8000-000000000003',true);
+SELECT pg_catalog.set_config('request.jwt.claim.sub','a8200000-0000-4000-8000-000000000004',true);
 SELECT pg_catalog.set_config('request.jwt.claims',
-  '{"sub":"a8200000-0000-4000-8000-000000000003","role":"authenticated"}',true);
+  '{"sub":"a8200000-0000-4000-8000-000000000004","role":"authenticated","email":"dairybuy@gmail.com"}',true);
 SET LOCAL ROLE authenticated;
 
 INSERT INTO p8_disputed_collection_result
