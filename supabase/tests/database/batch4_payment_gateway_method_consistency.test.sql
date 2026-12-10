@@ -14,7 +14,7 @@ INSERT INTO public.customer_addresses
 VALUES
  ('b4200000-0000-4000-8000-000000000002','b4200000-0000-4000-8000-000000000001',
   '00000000-0000-0000-0000-000000000001','home','Batch 4 Payment','9000000042',
-  '42 Test Road','Kolkata','West Bengal','700042',true);
+  '42 Test Road','Kolkata','West Bengal','700046',true);
 
 INSERT INTO public.orders
  (id,customer_id,customer_address_id,service_area_id,delivery_slot_id,delivery_date,idempotency_key,

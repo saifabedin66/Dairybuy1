@@ -20,13 +20,13 @@ INSERT INTO public.customer_addresses
 VALUES
  ('b4210000-0000-4000-8000-000000000011','b4210000-0000-4000-8000-000000000001',
   '00000000-0000-0000-0000-000000000001','home','Batch 4 Offer Cancelled','9000000043',
-  '43 Test Road','Kolkata','West Bengal','700043',true),
+  '43 Test Road','Kolkata','West Bengal','700046',true),
  ('b4210000-0000-4000-8000-000000000012','b4210000-0000-4000-8000-000000000002',
   '00000000-0000-0000-0000-000000000001','home','Batch 4 Offer Live','9000000044',
-  '44 Test Road','Kolkata','West Bengal','700044',true),
+  '44 Test Road','Kolkata','West Bengal','700046',true),
  ('b4210000-0000-4000-8000-000000000013','b4210000-0000-4000-8000-000000000003',
   '00000000-0000-0000-0000-000000000001','home','Batch 4 Offer Failed','9000000045',
-  '45 Test Road','Kolkata','West Bengal','700045',true);
+  '45 Test Road','Kolkata','West Bengal','700046',true);
 
 INSERT INTO public.orders
  (id,customer_id,customer_address_id,service_area_id,delivery_slot_id,delivery_date,idempotency_key,
