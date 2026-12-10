@@ -8,7 +8,7 @@ SELECT extensions.ok(
   pg_catalog.strpos(pg_catalog.pg_get_functiondef(
     'private.cancel_customer_cod_order(uuid)'::regprocedure
   ), 'oi.milk_type IS NULL') > 0,
-  'customer cancellation requires reservation evidence only when non-milk order lines exist'
+  'customer cancellation skips reservation evidence only for non-empty all-milk orders'
 );
 SELECT extensions.ok(
   pg_catalog.strpos(pg_catalog.pg_get_functiondef(
