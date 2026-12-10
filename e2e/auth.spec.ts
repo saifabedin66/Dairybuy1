@@ -218,6 +218,28 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/account');
   });
 
+  test('login returns the customer to the protected page that requested authentication', async ({ page, request }) => {
+    const { email } = await signupAndConfirm(page, request);
+
+    await page.getByRole('button', { name: 'Logout' }).click();
+    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
+
+    // Signed-out visit to a protected page must bounce to /login carrying ?next=.
+    await page.goto('/checkout');
+    await expect(page).toHaveURL((url) =>
+      url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/checkout',
+    );
+
+    await page.getByLabel('Email').fill(email);
+    await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Login' }).click();
+
+    // signInAction must honor the hidden `next` field instead of always
+    // falling back to /account.
+    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/checkout');
+    await expect(page.getByRole('heading', { name: 'Complete your order' })).toBeVisible();
+  });
+
   test('session refresh keeps the customer authenticated after JWT expiry', async ({ page, request }) => {
     const { email } = await signupAndConfirm(page, request);
 
