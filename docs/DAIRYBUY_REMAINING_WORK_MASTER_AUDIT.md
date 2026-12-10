@@ -94,7 +94,7 @@ Status legend: `PENDING` = not implemented, `IN PROGRESS`, `BLOCKED` = dependenc
 | C4 | Order history shows `total_paise` only (wallet-paid orders read "₹0.00") and hides valid cancellation | P1 | **COMPLETE (Batch 1)** | `src/app/account/orders/page.tsx`; detail page at `src/app/orders/[id]/page.tsx` |
 | C5 | Cancelled-order detail still says "Thanks, your order is placed!"/"awaiting confirmation" | P2 | **COMPLETE (Batch 1)** | `src/app/orders/[id]/page.tsx` |
 | C6 | No PWA manifest/icons; sitemap/robots hardcode origin; reset/forgot-password indexable | P2 | **COMPLETE (Batch 2)** | `src/app/layout.tsx`; `src/app/sitemap.ts`; `src/app/robots.ts`; `src/app/manifest.ts`; `src/app/icon.svg` |
-| C7 | Storefront cache tags never invalidated by admin mutations (15s staleness) | P2 | PENDING (Batch 3) | `src/lib/services/storefront-server.ts` tags `storefront-catalogue`/`storefront-milk`; no `revalidateTag` anywhere; admin actions use `revalidatePath` only. Checkout still revalidates authoritative prices, so this is a freshness defect, not a pricing-authority defect. |
+| C7 | Storefront cache tags never invalidated by admin mutations (15s staleness) | P2 | **COMPLETE (Batch 3)** | `src/lib/services/storefront-server.ts` tags `storefront-catalogue`/`storefront-milk`; no `revalidateTag` anywhere; admin actions use `revalidatePath` only. Checkout still revalidates authoritative prices, so this is a freshness defect, not a pricing-authority defect. |
 
 ### 4.2 Subscription (Section B) — policy per locked decision #3
 
@@ -139,7 +139,7 @@ Positive controls confirmed: 197 `SECURITY DEFINER` sites all pair `SET search_p
 | A1 | Dashboard shows only 3 counts, no P7.2 KPI expansion | P2 | PENDING (Batch 6) | `src/app/admin/page.tsx:71-80` |
 | A2 | Settings writes (P7.6) intentionally not implemented; P7 exit criterion wording conflicts | P2 | **COMPLETE by decision** (stay read-only; wording to be reconciled in Batch 6) | commit `5aaaf0d`; `src/app/admin/settings/page.tsx` |
 | A3 | Audit-log viewer absent | P3 | Deferred (optional) | plan marks it optional |
-| A4 | Admin→customer cache invalidation (same as C7) | P2 | PENDING (Batch 3) | see C7 |
+| A4 | Admin→customer cache invalidation (same as C7) | P2 | **COMPLETE (Batch 3)** | see C7 |
 
 Reports (orders, subscriptions, products, deliveries, inventory, refunds-wallet, COD) and CSV exports **present and linked** from `/admin/reports`; settings inventory **present and read-only**. No missing report routes.
 
@@ -181,7 +181,7 @@ No production migration, deployment, DNS, or Hostinger change is part of any bat
 | 0 | `feat/rw-customer-correctness` (this branch) | Workspace recovery, this audit, baseline verification | **COMPLETE** |
 | 1 | `feat/rw-customer-correctness` → PR **#50** | C1 footer, C3 FAQ, C4 order history, C5 cancelled copy, C0 auth-return E2E | **COMPLETE — CI green** |
 | 2 | `feat/rw-customer-correctness` → PR **#50** | C2 product SSR metadata + sitemap, C6 PWA/robots | **COMPLETE — CI green** |
-| 3 | stacked/new | C7/A4 admin→customer `revalidateTag` | PENDING |
+| 3 | `feat/rw-customer-correctness` → PR **#50** | C7/A4 admin→customer cache invalidation (`updateTag`) | **COMPLETE — CI green** |
 | 4 | new (post-#49 coordination) | D1–D6, W1, W2 | PENDING |
 | 5 | new | S1–S6, W3 (policy per decision #3) | PENDING |
 | 6 | new | A1 dashboard KPIs, A2 wording closeout | PENDING |
@@ -198,3 +198,4 @@ Each batch: separate commits → PR → `verify`, `database-rbac`, `auth-e2e`, `
 | 2026-12-10 | 0 | `a1afd6e` | — | — | Recovery + audit + baseline green (lint 0 errors, tsc pass, 397 unit tests, 22 migration tests, build pass) |
 | 2026-12-10 | 1 | `3956258` `7d9f334` `0ca87a7` `742bdfc` `ee49634` `4968295` | #50 | Auth PR checks `48438995009` **success**; Storefront performance `48438994958` **success** | Footer/FAQ/order-history/auth-return E2E. Two CI iterations: first run failed on a duplicated cancelled-order string (strict mode), second on the changed cancelled-order total label; both root-caused and fixed without weakening assertions. |
 | 2026-12-10 | 2 | `1f09545` `6b69637` | #50 | Auth PR checks `48444202856` **success**; Storefront performance `48444202772` **success** | Product SSR/metadata/404, dynamic product sitemap, robots hardening, env-driven origin, manifest/icon, SEO E2E. First run failed because Batch 2 source edits were omitted from `1f09545`; root-caused from CI logs and fixed by committing the verified source diff in `6b69637`. |
+| 2026-12-10 | 3 | `0bc3c99` | #50 | Auth PR checks `48446518332` **success**; Storefront performance `48446518481` **success** | Admin catalogue/pricing/inventory mutations now expire `storefront-catalogue`/`storefront-milk` tags immediately via Next 16 `updateTag` (Server Actions; single-arg `revalidateTag` is deprecated). Shared constants/helpers in `src/lib/services/storefront-cache.ts` with unit tests (400 tests pass). |
