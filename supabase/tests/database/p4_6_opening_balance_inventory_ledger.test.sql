@@ -2,6 +2,32 @@
 BEGIN;
 SELECT extensions.plan(4);
 
+-- The database-RBAC workflow runs against a clean disposable Supabase stack,
+-- so provision the canonical Primary Admin fixture when it is absent. Reuse
+-- an existing canonical identity and never create a second Admin identity.
+-- The enclosing transaction rolls this fixture back after the assertions.
+INSERT INTO auth.users
+  (id,aud,role,email,encrypted_password,email_confirmed_at,
+   raw_app_meta_data,raw_user_meta_data)
+SELECT
+  'c4660000-0000-4000-8000-000000000001'::uuid,
+  'authenticated','authenticated','dairybuy@gmail.com','',
+  pg_catalog.now(),
+  '{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb
+WHERE NOT EXISTS (
+  SELECT 1 FROM auth.users WHERE pg_catalog.lower(email)='dairybuy@gmail.com'
+);
+
+UPDATE auth.users
+SET email_confirmed_at=COALESCE(email_confirmed_at,pg_catalog.now())
+WHERE pg_catalog.lower(email)='dairybuy@gmail.com';
+
+INSERT INTO public.user_roles (user_id,role)
+SELECT id,'admin'::public.user_role_enum
+FROM auth.users
+WHERE pg_catalog.lower(email)='dairybuy@gmail.com'
+ON CONFLICT (user_id,role) DO NOTHING;
+
 CREATE TEMP TABLE p46_context ON COMMIT DROP AS
 SELECT i.id AS inventory_id,
        (
