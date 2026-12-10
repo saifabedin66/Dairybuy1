@@ -223,6 +223,7 @@ export function BagDrawer() {
                     <p className="font-heading text-sm font-bold text-[#141923]">{giftSelection.milkType === "cow" ? "Cow Milk" : giftSelection.milkType === "buffalo" ? "Buffalo Milk" : "Canteen Milk"} · 250 ml</p>
                     <p className="text-xs text-[#4D596B]">Selected supplier: {giftSelection.vendorId === "canteen-milk-centre" ? "Canteen Milk Centre" : "Your chosen milk vendor"}</p>
                     <p className="mt-1 text-xs font-extrabold text-[#9D174D]">₹0{giftSelection.savingsPaise ? ` · You save ₹${(giftSelection.savingsPaise/100).toFixed(2).replace(/\.00$/, "")}` : ""} · Added with your first paid order</p>
+                    <Link href="/#milk-configurator" onClick={closeBag} className="mt-2 inline-block text-xs font-semibold text-[#0284C7] underline">Change vendor</Link>
                   </div>
                 </li>
               ) : null}
