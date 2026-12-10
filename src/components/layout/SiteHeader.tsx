@@ -8,7 +8,6 @@ import { useBag } from "@/components/bag/BagContext";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { Container } from "@/components/brand/Container";
 import { LocationStrip } from "@/components/layout/LocationStrip";
-import { signOutAction } from "@/app/auth/actions";
 
 const navItems = [
   { label: "Home", href: "/" },
@@ -143,7 +142,7 @@ export function SiteHeader() {
             })}
             {isAuthenticated ? (
               <>
-                <form action={signOutAction}>
+                <form action="/auth/logout" method="post">
                   <button
                     type="submit"
                     onClick={() => setMobileMenuOpen(false)}
