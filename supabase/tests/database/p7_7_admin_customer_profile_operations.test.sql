@@ -1,6 +1,6 @@
 -- P7 customer profile operations: authorization, scope, and audit contract.
 BEGIN;
-SELECT extensions.plan(15);
+SELECT extensions.plan(16);
 
 SELECT extensions.ok(to_regprocedure('private.admin_update_customer_profile(uuid,text,text)') IS NOT NULL,'private customer profile updater exists');
 SELECT extensions.ok(to_regprocedure('public.admin_update_customer_profile(uuid,text,text)') IS NOT NULL,'authenticated RPC entry point exists');
@@ -17,6 +17,19 @@ SELECT extensions.ok(NOT has_function_privilege('anon','private.admin_update_cus
 SELECT extensions.ok(NOT has_function_privilege('service_role','private.admin_update_customer_profile(uuid,text,text)','EXECUTE'),'service role has no direct private updater grant');
 SELECT extensions.ok(pg_get_functiondef('private.admin_update_customer_profile(uuid,text,text)'::regprocedure) LIKE '%private.is_admin_or_owner()%' AND pg_get_functiondef('private.admin_update_customer_profile(uuid,text,text)'::regprocedure) LIKE '%private.write_admin_audit_log%','private updater checks Primary Admin and writes audit history');
 SELECT extensions.ok(pg_get_functiondef('private.admin_update_customer_profile(uuid,text,text)'::regprocedure) LIKE '%SET full_name%' AND pg_get_functiondef('private.admin_update_customer_profile(uuid,text,text)'::regprocedure) LIKE '%phone =%' AND pg_get_functiondef('private.admin_update_customer_profile(uuid,text,text)'::regprocedure) NOT LIKE '%email =%','profile mutation is limited to name and phone, never email');
+
+INSERT INTO auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+VALUES ('b7777777-7777-4777-8777-777777777777','authenticated','authenticated','p7-7-denied@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb)
+ON CONFLICT (id) DO NOTHING;
+SELECT set_config('request.jwt.claim.sub','b7777777-7777-4777-8777-777777777777',true);
+SELECT set_config('request.jwt.claims','{"sub":"b7777777-7777-4777-8777-777777777777","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+SELECT extensions.throws_ok(
+  $$SELECT public.admin_update_customer_profile('b7777777-7777-4777-8777-777777777777','Unauthorized update',NULL)$$,
+  '42501','Primary Admin authorization required',
+  'non-admin authenticated caller cannot update customer profile'
+);
+RESET ROLE;
 
 SELECT * FROM extensions.finish();
 ROLLBACK;
