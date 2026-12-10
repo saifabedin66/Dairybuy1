@@ -84,9 +84,10 @@ test.describe("Primary Admin P3 mobile operations", () => {
     await details.locator("summary").tap();
     await expect(details.getByText(email!, { exact: true })).toBeVisible();
     await expect(details.getByRole("link", { name: "Home", exact: true })).toHaveAttribute("aria-current", "page");
-    for (const label of ["Orders", "Deliveries", "Reports", "Refunds", "COD cash", "Stock", "Customers", "Catalogue", "Vendors", "Pricing", "Settings"]) {
+    for (const label of ["Orders", "Deliveries", "Reports", "Refunds", "Settlements", "COD cash", "Stock", "Customers", "Catalogue", "Vendors", "Pricing", "Settings"]) {
       await expect(details.getByRole("link", { name: label, exact: true })).toBeVisible();
     }
+    await expect(details.getByRole("link", { name: "Settlements", exact: true })).toHaveAttribute("href", "/admin/subscription-vendor-settlements");
 
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
