@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getAdminContext } from "@/lib/services/admin-authorization";
+import { invalidateStorefrontCaches } from "@/lib/services/storefront-cache";
 
 export type PricingActionState = { success: boolean; message: string };
 const FAILED = "The vendor rate could not be saved. Refresh the page and try again.";
@@ -66,5 +67,6 @@ export async function setVendorPriceNowAction(
   revalidatePath("/admin/vendors");
   revalidatePath("/milk");
   revalidatePath("/products");
+  invalidateStorefrontCaches();
   return { success: true, message: "New rate applied now. Previous rate was retained in pricing history." };
 }

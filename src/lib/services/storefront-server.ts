@@ -1,6 +1,10 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { singleFlight } from "@/lib/services/singleflight";
+import {
+  STOREFRONT_CATALOGUE_TAG,
+  STOREFRONT_MILK_TAG,
+} from "@/lib/services/storefront-cache";
 import { getDatabaseCatalogue } from "@/lib/services/catalogue-db-service";
 import { toPublicCatalogueProduct } from "@/lib/services/catalogue-public";
 import {
@@ -36,7 +40,7 @@ const getCachedCatalogue = unstable_cache(
     return getDatabaseCatalogue(supabase, category);
   },
   ["dairybuy-public-catalogue-v1"],
-  { revalidate: STOREFRONT_CACHE_SECONDS, tags: ["storefront-catalogue"] },
+  { revalidate: STOREFRONT_CACHE_SECONDS, tags: [STOREFRONT_CATALOGUE_TAG] },
 );
 
 const getCachedMilkCatalogue = unstable_cache(
@@ -45,7 +49,7 @@ const getCachedMilkCatalogue = unstable_cache(
     return getDatabaseMilkCatalogue(supabase);
   },
   ["dairybuy-public-milk-catalogue-v1"],
-  { revalidate: STOREFRONT_CACHE_SECONDS, tags: ["storefront-milk"] },
+  { revalidate: STOREFRONT_CACHE_SECONDS, tags: [STOREFRONT_MILK_TAG] },
 );
 
 // Next's persistent cache handles reuse across requests. This in-process

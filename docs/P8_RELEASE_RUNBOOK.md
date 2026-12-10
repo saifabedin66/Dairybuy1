@@ -2,7 +2,7 @@
 
 **Status:** Prepared; NOT a production authorization  
 **Repository under review:** saifabedin66/Dairybuy1  
-**Release PR:** https://github.com/saifabedin66/Dairybuy1/pull/12  
+**Release PR:** https://github.com/saifabedin66/Dairybuy1/pull/50 (customer-correctness branch; supersedes original P8 PR #12)  
 **Target branch:** main  
 **Production domain:** dairybuy.com  
 **Production database:** Supabase Production (read-only during this P8 phase)
@@ -29,12 +29,28 @@ P8 changes include:
 - Transitive dev-tool dependency remediation: cross-spawn 7.1.1 and minimatch 11.0.10.
 - Dependency audit reporting and exact-head CI evidence.
 
+The customer-correctness branch (PR #50) additionally includes:
+- Customer history/FAQ/footer correctness and auth-return E2E coverage.
+- Product SSR metadata/404 handling, dynamic product sitemap, hardened robots, manifest/icon and env-driven site origin.
+- Immediate storefront cache invalidation from Admin catalogue/pricing/inventory mutations via Next 16 `updateTag`.
+- Database integrity hardening migrations (`20261211090000`–`20261211140000`) with dedicated pgTAP regressions: explicit RLS on five cash tables, wallet-ledger immutability, discount final-state enforcement, payment gateway/method consistency, cancelled first-order reselection, and fail-loud Primary Admin bootstrap.
+- Subscription correctness migration (`20261215090000`): pause/failure refund semantics, cancellation sweep, terminal-delivery completion counting and package-collection exclusion of cancelled/failed orders, with dedicated pgTAP regressions.
+- Deferred hardening closeout (`20261215100000`): revokes the stale authenticated `UPDATE` grant on `public.orders`; D5 duplicate/double-timestamp filenames are documented-only. The DB-hardening workflow also runs a two-connection refund request/approval concurrency harness (S6/W3).
+- Admin dashboard "Today at a glance" KPIs from existing Primary-Admin reporting RPCs.
+
 Product/business invariants remain unchanged: centrally managed dairy inventory, one Primary Admin, COD-only checkout, no Razorpay, customer isolation, authoritative server-side pricing and existing delivery/cancellation policy.
 
 ## 3. Migration manifest and database gate
 
-The reviewed branch contains **111** timestamped SQL migration files. Latest migration:
-- 20261208090000_p7_3_inventory_refunds_wallet_reporting.sql
+The reviewed branch contains **134** timestamped SQL migration files (including merged P8.2 PR #49 on `main`). Latest migration:
+- 20261215100000_d6_revoke_stale_orders_update_grant.sql
+
+The manifest validator confirms all versions are unique and ordered. The last migration bundle added:
+- `20261211090000`–`20261211140000` (Batch 4 database integrity hardening)
+- `20261215090000` (Batch 5 subscription correctness)
+- `20261215100000` (D6 stale orders UPDATE grant revoke)
+
+Batch 4/5 regressions run in the dedicated `DB hardening regressions` workflow (`.github/workflows/batch4-db-hardening.yml`) against a disposable local stack, separate from the shared P8.2 files. Re-run the count/latest check on the exact reviewed commit rather than relying on this paragraph.
 
 Generate the authoritative ordered manifest from the exact reviewed commit:
 
@@ -89,7 +105,7 @@ Before deployment, compare the complete desired key set with the project's prote
 ## 5. Approved rollout sequence (future; separate owner authorization required)
 
 1. Confirm canonical Git repository and correct Hostinger Git integration. Preserve the current deployment as rollback reference.
-2. Confirm final PR #12 head SHA and exact green Auth PR checks, database/RBAC, auth E2E and Storefront performance checks.
+2. Confirm final PR #50 head SHA and exact green Auth PR checks, database/RBAC, DB hardening regressions, auth E2E, load smoke and Storefront performance checks.
 3. Review full PR diff, dependency scan, migration manifest, runbook, and any outstanding advisories.
 4. Take/verify a restorable Production database backup and record the recovery owner and restore procedure.
 5. Run the read-only Production migration parity audit; inspect exact pending versions and schema state.
@@ -119,6 +135,10 @@ Before deployment, compare the complete desired key set with the project's prote
 - [ ] Admin orders, COD reconciliation, inventory, reports, CSV exports, refunds/wallet and Settings inventory load.
 - [ ] CSV exports use correct date filters and do not expose customer secrets or cross-customer data.
 - [ ] Subscription delivery queue and existing lifecycle checks remain healthy.
+- [ ] Pausing a subscription does not create a refundable skipped day; resume extends the plan without a double benefit.
+- [ ] Cancelling a subscription refunds only past failed/undelivered days and does not refund paused days.
+- [ ] Prepaid package collection is refused for cancelled/failed/empty order sets.
+- [ ] Admin dashboard "Today at a glance" KPIs match the date-filtered Reports totals for the Kolkata business date.
 - [ ] No service-role key appears in browser bundles, page source, client requests or logs.
 - [ ] Runtime logs contain no new unhandled redirect/network failures or unexpected RPC/database errors.
 - [ ] Read-only migration parity report matches the approved migration state.

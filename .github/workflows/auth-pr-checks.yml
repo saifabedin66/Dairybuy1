@@ -100,7 +100,7 @@ jobs:
 
 
       - name: Validate CI helper shell syntax
-        run: bash -n .github/scripts/start-supabase-with-retry.sh .github/scripts/test-start-supabase-with-retry.sh supabase/tests/concurrency/subscription-delivery-generation-concurrency.sh
+        run: bash -n .github/scripts/start-supabase-with-retry.sh .github/scripts/test-start-supabase-with-retry.sh supabase/tests/concurrency/subscription-delivery-generation-concurrency.sh supabase/tests/concurrency/subscription-refund-approval-concurrency.sh
 
       - name: Test bounded Supabase startup retry contract
         run: bash .github/scripts/test-start-supabase-with-retry.sh

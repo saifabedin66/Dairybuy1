@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
-
-const siteUrl = "https://dairybuy.com";
+import { getPublicSiteUrl } from "@/lib/site-url";
 
 export default function robots(): MetadataRoute.Robots {
+  const siteUrl = getPublicSiteUrl();
+
   return {
     rules: [
       {
@@ -16,6 +17,8 @@ export default function robots(): MetadataRoute.Robots {
           "/api/",
           "/login",
           "/signup",
+          "/forgot-password",
+          "/reset-password",
         ],
       },
     ],

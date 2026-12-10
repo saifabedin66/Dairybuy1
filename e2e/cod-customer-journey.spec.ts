@@ -294,7 +294,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
         total_paise: beforeCancellation.data!.total_paise,
         delivery_address_snapshot_source: beforeCancellation.data!.delivery_address_snapshot_source,
       });
-      const totalPayable = page.getByText("Total to pay on delivery", { exact: true }).locator("..").getByRole("definition");
+      const totalPayable = page.getByText("Total", { exact: true }).locator("..").getByRole("definition");
       await expect(totalPayable).toHaveText(formatInr(order!.total_paise));
 
       const { data: orderItems, error: itemsError } = await service

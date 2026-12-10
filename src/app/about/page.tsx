@@ -16,6 +16,9 @@ export const metadata: Metadata = {
       "A centrally managed dairy business: local milk vendors, Misti Doi, Tok Doi, ghee, butter, cheese and Firni in Kolkata.",
     type: "website",
   },
+  alternates: {
+    canonical: "/about",
+  },
 };
 
 const commitments = [
