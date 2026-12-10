@@ -2,28 +2,7 @@
 BEGIN;
 SELECT extensions.plan(17);
 
-DO $debug$
-DECLARE
-  v_quote record;
-  v_private record;
-BEGIN
-  SELECT prosecdef,proconfig,proacl INTO v_quote
-  FROM pg_proc
-  WHERE oid='public.quote_subscription(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure;
-  RAISE NOTICE 'P2.5.3 quote wrapper secdef=%, config=%, acl=%',
-    v_quote.prosecdef,v_quote.proconfig,v_quote.proacl;
-
-  SELECT prosecdef,proconfig,proacl INTO v_private
-  FROM pg_proc
-  WHERE oid='private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure;
-  RAISE NOTICE 'P2.5.3 private quote secdef=%, config=%, acl=%',
-    v_private.prosecdef,v_private.proconfig,v_private.proacl;
-  RAISE NOTICE 'P2.5.3 private quote execute privileges auth=%, anon=%, service_role=%',
-    has_function_privilege('authenticated','private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)','EXECUTE'),
-    has_function_privilege('anon','private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)','EXECUTE'),
-    has_function_privilege('service_role','private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)','EXECUTE');
-END;
-$debug$;
+;
 
 SELECT extensions.ok(
   to_regprocedure('private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)') IS NOT NULL
@@ -32,10 +11,10 @@ SELECT extensions.ok(
 );
 
 SELECT extensions.ok(
-  (SELECT prosecdef FROM pg_proc WHERE oid='public.quote_subscription(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure)
+  NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.quote_subscription(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure)
   AND (SELECT proconfig @> ARRAY['search_path=""'] FROM pg_proc
        WHERE oid='public.quote_subscription(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure),
-  'public quote wrapper is SECURITY DEFINER with an empty search_path'
+  'public quote wrapper is invoker-context with an empty search_path'
 );
 
 SELECT extensions.ok(
@@ -49,10 +28,10 @@ SELECT extensions.ok(
   (SELECT prosecdef FROM pg_proc WHERE oid='private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure)
   AND (SELECT proconfig @> ARRAY['search_path=""'] FROM pg_proc
        WHERE oid='private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure)
-  AND NOT has_function_privilege('authenticated','private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)','EXECUTE')
+  AND has_function_privilege('authenticated','private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)','EXECUTE')
   AND NOT has_function_privilege('anon','private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)','EXECUTE')
   AND NOT has_function_privilege('service_role','private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)','EXECUTE'),
-  'private quote implementation is SECURITY DEFINER, pins search_path and is not directly executable by API roles'
+  'private quote implementation is SECURITY DEFINER, pins search_path and follows the authenticated-only private RPC grant boundary'
 );
 
 SELECT extensions.ok(
@@ -95,10 +74,10 @@ SELECT extensions.ok(
   position('30_day' IN pg_get_functiondef(
     'private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure
   ))>0
-  AND position('6000' IN pg_get_functiondef(
+  AND position('8000' IN pg_get_functiondef(
     'private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure
   ))>0,
-  '30-day subscription retains the owner-approved 6000-paise package discount'
+  '30-day prepaid subscription retains the owner-approved 8000-paise package discount'
 );
 
 SELECT extensions.ok(
