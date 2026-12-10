@@ -346,7 +346,7 @@ test.describe('Dairybuy customer order journey', () => {
     expect(orderId).toMatch(/^[0-9a-f-]{36}$/i);
     const orderNumber = (await checkoutPage.getByText(/^DBY-/).textContent())?.trim();
     expect(orderNumber).toMatch(/^DBY-/);
-    await expect(checkoutPage.getByText('pending confirmation', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByText('pending confirmation', { exact: true }).first()).toBeVisible();
     await expect(checkoutPage.getByText(/Cash on delivery · pending/)).toBeVisible();
     await expect(checkoutPage.getByText('Total to pay on delivery', { exact: true })).toBeVisible();
     await expect(checkoutPage.getByRole('heading', { name: 'Items ordered' })).toBeVisible();
