@@ -65,21 +65,21 @@ $function$;
 SELECT extensions.ok(
   pg_temp.activity_insert_rejected(
     'e7010000-0000-4000-8000-000000000001',
-    '{"email":"private@example.invalid}'::jsonb
+    '{"email":"private@example.invalid"}'::jsonb
   ),
   'arbitrary contact metadata is rejected'
 );
 SELECT extensions.ok(
   pg_temp.activity_insert_rejected(
     'e7010000-0000-4000-8000-000000000001',
-    '{"password":"secret}'::jsonb
+    '{"password":"secret"}'::jsonb
   ),
   'credential metadata is rejected'
 );
 SELECT extensions.ok(
   pg_temp.activity_insert_rejected(
     'e7010000-0000-4000-8000-000000000001',
-    '{"source":"unapproved_source}'::jsonb
+    '{"source":"unapproved_source"}'::jsonb
   ),
   'unapproved source labels are rejected'
 );
