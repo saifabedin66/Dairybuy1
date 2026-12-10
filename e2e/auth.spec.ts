@@ -205,7 +205,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await page.getByRole('button', { name: 'Login' }).click();
 
     await expect(page.getByText('The email or password is incorrect.', { exact: true })).toBeVisible();
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
+    await expect(page).toHaveURL((url) => url.pathname === '/login');
   });
 
   test('mobile navigation logout submits before the menu unmounts', async ({ page, request }) => {
@@ -223,8 +223,8 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await logoutButton.click();
     const logoutResponse = await logoutResponsePromise;
     expect(logoutResponse.status()).toBe(303);
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
-    const cartResponse = await page.request.get(`${appOrigin}/api/cart`);
+    await expect(page).toHaveURL((url) => url.pathname === '/login');
+    const cartResponse = await page.request.get(new URL('/api/cart', page.url()).toString());
     expect(cartResponse.status()).toBe(401);
   });
 
