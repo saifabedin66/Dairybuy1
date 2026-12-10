@@ -281,7 +281,7 @@ test.describe('Dairybuy customer checkout screen', () => {
 test.describe('Dairybuy customer order journey', () => {
   test('customer places a COD order, sees its confirmation and cancels it from order history', async ({ page, request }) => {
     await signupAndConfirm(page, request);
-    const addressId = await createAddress(page, 'One-time Order E2E Customer');
+    const addressId = await createAddress(page, 'COD E2E Recipient');
 
     // The Phase 4 seed intentionally starts every inventory row at zero.
     // Provision one unit only in this disposable local E2E database so the
