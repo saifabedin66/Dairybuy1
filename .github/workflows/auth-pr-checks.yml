@@ -791,16 +791,16 @@ jobs:
             SELECT count(*) INTO order_count
             FROM public.orders
             WHERE order_type='one_time' AND payment_method='cod';
-            IF order_count <> 2 THEN
-              RAISE EXCEPTION 'Expected two real one-time COD orders, found %', order_count;
+            IF order_count <> 3 THEN
+              RAISE EXCEPTION 'Expected three real one-time COD orders, found %', order_count;
             END IF;
 
             SELECT count(*) INTO item_count
             FROM public.order_items oi
             JOIN public.orders o ON o.id=oi.order_id
             WHERE o.order_type='one_time' AND o.payment_method='cod';
-            IF item_count <> 2 THEN
-              RAISE EXCEPTION 'Expected two persisted order items, found %', item_count;
+            IF item_count <> 3 THEN
+              RAISE EXCEPTION 'Expected three persisted order items, found %', item_count;
             END IF;
 
             SELECT count(*) INTO payment_count
@@ -808,8 +808,8 @@ jobs:
             JOIN public.orders o ON o.id=p.order_id
             WHERE o.order_type='one_time' AND o.payment_method='cod'
               AND p.gateway='cod' AND p.method='cod';
-            IF payment_count <> 2 THEN
-              RAISE EXCEPTION 'Expected two COD payment records, found %', payment_count;
+            IF payment_count <> 3 THEN
+              RAISE EXCEPTION 'Expected three COD payment records, found %', payment_count;
             END IF;
 
             SELECT count(*) INTO pending_payment_count
@@ -817,8 +817,8 @@ jobs:
             JOIN public.orders o ON o.id=p.order_id
             WHERE o.order_type='one_time' AND o.payment_method='cod'
               AND o.status='cancelled' AND p.gateway='cod' AND p.method='cod' AND p.status='pending';
-            IF pending_payment_count <> 1 THEN
-              RAISE EXCEPTION 'Expected one pending COD payment for the cancelled order, found %', pending_payment_count;
+            IF pending_payment_count <> 2 THEN
+              RAISE EXCEPTION 'Expected two pending COD payments for the cancelled orders, found %', pending_payment_count;
             END IF;
 
             SELECT count(*) INTO captured_payment_count
@@ -836,8 +836,8 @@ jobs:
             SELECT count(*) INTO delivered_count
             FROM public.orders
             WHERE order_type='one_time' AND payment_method='cod' AND status='delivered';
-            IF cancelled_count <> 1 OR delivered_count <> 1 THEN
-              RAISE EXCEPTION 'Expected one cancelled and one delivered order; found cancelled %, delivered %',
+            IF cancelled_count <> 2 OR delivered_count <> 1 THEN
+              RAISE EXCEPTION 'Expected two cancelled and one delivered order; found cancelled %, delivered %',
                 cancelled_count, delivered_count;
             END IF;
 
@@ -855,15 +855,15 @@ jobs:
             JOIN public.orders o ON o.id=h.order_id
             WHERE o.order_type='one_time' AND o.payment_method='cod'
               AND h.from_status IS NULL AND h.to_status='pending_confirmation';
-            IF initial_history_count <> 2 THEN
-              RAISE EXCEPTION 'Expected two initial pending_confirmation history events, found %', initial_history_count;
+            IF initial_history_count <> 3 THEN
+              RAISE EXCEPTION 'Expected three initial pending_confirmation history events, found %', initial_history_count;
             END IF;
 
             SELECT count(*) INTO reservation_count
             FROM public.inventory_movements
             WHERE movement_type='order_reservation';
-            IF reservation_count <> 2 THEN
-              RAISE EXCEPTION 'Expected two inventory reservations, found %', reservation_count;
+            IF reservation_count <> 3 THEN
+              RAISE EXCEPTION 'Expected three inventory reservations, found %', reservation_count;
             END IF;
 
             SELECT count(*) INTO reservation_release_count
@@ -871,8 +871,8 @@ jobs:
             JOIN public.orders o ON im.reference_id=o.id::text
             WHERE im.movement_type='order_reservation_release'
               AND o.order_type='one_time' AND o.payment_method='cod' AND o.status='cancelled';
-            IF reservation_release_count <> 1 THEN
-              RAISE EXCEPTION 'Expected one reservation release for the cancelled COD order, found %',
+            IF reservation_release_count <> 2 THEN
+              RAISE EXCEPTION 'Expected two reservation releases for the cancelled COD orders, found %',
                 reservation_release_count;
             END IF;
 
@@ -942,7 +942,7 @@ jobs:
               SELECT 1 FROM public.orders
               WHERE order_type='one_time' AND payment_method='cod'
                 AND (delivery_address_snapshot_source <> 'checkout'
-                  OR delivery_address_snapshot->>'recipient_name' <> 'COD E2E Recipient')
+                  OR delivery_address_snapshot->>'recipient_name' NOT IN ('COD E2E Recipient','One-time Order E2E Customer'))
             ) THEN
               RAISE EXCEPTION 'COD order is missing its immutable checkout address snapshot';
             END IF;
