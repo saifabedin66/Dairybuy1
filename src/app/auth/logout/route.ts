@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import {
   createSupabaseServerClient,
   isServerSupabaseConfigured,
@@ -8,7 +8,7 @@ import {
 const authCookiePattern = /^sb-.+-auth-token(?:\.\d+)?$/;
 const authCodeVerifierPattern = /^sb-.+-auth-token-code-verifier$/;
 
-export async function POST(request: NextRequest) {
+export async function POST() {
   const cookieStore = await cookies();
   const sessionCookieNames = cookieStore.getAll()
     .map(({ name }) => name)
@@ -34,7 +34,16 @@ export async function POST(request: NextRequest) {
   // Apply cookie expiry to the exact redirect response that the browser
   // receives; this avoids relying on implicit cookie propagation when a
   // Route Handler returns a newly constructed redirect response.
-  const response = NextResponse.redirect(new URL('/login?logged_out=1', request.url), 303);
+  // A relative Location preserves the exact browser origin behind Hostinger
+  // and local reverse proxies; absolute request.url hosts can differ from the
+  // public host and make the post-logout browser request lose its cookie scope.
+  const response = new NextResponse(null, {
+    status: 303,
+    headers: {
+      Location: '/login?logged_out=1',
+      'Cache-Control': 'no-store',
+    },
+  });
   for (const name of sessionCookieNames) {
     response.cookies.set(name, '', {
       path: '/',
@@ -42,6 +51,5 @@ export async function POST(request: NextRequest) {
       expires: new Date(0),
     });
   }
-  response.headers.set('Cache-Control', 'no-store');
   return response;
 }
