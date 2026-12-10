@@ -151,6 +151,7 @@ SELECT set_config('request.jwt.claims',
   '{"sub":"e7010000-0000-4000-8000-000000000003","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
 
+SELECT extensions.ok(public.is_admin_or_owner(),'Admin role is recognized by the authorization helper');
 SELECT extensions.is(
   (SELECT count(*)::integer FROM public.customer_activity_events
    WHERE user_id IN ('e7010000-0000-4000-8000-000000000001',
