@@ -42,7 +42,7 @@ Product/business invariants remain unchanged: centrally managed dairy inventory,
 
 ## 3. Migration manifest and database gate
 
-The reviewed branch contains **128** timestamped SQL migration files. Latest migration:
+The reviewed branch contains **134** timestamped SQL migration files (including merged P8.2 PR #49 on `main`). Latest migration:
 - 20261215100000_d6_revoke_stale_orders_update_grant.sql
 
 The manifest validator confirms all versions are unique and ordered. The last migration bundle added:

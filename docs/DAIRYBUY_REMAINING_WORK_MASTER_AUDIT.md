@@ -25,7 +25,7 @@ All audit conclusions in this document are therefore based on `origin/main@4a4f8
 
 | PR | Head | State | CI | Handling |
 |---|---|---|---|---|
-| #49 | `feat/subscription-vendor-change-settlement` | DRAFT | `verify` pass; `auth-e2e`, `database-rbac`, `load-smoke` **fail** | **P8.2 — do not modify.** Separate owner workflow. |
+| #49 | `feat/subscription-vendor-change-settlement` | **MERGED** (`4852857`) | all GitHub checks green | P8.2 landed on `main`; #50 rebased on top for Batch 9 |
 | #42 | `fix/cod-order-update-where-clause` | OPEN | all pass | Appears superseded by merged #43 (`fix/preview-cod-checkout-update-guard`). Do not touch; owner should close if redundant. |
 | #17 | `feat/admin-control-plane-audit` | DRAFT | n/a (docs) | Do not touch. |
 
@@ -73,7 +73,7 @@ Verified against `origin/main` code, not documentation claims.
 | P5 Subscription admin | **COMPLETE** | subscription delivery queue/detail, package collection, lifecycle RPCs |
 | P6 Payments/refunds (COD-only) | **COMPLETE** | `/admin/cod`, `/admin/subscription-refunds`, wallet/COD closeout migrations `202612061*` |
 | P7 Reports & settings | **COMPLETE** | Reports/CSV/settings inventory present (P7.1–P7.6); dashboard P7.2 KPIs added in Batch 6; settings stay read-only by owner decision |
-| P8 Release readiness | **CODE COMPLETE — owner gates open** | P8.1 merged; P8.2 in PR #49 (separate, do not modify); correctness/DB batches done; runbook refreshed (§6); production release remains owner-gated |
+| P8 Release readiness | **CODE COMPLETE — owner gates open** | P8.1 merged; P8.2 merged via PR #49 (`4852857`); correctness/DB batches done and rebased onto that main; runbook refreshed (§6); production release remains owner-gated |
 
 Authorization audit: **no missing admin boundary found** — every admin page calls `requireAdmin()`, every admin action/reporting service calls `getAdminContext()`, and `/api/admin/reports/export` fails closed with 401/403.
 
@@ -187,6 +187,7 @@ No production migration, deployment, DNS, or Hostinger change is part of any bat
 | 6 | `feat/rw-customer-correctness` → PR **#50** | A1 dashboard KPIs, A2 wording closeout | **COMPLETE — CI green** |
 | 7 | `feat/rw-customer-correctness` → PR **#50** | Release-readiness verification, runbook + audit closeout | **COMPLETE — CI green** |
 | 8 | `feat/rw-customer-correctness` → PR **#50** | D5 documentation, D6 stale `orders` UPDATE grant revoke, S6/W3 refund concurrency harness | **COMPLETE — CI green** |
+| 9 | `feat/rw-customer-correctness` → PR **#50** | Integration: merge PR #49 to `main`, rebase #50, reconcile shared tests and migration manifest | **IN PROGRESS** |
 
 Each batch: separate commits → PR → `verify`, `database-rbac`, `auth-e2e`, `load-smoke` green on the exact head → record SHA/run IDs below.
 
