@@ -55,7 +55,7 @@ SELECT extensions.lives_ok(
 SELECT extensions.is(
   (SELECT amount_paise FROM public.customer_wallet_transactions
    WHERE idempotency_key='b4000000-0000-4000-8000-000000000010'),
-  1000,
+  1000::bigint,
   'original wallet ledger amount is unchanged after rejected mutation'
 );
 
