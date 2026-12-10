@@ -13,11 +13,16 @@ import type { CatalogueProduct } from "@/lib/catalogue";
 import { fetchStorefrontCatalogue } from "@/lib/storefront-catalogue";
 import { resolveProductImage } from "@/lib/product-media";
 
-type ProductDetailProps = { slug: string };
+type ProductDetailProps = {
+  slug: string;
+  initialProducts?: CatalogueProduct[];
+};
 
-export function ProductDetail({ slug }: ProductDetailProps) {
-  const [products, setProducts] = useState<CatalogueProduct[]>([]);
-  const [loading, setLoading] = useState(true);
+export function ProductDetail({ slug, initialProducts }: ProductDetailProps) {
+  const [products, setProducts] = useState<CatalogueProduct[]>(
+    initialProducts ?? [],
+  );
+  const [loading, setLoading] = useState(initialProducts === undefined);
   const [error, setError] = useState<string | null>(null);
   const [variantId, setVariantId] = useState("");
   const [quantity, setQuantity] = useState(1);

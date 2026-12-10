@@ -19,6 +19,9 @@ export const metadata: Metadata = {
       "Daily milk, Bengali dairy classics and confirmed essentials delivered in Kolkata.",
     type: "website",
   },
+  alternates: {
+    canonical: "/products",
+  },
 };
 
 const VALID_CATEGORIES = new Set<ProductCategory>([

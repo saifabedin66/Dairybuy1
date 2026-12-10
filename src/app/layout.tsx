@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { StorefrontFooter } from "@/components/layout/StorefrontFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
+import { getPublicSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -22,7 +23,7 @@ const roboto = Roboto({
   display: "swap",
 });
 
-const siteUrl = "https://dairybuy.com";
+const siteUrl = getPublicSiteUrl();
 const siteTitle = "Dairybuy — Fresh Dairy, Delivered Daily";
 const siteDescription =
   "Shop fresh milk, curd, misti doi, paneer, ghee and everyday dairy essentials delivered daily with Dairybuy.";

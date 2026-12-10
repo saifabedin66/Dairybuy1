@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Dairybuy storefront SEO and PWA surface', () => {
-  test('unknown product slug returns a real 404', async ({ page, request }) => {
+  test('unknown product slug returns a real 404', async ({ page }) => {
     const response = await page.goto('/products/definitely-not-a-real-product-xyz');
     expect(response?.status()).toBe(404);
   });

@@ -15,6 +15,9 @@ export const metadata: Metadata = {
       "Cow and buffalo milk from local Dairybuy vendors, plus separate Canteen Milk Centre pricing.",
     type: "website",
   },
+  alternates: {
+    canonical: "/milk",
+  },
 };
 
 export default function MilkPage() {
