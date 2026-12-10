@@ -19,16 +19,26 @@ type CheckoutInput = {
   }>;
 };
 
+function isValidCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 function parseInput(value: unknown): CheckoutInput | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const input = value as Record<string, unknown>;
-  if (typeof input["addressId"] !== "string" || typeof input["deliverySlotId"] !== "string" ||
-      typeof input["startDate"] !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(input["startDate"]) ||
+  if (typeof input["addressId"] !== "string" || !input["addressId"].trim() ||
+      typeof input["deliverySlotId"] !== "string" || !input["deliverySlotId"].trim() ||
+      typeof input["startDate"] !== "string" || !isValidCalendarDate(input["startDate"]) ||
       (input["planType"] !== "7_day" && input["planType"] !== "30_day") ||
       !Array.isArray(input["items"]) || input["items"].length < 1 || input["items"].length > 20) return null;
-  const items = input["items"] as Record<string, unknown>[];
-  for (const item of items) {
-    if (typeof item["product_variant_id"] !== "string" || typeof item["vendor_id"] !== "string" ||
+  const items = input["items"] as unknown[];
+  for (const rawItem of items) {
+    if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) return null;
+    const item = rawItem as Record<string, unknown>;
+    if (typeof item["product_variant_id"] !== "string" || !item["product_variant_id"].trim() ||
+        typeof item["vendor_id"] !== "string" || !item["vendor_id"].trim() ||
         !["cow", "buffalo", "canteen"].includes(String(item["milk_type"])) ||
         !Number.isInteger(item["quantity"]) || Number(item["quantity"]) < 1 || Number(item["quantity"]) > 100 ||
         typeof item["quantity_litres"] !== "number" || item["quantity_litres"] < 0.5 ||
