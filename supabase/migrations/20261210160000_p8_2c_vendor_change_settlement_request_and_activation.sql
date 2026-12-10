@@ -202,9 +202,14 @@ BEGIN
   WHERE c.subscription_item_id=v_item.id AND c.effective_from<=p_effective_from
   ORDER BY c.effective_from DESC LIMIT 1;
   v_old_vendor:=COALESCE(v_old_vendor,v_item.vendor_id);
-  IF v_old_vendor IS DISTINCT FROM
-     (CASE WHEN p_settlement_id IS NULL THEN v_quote.old_vendor_id ELSE v_settlement.old_vendor_id END) THEN
-    RAISE EXCEPTION 'Scheduled old vendor changed after the settlement quote; request a fresh quote' USING ERRCODE='23514';
+  IF p_settlement_id IS NULL THEN
+    IF v_old_vendor IS DISTINCT FROM v_quote.old_vendor_id THEN
+      RAISE EXCEPTION 'Scheduled old vendor changed after the settlement quote; request a fresh quote' USING ERRCODE='23514';
+    END IF;
+  ELSE
+    IF v_old_vendor IS DISTINCT FROM v_settlement.old_vendor_id THEN
+      RAISE EXCEPTION 'Scheduled old vendor changed after the settlement quote; request a fresh quote' USING ERRCODE='23514';
+    END IF;
   END IF;
 
   IF EXISTS (
