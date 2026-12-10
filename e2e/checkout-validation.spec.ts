@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 const mailpitApi = process.env['MAILPIT_API_URL'] ?? 'http://127.0.0.1:54324';
 const appOrigin = new URL(process.env['PLAYWRIGHT_BASE_URL'] ?? 'http://127.0.0.1:3000').origin;
 const password = 'Dairybuy-Checkout-E2E-Only-2026!';
+const supabaseUrl = process.env['NEXT_PUBLIC_SUPABASE_URL']!;
+const serviceRoleKey = process.env['SUPABASE_SERVICE_ROLE_KEY']!;
+const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
 
 type ApiResult = { status: number; body: unknown };
 
@@ -277,7 +281,32 @@ test.describe('Dairybuy customer checkout screen', () => {
 test.describe('Dairybuy customer order journey', () => {
   test('customer places a COD order, sees its confirmation and cancels it from order history', async ({ page, request }) => {
     await signupAndConfirm(page, request);
-    await createAddress(page, 'One-time Order E2E Customer');
+    const addressId = await createAddress(page, 'One-time Order E2E Customer');
+
+    // The Phase 4 seed intentionally starts every inventory row at zero.
+    // Provision one unit only in this disposable local E2E database so the
+    // real order RPC exercises stock reservation rather than bypassing it.
+    const addressResult = await admin.from('customer_addresses')
+      .select('service_area_id').eq('id', addressId).single();
+    expect(addressResult.error).toBeNull();
+    expect(addressResult.data?.service_area_id).toBeTruthy();
+    const inventoryResult = await admin.from('inventory')
+      .select('id,available_stock,reserved_stock,safety_stock')
+      .eq('product_variant_id', 'ghee-red-cow-200ml')
+      .eq('service_area_id', addressResult.data!.service_area_id)
+      .single();
+    expect(inventoryResult.error).toBeNull();
+    if (!inventoryResult.data) throw new Error('The local E2E inventory fixture is missing.');
+    const originalAvailableStock = inventoryResult.data.available_stock;
+    const originalReservedStock = inventoryResult.data.reserved_stock;
+    const orderableStock = Math.max(
+      originalAvailableStock,
+      originalReservedStock + inventoryResult.data.safety_stock + 1,
+    );
+    const provisioned = await admin.from('inventory')
+      .update({ available_stock: orderableStock })
+      .eq('id', inventoryResult.data.id);
+    expect(provisioned.error).toBeNull();
 
     // Seed the authenticated server cart without racing the mounted BagProvider.
     const browserContext = page.context();
@@ -341,6 +370,20 @@ test.describe('Dairybuy customer order journey', () => {
     await expect(checkoutPage.getByRole('heading', { name: 'This order was cancelled' })).toBeVisible();
     await expect(checkoutPage.getByText('No payment due', { exact: true })).toBeVisible();
     await expect(checkoutPage.getByText('cancelled', { exact: true })).toBeVisible();
+
+    // Cancellation must release the reservation; restore the original local
+    // inventory fixture so this test leaves no state for later E2E cases.
+    const restored = await admin.from('inventory')
+      .update({ available_stock: originalAvailableStock })
+      .eq('id', inventoryResult.data.id);
+    expect(restored.error).toBeNull();
+    const finalInventory = await admin.from('inventory')
+      .select('available_stock,reserved_stock').eq('id', inventoryResult.data.id).single();
+    expect(finalInventory.error).toBeNull();
+    expect(finalInventory.data).toMatchObject({
+      available_stock: originalAvailableStock,
+      reserved_stock: originalReservedStock,
+    });
   });
 });
 
