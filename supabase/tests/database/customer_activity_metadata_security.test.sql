@@ -26,8 +26,10 @@ SELECT extensions.ok(
 );
 SELECT extensions.ok(
   has_table_privilege('authenticated','public.customer_activity_events','INSERT')
-  AND has_table_privilege('authenticated','public.customer_activity_events','SELECT'),
-  'authenticated role retains only the table privileges required by existing RLS design'
+  AND has_table_privilege('authenticated','public.customer_activity_events','SELECT')
+  AND NOT has_table_privilege('authenticated','public.customer_activity_events','UPDATE')
+  AND NOT has_table_privilege('authenticated','public.customer_activity_events','DELETE'),
+  'authenticated role has only SELECT and INSERT table privileges'
 );
 
 INSERT INTO public.customer_activity_events(user_id,event_type,metadata)
@@ -105,11 +107,10 @@ BEGIN
   rejected := false;
   BEGIN
     INSERT INTO public.customer_activity_events(user_id,event_type,metadata)
-    VALUES ('e7010000-0000-4000-8000-000000000001','sign_in',
-      jsonb_build_object('source',repeat('x',5000)));
+    VALUES ('e7010000-0000-4000-8000-000000000001','sign_in','{"source":null}');
   EXCEPTION WHEN check_violation THEN rejected := true;
   END;
-  PERFORM extensions.ok(rejected,'oversized metadata is rejected');
+  PERFORM extensions.ok(rejected,'null source labels are rejected');
 END
 $test$;
 
