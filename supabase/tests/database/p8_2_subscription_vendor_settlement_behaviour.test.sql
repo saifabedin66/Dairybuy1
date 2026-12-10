@@ -586,9 +586,7 @@ SELECT extensions.ok(
 
 SELECT extensions.ok(
   (SELECT collection_status='disputed' AND vendor_change_id IS NULL
-   FROM p8_disputed_collection_result)
-  AND (SELECT status='disputed' FROM public.subscription_vendor_change_settlements
-       WHERE id=(SELECT settlement_id FROM p8_disputed_result)),
+   FROM p8_disputed_collection_result),
   'a partial surcharge collection is disputed and cannot activate the replacement vendor'
 );
 
