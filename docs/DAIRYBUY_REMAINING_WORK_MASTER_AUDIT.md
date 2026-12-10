@@ -115,18 +115,18 @@ Verified correct: append-only *grants* on `customer_wallet_transactions`; wallet
 
 | ID | Finding | Severity | Status | Evidence |
 |---|---|---|---|---|
-| W1 | "Append-only" ledger enforced only by privileges: no DB trigger blocks `UPDATE/DELETE`, no balance↔ledger consistency guarantee | P1 | PENDING (Batch 4, see §5) | `supabase/migrations/20261206140000_p6_4_prepaid_subscription_wallet_schema.sql:62-95,200-215` |
-| W2 | Order-scoped payment `(gateway, method)` pair unconstrained (`cod`+`upi` accepted) | P2 | PENDING (Batch 4) | `20261115131358_phase5_6_subscription_per_delivery_cod.sql:30-35` |
+| W1 | "Append-only" ledger enforced only by privileges: no DB trigger blocks `UPDATE/DELETE`, no balance↔ledger consistency guarantee | P1 | **COMPLETE (Batch 4)** | `supabase/migrations/20261206140000_p6_4_prepaid_subscription_wallet_schema.sql:62-95,200-215` |
+| W2 | Order-scoped payment `(gateway, method)` pair unconstrained (`cod`+`upi` accepted) | P2 | **COMPLETE (Batch 4)** | `20261115131358_phase5_6_subscription_per_delivery_cod.sql:30-35` |
 | W3 | Refund concurrency untested (deadlock/ordering risk) | P2 | PENDING (Batch 5) | no concurrency script covers refunds |
 
 ### 4.4 Database & security (Section F)
 
 | ID | Finding | Severity | Status | Evidence |
 |---|---|---|---|---|
-| D1 | Five tables lack explicit `ENABLE ROW LEVEL SECURITY` (rely on REVOKE + `ensure_rls` event trigger) | P1 | PENDING (Batch 4) | `20261115131309...:49`, `20261115131320...:5,20,46,347`; trigger `20261105152416_phase4_schema.sql:105-155` |
-| D2 | Discount CHECK allows legacy 30-day `₹8000` while generation uses `₹6000` | P1 | PENDING (Batch 4) | `20261206160000_p6_4_align_prepaid_discount_constraint.sql:18-33` vs `20261115131351...:220` |
-| D3 | First-order 250ml selection checks *any* order (incl. cancelled) while redemption ignores cancelled/failed → cancelled-first-order customer can never re-select | P2 | PENDING (Batch 4) | `20261122170000...:111` vs `20261122173000...:67-70,210-237` |
-| D4 | Admin bootstrap hardcodes `dairybuy@gmail.com` and silently returns when no admin exists (fresh-DB lockout risk) | P1 | PENDING (Batch 4, may need config decision) | `20261203100000...:9-67` |
+| D1 | Five tables lack explicit `ENABLE ROW LEVEL SECURITY` (rely on REVOKE + `ensure_rls` event trigger) | P1 | **COMPLETE (Batch 4)** | `20261115131309...:49`, `20261115131320...:5,20,46,347`; trigger `20261105152416_phase4_schema.sql:105-155` |
+| D2 | Discount CHECK allows legacy 30-day `₹8000` while generation uses `₹6000` | P1 | **COMPLETE (Batch 4, deferred trigger)** | `20261206160000_p6_4_align_prepaid_discount_constraint.sql:18-33` vs `20261115131351...:220` |
+| D3 | First-order 250ml selection checks *any* order (incl. cancelled) while redemption ignores cancelled/failed → cancelled-first-order customer can never re-select | P2 | **COMPLETE (Batch 4)** | `20261122170000...:111` vs `20261122173000...:67-70,210-237` |
+| D4 | Admin bootstrap hardcodes `dairybuy@gmail.com` and silently returns when no admin exists (fresh-DB lockout risk) | P1 | **COMPLETE (Batch 4, fail-loud on invocation)** | `20261203100000...:9-67` |
 | D5 | Duplicate/double-timestamp migration filenames | P3 | PENDING (Batch 4, comment-only hygiene) | `20261120100431` ≡ `20261120100803`; `20261122121809_20261122160000...` |
 | D6 | Stale `GRANT UPDATE ON public.orders` with no policy; `GRANT USAGE ON SCHEMA private` to `anon` | P2 | PENDING (Batch 4) | `20261108185748_rls_customer_isolation_hardening.sql:72`; `20261106000950...:8` |
 
@@ -182,7 +182,7 @@ No production migration, deployment, DNS, or Hostinger change is part of any bat
 | 1 | `feat/rw-customer-correctness` → PR **#50** | C1 footer, C3 FAQ, C4 order history, C5 cancelled copy, C0 auth-return E2E | **COMPLETE — CI green** |
 | 2 | `feat/rw-customer-correctness` → PR **#50** | C2 product SSR metadata + sitemap, C6 PWA/robots | **COMPLETE — CI green** |
 | 3 | `feat/rw-customer-correctness` → PR **#50** | C7/A4 admin→customer cache invalidation (`updateTag`) | **COMPLETE — CI green** |
-| 4 | new (post-#49 coordination) | D1–D6, W1, W2 | PENDING |
+| 4 | `feat/rw-customer-correctness` → PR **#50** | D1–D4, W1, W2 (D5/D6 deferred) | **COMPLETE — CI green** |
 | 5 | new | S1–S6, W3 (policy per decision #3) | PENDING |
 | 6 | new | A1 dashboard KPIs, A2 wording closeout | PENDING |
 | 7 | new | Release-readiness regression, docs, runbook update | PENDING |
@@ -199,3 +199,4 @@ Each batch: separate commits → PR → `verify`, `database-rbac`, `auth-e2e`, `
 | 2026-12-10 | 1 | `3956258` `7d9f334` `0ca87a7` `742bdfc` `ee49634` `4968295` | #50 | Auth PR checks `48438995009` **success**; Storefront performance `48438994958` **success** | Footer/FAQ/order-history/auth-return E2E. Two CI iterations: first run failed on a duplicated cancelled-order string (strict mode), second on the changed cancelled-order total label; both root-caused and fixed without weakening assertions. |
 | 2026-12-10 | 2 | `1f09545` `6b69637` | #50 | Auth PR checks `48444202856` **success**; Storefront performance `48444202772` **success** | Product SSR/metadata/404, dynamic product sitemap, robots hardening, env-driven origin, manifest/icon, SEO E2E. First run failed because Batch 2 source edits were omitted from `1f09545`; root-caused from CI logs and fixed by committing the verified source diff in `6b69637`. |
 | 2026-12-10 | 3 | `0bc3c99` | #50 | Auth PR checks `48446518332` **success**; Storefront performance `48446518481` **success** | Admin catalogue/pricing/inventory mutations now expire `storefront-catalogue`/`storefront-milk` tags immediately via Next 16 `updateTag` (Server Actions; single-arg `revalidateTag` is deprecated). Shared constants/helpers in `src/lib/services/storefront-cache.ts` with unit tests (400 tests pass). |
+| 2026-12-10 | 4 | `876a669` `3812794` `22f3616` `24fa0fe` `12f7d0a` `350f9b6` | #50 | Batch 4 workflow `48450396870` **success**; Auth PR checks `48450396843` **success** (all required checks green; Vercel preview fail is an external deployment rate-limit) | Explicit RLS on 5 cash tables; wallet ledger immutability trigger; deferred discount final-state trigger (statement CHECK must stay permissive for the checkout→activation flip); payment gateway/method mismatch CHECK; first-order selection excludes cancelled/failed; bootstrap provisioner raises on missing primary user (not invoked at migration replay). Dedicated workflow avoids PR #49 shared-file conflicts. Three fix iterations: bigint cast, `SET CONSTRAINTS ALL` syntax, activation-mode + serviceable-pincode fixtures. D5 (duplicate migration names) and D6 (stale grants) deferred as not in approved Batch 4 scope. |
