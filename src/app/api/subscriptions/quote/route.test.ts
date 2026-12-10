@@ -29,6 +29,30 @@ describe("POST /api/subscriptions/quote", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
+  it.each([null, "not-an-item", ["nested-array"]])("rejects malformed line item shapes (%s)", async (malformedItem) => {
+    const response = await POST(new Request("http://localhost/api/subscriptions/quote", {
+      method: "POST", body: JSON.stringify({ ...input, items: [malformedItem] }),
+    }));
+    expect(response.status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects blank address and delivery slot identifiers", async () => {
+    const response = await POST(new Request("http://localhost/api/subscriptions/quote", {
+      method: "POST", body: JSON.stringify({ ...input, addressId: " ", deliverySlotId: "" }),
+    }));
+    expect(response.status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects impossible calendar dates before database pricing", async () => {
+    const response = await POST(new Request("http://localhost/api/subscriptions/quote", {
+      method: "POST", body: JSON.stringify({ ...input, startDate: "2026-02-30" }),
+    }));
+    expect(response.status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
   it("rejects invalid quantities before database pricing", async () => {
     const response = await POST(new Request("http://localhost/api/subscriptions/quote", { method: "POST", body: JSON.stringify({ ...input, items: [{ ...input.items[0], quantity_litres: 0.75 }] }) }));
     expect(response.status).toBe(400);
