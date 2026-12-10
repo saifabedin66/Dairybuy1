@@ -43,6 +43,25 @@ BEGIN
  END IF;
  v_old := to_jsonb(v_slot)-'created_at';
 
+ IF v_slot.id = '00000000-0000-0000-0000-000000000011'::uuid THEN
+  IF v_label <> 'Morning' OR p_start_time <> TIME '08:00'
+     OR p_end_time <> TIME '11:00' OR p_order_cutoff_time <> TIME '07:00'
+     OR p_cancellation_deadline_time <> TIME '07:00' OR p_is_active IS DISTINCT FROM TRUE THEN
+   RAISE EXCEPTION 'Morning delivery slot is permanently fixed to 08:00–11:00 with 07:00 deadlines and must remain active'
+     USING ERRCODE='23514';
+  END IF;
+ ELSIF v_slot.id = '00000000-0000-0000-0000-000000000012'::uuid THEN
+  IF v_label <> 'Evening' OR p_start_time <> TIME '17:00'
+     OR p_end_time <> TIME '21:00' OR p_order_cutoff_time <> TIME '16:00'
+     OR p_cancellation_deadline_time <> TIME '16:00' OR p_is_active IS DISTINCT FROM TRUE THEN
+   RAISE EXCEPTION 'Evening delivery slot is permanently fixed to 17:00–21:00 with 16:00 deadlines and must remain active'
+     USING ERRCODE='23514';
+  END IF;
+ ELSE
+  RAISE EXCEPTION 'Only the two finalized delivery slots may be managed'
+    USING ERRCODE='23514';
+ END IF;
+
  IF v_slot.is_active AND p_is_active = FALSE THEN
   IF (SELECT count(*) FROM public.delivery_slots WHERE is_active = TRUE AND id <> p_slot_id) < 1 THEN
    RAISE EXCEPTION 'At least one delivery slot must remain active' USING ERRCODE='23514';
@@ -106,6 +125,20 @@ BEGIN
  END LOOP;
 END;
 $policy_cleanup$;
+
+ALTER TABLE public.delivery_slots
+ ADD CONSTRAINT delivery_slots_fixed_schedule_check
+ CHECK (
+  (id = '00000000-0000-0000-0000-000000000011'::uuid
+   AND label = 'Morning' AND start_time = TIME '08:00' AND end_time = TIME '11:00'
+   AND order_cutoff_time = TIME '07:00' AND cancellation_deadline_time = TIME '07:00'
+   AND is_active = TRUE)
+  OR
+  (id = '00000000-0000-0000-0000-000000000012'::uuid
+   AND label = 'Evening' AND start_time = TIME '17:00' AND end_time = TIME '21:00'
+   AND order_cutoff_time = TIME '16:00' AND cancellation_deadline_time = TIME '16:00'
+   AND is_active = TRUE)
+ );
 
 REVOKE ALL PRIVILEGES ON TABLE public.delivery_slots FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON TABLE public.delivery_slots TO anon, authenticated, service_role;
