@@ -41,6 +41,8 @@ INSERT INTO public.subscription_items(
 INSERT INTO public.payments(subscription_id,amount_paise,currency,gateway,status,method)
 VALUES ('b4520000-0000-4000-8000-000000000010',94000,'INR','cod','pending','cod');
 
+SELECT pg_catalog.set_config('request.jwt.claim.role','service_role',true);
+SELECT pg_catalog.set_config('request.jwt.claims','{"role":"service_role"}',true);
 SELECT * FROM public.generate_subscription_deliveries((now() AT TIME ZONE 'Asia/Kolkata')::date);
 
 SELECT extensions.ok(
