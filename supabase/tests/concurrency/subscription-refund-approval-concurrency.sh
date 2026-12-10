@@ -119,7 +119,7 @@ request_with_lock() {
 BEGIN;
 SET LOCAL request.jwt.claim.sub='$CUSTOMER';
 SET LOCAL request.jwt.claims='{"sub":"$CUSTOMER","role":"authenticated"}';
-SELECT id FROM public.subscriptions WHERE id='$SUBSCRIPTION' FOR UPDATE;
+SELECT id AS locked_subscription FROM public.subscriptions WHERE id='$SUBSCRIPTION' FOR UPDATE \gset
 \! touch "$REQUEST_READY"
 SELECT pg_sleep(1);
 SELECT refund_request_id||'|'||status||'|'||eligible_amount_paise||'|'||requested_amount_paise||'|'||was_replayed
@@ -185,7 +185,7 @@ approve_with_lock() {
 BEGIN;
 SET LOCAL request.jwt.claim.sub='$ADMIN';
 SET LOCAL request.jwt.claims='{"sub":"$ADMIN","role":"authenticated","email":"dairybuy@gmail.com"}';
-SELECT id FROM public.subscription_refund_requests WHERE id='$REQUEST_ID' FOR UPDATE;
+SELECT id AS locked_request FROM public.subscription_refund_requests WHERE id='$REQUEST_ID' FOR UPDATE \gset
 \! touch "$APPROVAL_READY"
 SELECT pg_sleep(1);
 SELECT refund_request_id||'|'||status||'|'||was_replayed
