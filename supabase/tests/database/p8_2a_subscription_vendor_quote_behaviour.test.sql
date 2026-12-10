@@ -80,7 +80,7 @@ VALUES
    '00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000011',
    '30_day','active',(SELECT thirty_day_start FROM p8_quote_context),
    (SELECT thirty_day_start FROM p8_quote_context)+29,
-   (SELECT thirty_day_start FROM p8_quote_context),false,500000,0,545000,45000,30,
+   (SELECT thirty_day_start FROM p8_quote_context),false,500000,8000,537000,45000,30,
    'a8200000-0000-4000-8000-000000000031',NULL,pg_catalog.now(),'prepaid_package_cod',
    (SELECT pg_catalog.to_jsonb(a) FROM public.customer_addresses a WHERE a.id='a8200000-0000-4000-8000-000000000010'));
 
