@@ -369,7 +369,7 @@ test.describe('Dairybuy customer order journey', () => {
     await checkoutPage.goto(`/orders/${encodeURIComponent(orderId!)}`);
     await expect(checkoutPage.getByRole('heading', { name: 'This order was cancelled' })).toBeVisible();
     await expect(checkoutPage.getByText('No payment due', { exact: true })).toBeVisible();
-    await expect(checkoutPage.getByText('cancelled', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByText('cancelled', { exact: true }).first()).toBeVisible();
 
     // Cancellation must release the reservation; restore the original local
     // inventory fixture so this test leaves no state for later E2E cases.
