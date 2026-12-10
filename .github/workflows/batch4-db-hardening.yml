@@ -1,4 +1,4 @@
-name: Batch 4 DB hardening
+name: DB hardening regressions
 
 on:
   workflow_dispatch:
@@ -7,6 +7,7 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/database/batch4_*.test.sql"
+      - "supabase/tests/database/batch5_*.test.sql"
       - "supabase/config.toml"
       - ".github/scripts/**"
       - ".github/workflows/batch4-db-hardening.yml"
@@ -64,6 +65,15 @@ jobs:
 
       - name: Run Batch 4 primary Admin bootstrap regression
         run: supabase test db supabase/tests/database/batch4_primary_admin_bootstrap_fail_loud.test.sql
+
+      - name: Run Batch 5 allocation sync and cancellation regression
+        run: supabase test db supabase/tests/database/batch5_allocation_sync_and_cancellation.test.sql
+
+      - name: Run Batch 5 package collection exclusion regression
+        run: supabase test db supabase/tests/database/batch5_package_collection_excludes_cancelled_orders.test.sql
+
+      - name: Run Batch 5 generator catch-up regression
+        run: supabase test db supabase/tests/database/batch5_generator_catchup.test.sql
 
       - name: Stop disposable local Supabase stack
         if: ${{ always() && !cancelled() }}
