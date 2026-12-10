@@ -1903,6 +1903,20 @@ export type Database = {
       }
     }
     Functions: {
+      admin_save_service_area: {
+        Args: {
+          p_operation: string
+          p_area_id?: string | null
+          p_code?: string | null
+          p_name?: string | null
+          p_city?: string | null
+          p_state?: string | null
+          p_description?: string | null
+          p_is_active?: boolean
+          p_pincodes?: string[]
+        }
+        Returns: string
+      }
       admin_update_customer_profile: {
         Args: {
           p_customer_id: string
