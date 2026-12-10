@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Container } from "@/components/brand/Container";
 
 type HeroScene = {
@@ -36,26 +38,38 @@ export function HeroCarousel() {
           data-testid="hero-image-carousel"
           data-active-slide={activeIndex}
         >
-          {HERO_SCENES.map((scene, index) => (
-            <div
-              key={scene.id}
-              aria-hidden={index !== activeIndex}
-              className="absolute inset-0 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none"
-              style={{ opacity: index === activeIndex ? 1 : 0, zIndex: index === activeIndex ? 2 : 1 }}
-            >
-              <picture>
-                <source media="(max-width: 767px)" srcSet={scene.mobileImage} />
-                <Image
-                  src={scene.desktopImage}
-                  alt={index === activeIndex ? scene.imageAlt : ""}
-                  fill
-                  priority={index === 0}
-                  sizes="(min-width: 1024px) 1200px, 100vw"
-                  className="object-cover object-center"
-                />
-              </picture>
-            </div>
-          ))}
+          {HERO_SCENES.map((scene, index) => {
+            const isActive = index === activeIndex;
+            return (
+              <div
+                key={scene.id}
+                aria-hidden={!isActive}
+                className="absolute inset-0 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none"
+                style={{ opacity: isActive ? 1 : 0, zIndex: isActive ? 2 : 1 }}
+              >
+                <picture>
+                  <source media="(max-width: 767px)" srcSet={scene.mobileImage} />
+                  <Image
+                    src={scene.desktopImage}
+                    alt={isActive ? scene.imageAlt : ""}
+                    fill
+                    priority={index === 0}
+                    sizes="(min-width: 1024px) 1200px, 100vw"
+                    className="object-cover object-center"
+                  />
+                </picture>
+                <Link
+                  href="/products"
+                  tabIndex={isActive ? 0 : -1}
+                  aria-label={`Shop now: ${scene.imageAlt}`}
+                  className="absolute right-4 bottom-4 z-10 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/80 bg-[#0284C7] px-4 py-2.5 text-sm font-bold text-white no-underline shadow-lg transition-colors hover:bg-[#0369A1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:right-7 sm:bottom-7 sm:px-5"
+                >
+                  <span>Shop Now</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            );
+          })}
           <span className="sr-only" aria-live="polite">
             Featured image {activeIndex + 1} of {HERO_SCENES.length}
           </span>
