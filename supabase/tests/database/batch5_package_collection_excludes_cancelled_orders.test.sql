@@ -8,7 +8,7 @@ INSERT INTO auth.users
   (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
 VALUES
   ('b4510000-0000-4000-8000-000000000001','authenticated','authenticated',
-   'batch5-admin@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
+   'Dairybuy@gmail.com','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb),
   ('b4510000-0000-4000-8000-000000000002','authenticated','authenticated',
    'batch5-collection@test.invalid','',now(),'{"provider":"email","providers":["email"]}'::jsonb,'{}'::jsonb);
 UPDATE public.user_roles SET role='admin'::public.user_role_enum
