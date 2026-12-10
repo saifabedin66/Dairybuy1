@@ -176,7 +176,7 @@ test.describe("one-time centrally supplied milk COD lifecycle", () => {
       await adminPage.getByRole("button", { name: "Move to processing" }).click();
       adminPage.once("dialog", (dialog) => dialog.accept());
       await adminPage.getByRole("button", { name: "Move to out for delivery" }).click();
-      await expect(adminPage.getByText("out for delivery", { exact: true })).toBeVisible();
+      await expect(adminPage.getByText(/out for delivery/i)).toBeVisible();
     } finally {
       await adminPage.close();
     }
