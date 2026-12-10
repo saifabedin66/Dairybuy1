@@ -96,4 +96,9 @@ AS $function$ SELECT private.admin_save_service_area(p_operation,p_area_id,p_cod
 REVOKE ALL ON FUNCTION public.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[]) FROM PUBLIC,anon,service_role;
 GRANT EXECUTE ON FUNCTION public.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[]) TO authenticated;
 COMMENT ON FUNCTION public.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[]) IS 'Primary Admin-only transactional service-area and pincode management with ownership serialization and immutable audit history.';
+
+-- All writes must pass through the audited transaction; browser clients retain read-only serviceability access.
+DROP POLICY IF EXISTS service_areas_modify_admin_only ON public.service_areas;
+DROP POLICY IF EXISTS service_pincodes_modify_admin_only ON public.service_area_pincodes;
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.service_areas, public.service_area_pincodes FROM PUBLIC, anon, authenticated, service_role;
 COMMIT;
