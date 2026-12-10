@@ -17,7 +17,7 @@ export function ServiceAreaForm({row}:{row?:{id:string;code:string;name:string;c
    <label className={label}>State<input className={input} name="state" defaultValue={row?.state??"West Bengal"} required maxLength={100}/></label>
   </div>
   <label className={label}>Description<textarea className={input} name="description" defaultValue={row?.description??""} rows={2} maxLength={500}/></label>
-  <label className={label}>Serviceable pincodes<textarea className={input} name="pincodes" defaultValue={row?.pincodes.join("\\n")??""} rows={3} placeholder={"700039\\n700046\\n700100"}/></label>
+  <label className={label}>Serviceable pincodes<textarea className={input} name="pincodes" defaultValue={row?.pincodes.join("\n")??""} rows={3} placeholder={"700039\n700046\n700100"}/></label>
   <p className="text-xs leading-5 text-slate-500">Enter one six-digit pincode per line, or separate pincodes with spaces or commas. Pincodes assigned to another active area cannot be reused.</p>
   <label className="flex items-center gap-2 text-sm font-medium text-slate-700"><input type="checkbox" name="is_active" defaultChecked={row?.is_active??true}/>Area is active and customer-visible</label>
   <Status state={state}/><button type="submit" className="min-h-10 rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800">{row?"Save service area":"Create service area"}</button>
