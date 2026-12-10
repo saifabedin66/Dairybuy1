@@ -91,7 +91,7 @@ CREATE OR REPLACE FUNCTION public.admin_save_service_area(
  p_operation text,p_area_id uuid DEFAULT NULL,p_code text DEFAULT NULL,
  p_name text DEFAULT NULL,p_city text DEFAULT NULL,p_state text DEFAULT NULL,
  p_description text DEFAULT NULL,p_is_active boolean DEFAULT TRUE,p_pincodes text[] DEFAULT ARRAY[]::text[]
-) RETURNS uuid LANGUAGE sql SECURITY INVOKER SET search_path=''
+) RETURNS uuid LANGUAGE sql SECURITY DEFINER SET search_path=''
 AS $function$ SELECT private.admin_save_service_area(p_operation,p_area_id,p_code,p_name,p_city,p_state,p_description,p_is_active,p_pincodes); $function$;
 REVOKE ALL ON FUNCTION public.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[]) FROM PUBLIC,anon,service_role;
 GRANT EXECUTE ON FUNCTION public.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[]) TO authenticated;
