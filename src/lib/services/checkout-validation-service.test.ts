@@ -62,7 +62,7 @@ const slot = {
   start_time: "08:00:00",
   end_time: "11:00:00",
   order_cutoff_time: "07:00:00",
-  cancellation_deadline_time: "07:30:00",
+  cancellation_deadline_time: "07:00:00",
   is_active: true,
 };
 
@@ -175,6 +175,46 @@ describe("validateCheckout", () => {
       fieldErrors: { deliveryDate: "This delivery date is no longer available for the selected slot." },
     });
     expect(calls.some((call) => call.table === "carts")).toBe(false);
+  });
+
+
+  it("accepts evening orders immediately before 16:00 Kolkata and rejects them at the cutoff", async () => {
+    const results = validResults();
+    results["delivery_slots"] = {
+      data: {
+        ...slot,
+        id: "slot-evening",
+        slot_code: "evening_slot",
+        label: "Evening (5 PM - 9 PM)",
+        start_time: "17:00:00",
+        end_time: "21:00:00",
+        order_cutoff_time: "16:00:00",
+        cancellation_deadline_time: "16:00:00",
+      },
+      error: null,
+    };
+
+    const before = fakeSupabase(results);
+    const allowed = await validateCheckout(
+      before.client,
+      "customer-1",
+      { addressId: "address-1", deliverySlotId: "slot-evening", deliveryDate: "2026-11-13" },
+      new Date("2026-11-13T10:29:59.000Z"),
+    );
+    expect(allowed.valid).toBe(true);
+
+    const atCutoff = fakeSupabase(results);
+    const rejected = await validateCheckout(
+      atCutoff.client,
+      "customer-1",
+      { addressId: "address-1", deliverySlotId: "slot-evening", deliveryDate: "2026-11-13" },
+      new Date("2026-11-13T10:30:00.000Z"),
+    );
+    expect(rejected).toEqual({
+      valid: false,
+      fieldErrors: { deliveryDate: "This delivery date is no longer available for the selected slot." },
+    });
+    expect(atCutoff.calls.some((call) => call.table === "carts")).toBe(false);
   });
 
   it("returns a field error when the saved cart has stale or invalid authoritative prices", async () => {
