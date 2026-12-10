@@ -28,18 +28,19 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Always clear the browser's local session, even when Supabase is
-  // temporarily unavailable. This prevents stale cookies from keeping the
-  // customer UI authenticated after the logout request.
+  // Apply cookie expiry to the exact redirect response that the browser
+  // receives; this avoids relying on implicit cookie propagation when a
+  // Route Handler returns a newly constructed redirect response.
+  const response = NextResponse.redirect(new URL('/login?logged_out=1', request.url), 303);
   for (const { name } of cookieStore.getAll()) {
     if (authCookiePattern.test(name) || authCodeVerifierPattern.test(name)) {
-      cookieStore.set(name, '', {
+      response.cookies.set(name, '', {
         path: '/',
         maxAge: 0,
         expires: new Date(0),
       });
     }
   }
-
-  return NextResponse.redirect(new URL('/login?logged_out=1', request.url), 303);
+  response.headers.set('Cache-Control', 'no-store');
+  return response;
 }
