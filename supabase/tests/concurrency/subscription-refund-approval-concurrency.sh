@@ -173,7 +173,7 @@ if ! grep -q 'Requested refund exceeds eligible unused package allocation' "$REQ
   cat "$REQUEST_B_LOG"
   exit 1
 fi
-if ! grep -Eq '^[0-9a-f-]{36}\|pending\|1000\|1000\|f$' "$REQUEST_A_LOG"; then
+if ! grep -Eq '^[0-9a-f-]{36}\|pending\|1000\|1000\|false$' "$REQUEST_A_LOG"; then
   echo "Winning refund request did not return a fresh pending 1000-paise reservation"
   cat "$REQUEST_A_LOG"
   exit 1
@@ -229,8 +229,8 @@ if [[ "$result_c" -ne 0 || "$result_d" -ne 0 ]]; then
   cat "$APPROVAL_A_LOG" "$APPROVAL_B_LOG" 2>/dev/null || true
   exit 1
 fi
-if ! grep -qx "$REQUEST_ID|approved|f" "$APPROVAL_A_LOG" \
-   || ! grep -qx "$REQUEST_ID|approved|t" "$APPROVAL_B_LOG"; then
+if ! grep -qx "$REQUEST_ID|approved|false" "$APPROVAL_A_LOG" \
+   || ! grep -qx "$REQUEST_ID|approved|true" "$APPROVAL_B_LOG"; then
   echo "Expected the lock owner to approve once and the contender to replay"
   cat "$APPROVAL_A_LOG" "$APPROVAL_B_LOG"
   exit 1
