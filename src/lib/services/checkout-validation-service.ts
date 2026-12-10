@@ -217,10 +217,16 @@ export async function validateCheckout(
           if (!selected) {
             // Auto-select the default gift for eligible first-time customers so the
             // transactional COD claim can attach it without extra manual steps.
-            const { error: selectError } = await (supabase as unknown as SupabaseClient<any>).rpc("set_first_order_milk_offer_selection", {
+            const offerClient = supabase as unknown as {
+              rpc: (
+                name: "set_first_order_milk_offer_selection",
+                args: { p_milk_type: MilkType; p_vendor_id: string },
+              ) => Promise<{ error: { message: string } | null }>;
+            };
+            const { error: selectError } = await offerClient.rpc("set_first_order_milk_offer_selection", {
               p_milk_type: defaultMilkType,
               p_vendor_id: defaultVendorId,
-            } as any);
+            });
             selected = !selectError;
           }
           const { data: vendor } = await db.from("vendors").select("name").eq("id", defaultVendorId).maybeSingle() as { data: { name: string } | null };

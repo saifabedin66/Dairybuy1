@@ -140,10 +140,19 @@ describe("private archives stay out of public/", () => {
     expect(existsSync(join(publicDir, "assets", "aistudio"))).toBe(false);
   });
 
-  it("retains the original JPG assets alongside newly added hero source files", () => {
-    const jpgs = files.filter((file) => /\.jpg$/i.test(file));
-    // The storefront now includes four additional desktop hero JPG sources.
-    // Preserve the original archive of 14 while allowing these approved additions.
-    expect(jpgs.length).toBeGreaterThanOrEqual(14);
+  it("resolves every referenced storefront image to a real public asset", () => {
+    const placeholderForms = join("src", "app", "admin", "catalogue", "CatalogueForms.tsx");
+    const referenced = new Set<string>();
+    for (const file of customerSources) {
+      if (file.path === placeholderForms) continue;
+      for (const match of file.text.matchAll(/\/images\/[A-Za-z0-9_./-]+/g)) {
+        referenced.add(match[0]);
+      }
+    }
+    expect(referenced.size).toBeGreaterThan(0);
+    const missing = [...referenced].filter(
+      (src) => !existsSync(join(publicDir, src.replace(/^\//, ""))),
+    );
+    expect(missing).toEqual([]);
   });
 });

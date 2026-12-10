@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ArrowRight, Milk, ShieldCheck, Truck } from "lucide-react";
 import { Container } from "@/components/brand/Container";
 import { FeaturedCatalogue } from "@/components/catalogue/FeaturedCatalogue";
-import { ProductCard } from "@/components/catalogue/ProductCard";
 import { DeliveryInfo } from "@/components/delivery/DeliveryInfo";
 import { FaqAccordion } from "@/components/home/FaqAccordion";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
