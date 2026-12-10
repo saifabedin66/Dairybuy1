@@ -218,12 +218,12 @@ SELECT extensions.throws_ok(
   'legacy milk reservation is rejected before delivery can mutate physical inventory'
 );
 RESET ROLE;
-SELECT extensions.is(
-  (SELECT reserved_stock FROM public.inventory
+SELECT extensions.ok(
+  (SELECT available_stock = 10 AND reserved_stock = 1
+   FROM public.inventory
    WHERE product_variant_id='milk-cow-500ml'
-     AND service_area_id='00000000-0000-0000-0000-000000000001'),
-  1,
-  'legacy milk reservation failure leaves physical reserved stock unchanged'
+     AND service_area_id='00000000-0000-0000-0000-000000000001') IS TRUE,
+  'legacy milk reservation failure leaves available and reserved stock unchanged'
 );
 
 SELECT * FROM extensions.finish();
