@@ -5,7 +5,7 @@ import {
   isServerSupabaseConfigured,
 } from '@/lib/supabase/server';
 
-const authCookiePattern = /^sb-.+-auth-token(?:\\.\\d+)?$/;
+const authCookiePattern = /^sb-.+-auth-token(?:\.\d+)?$/;
 const authCodeVerifierPattern = /^sb-.+-auth-token-code-verifier$/;
 
 export async function POST(request: NextRequest) {
