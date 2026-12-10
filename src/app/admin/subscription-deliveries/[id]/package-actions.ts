@@ -33,5 +33,7 @@ export async function recordSubscriptionPackageCollection(formData: FormData) {
   }
   revalidatePath("/admin/subscription-deliveries");
   revalidatePath("/admin/subscription-refunds");
+  revalidatePath("/account/subscriptions");
+  revalidatePath(`/account/subscriptions/${subscriptionId}`);
   redirect((returnTo.startsWith("/admin/subscription-deliveries/") ? returnTo : "/admin/subscription-deliveries") + "?package_collection=success");
 }

@@ -93,8 +93,12 @@ export async function transitionOrderAction(
     return { success: false, message: "The server returned no order update. Refresh and try again." };
   }
 
+  // The order detail page is shared by the customer and Admin. Revalidate
+  // both customer order surfaces after the authoritative database transition.
   revalidatePath("/admin/orders");
   revalidatePath(`/admin/orders/${orderId}`);
+  revalidatePath("/account/orders");
+  revalidatePath(`/orders/${orderId}`);
 
   return {
     success: true,

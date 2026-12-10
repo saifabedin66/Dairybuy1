@@ -63,5 +63,7 @@ export async function manageAdminCustomerSubscriptionAction(formData: FormData) 
   revalidatePath(`/admin/customers/${customerId}`);
   revalidatePath("/admin/subscription-deliveries");
   revalidatePath("/admin/reports/subscriptions");
+  revalidatePath("/account/subscriptions");
+  revalidatePath(`/account/subscriptions/${subscriptionId}`);
   redirect(returnPath + "success#subscription-history");
 }
