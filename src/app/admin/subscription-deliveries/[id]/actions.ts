@@ -63,7 +63,7 @@ export async function adminSubscriptionDeliveryAction(
 
   const { data: delivery, error: deliveryError } = await supabase
     .from("subscription_deliveries")
-    .select("id,status")
+    .select("id,status,subscription_id")
     .eq("id", deliveryId)
     .maybeSingle();
 
@@ -121,6 +121,10 @@ export async function adminSubscriptionDeliveryAction(
 
   revalidatePath("/admin/subscription-deliveries");
   revalidatePath("/admin/subscription-deliveries/" + deliveryId);
+  revalidatePath("/account/subscriptions");
+  if (delivery.subscription_id) {
+    revalidatePath("/account/subscriptions/" + delivery.subscription_id);
+  }
 
   const successMessage =
     action === "dispatch"
