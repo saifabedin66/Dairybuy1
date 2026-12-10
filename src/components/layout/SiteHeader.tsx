@@ -8,7 +8,6 @@ import { useBag } from "@/components/bag/BagContext";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { Container } from "@/components/brand/Container";
 import { LocationStrip } from "@/components/layout/LocationStrip";
-import { signOutAction } from "@/app/auth/actions";
 
 const navItems = [
   { label: "Home", href: "/" },
@@ -143,10 +142,9 @@ export function SiteHeader() {
             })}
             {isAuthenticated ? (
               <>
-                <form action={signOutAction}>
+                <form action="/auth/logout" method="post">
                   <button
                     type="submit"
-                    onClick={() => setMobileMenuOpen(false)}
                     className="flex min-h-11 w-full items-center rounded-xl px-4 text-left text-sm font-semibold text-[#9D174D] hover:bg-[#FFF5F8]"
                   >
                     Logout

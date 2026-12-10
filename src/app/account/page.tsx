@@ -5,7 +5,6 @@ import {
   createSupabaseServerClient,
   isServerSupabaseConfigured,
 } from "@/lib/supabase/server";
-import { signOutAction } from "@/app/auth/actions";
 import { AddressBook } from "@/components/account/AddressBook";
 import { PersonalDetailsForm } from "@/components/account/PersonalDetailsForm";
 import { buttonClasses } from "@/components/ui/button";
@@ -129,7 +128,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
         ) : null}
 
         <div className="mt-6 flex justify-end">
-          <form action={signOutAction}>
+          <form action="/auth/logout" method="post">
             <button type="submit" className="min-h-11 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] px-5 py-2.5 text-sm font-semibold text-[#9D174D] transition-colors hover:bg-[#FBCFE8]/40">Logout</button>
           </form>
         </div>

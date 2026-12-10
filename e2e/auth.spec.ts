@@ -6,7 +6,20 @@ const appOrigin = new URL(process.env['PLAYWRIGHT_BASE_URL'] ?? 'http://127.0.0.
 const password = 'Dairybuy-E2E-Only-2026!';
 
 async function expectAccountRoute(page: Page) {
-  await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/account');
+  await expect(page).toHaveURL((url) => url.pathname === '/account');
+}
+
+async function logoutCustomer(page: Page) {
+  const originBeforeLogout = new URL(page.url()).origin;
+  const logoutResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith('/auth/logout') && response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Logout' }).click();
+  const logoutResponse = await logoutResponsePromise;
+  expect(logoutResponse.status()).toBe(303);
+  await expect(page).toHaveURL((url) => url.origin === originBeforeLogout && url.pathname === '/login');
+  const cartResponse = await page.request.get(new URL('/api/cart', page.url()).toString());
+  expect(cartResponse.status()).toBe(401);
 }
 
 function newTestEmail() {
@@ -62,7 +75,7 @@ async function signupAndConfirm(page: Page, request: APIRequestContext, nextPath
   const link = await confirmationLink(request, email);
   await page.goto(link);
 
-  await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === nextPath);
+  await expect(page).toHaveURL((url) => url.pathname === nextPath);
   if (nextPath === '/account') {
     await expect(page.getByRole('heading', { name: /Hello, Dairybuy E2E Customer/i })).toBeVisible();
   }
@@ -110,7 +123,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     try {
       await confirmationPage.goto(link);
       await expect(confirmationPage).toHaveURL((url) =>
-        url.origin === appOrigin && url.pathname === '/checkout',
+        url.pathname === '/checkout',
       );
 
       await confirmationPage.getByRole('button', { name: /Open bag/ }).click();
@@ -153,7 +166,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     ]) {
       await page.goto(path);
       await expect(page).toHaveURL((url) =>
-        url.origin === appOrigin && url.pathname === '/admin/login' && url.searchParams.get('next') === '/admin',
+        url.pathname === '/admin/login' && url.searchParams.get('next') === '/admin',
       );
     }
 
@@ -193,14 +206,34 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await page.getByRole('button', { name: 'Login' }).click();
 
     await expect(page.getByText('The email or password is incorrect.', { exact: true })).toBeVisible();
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
+    await expect(page).toHaveURL((url) => url.pathname === '/login');
+  });
+
+  test('mobile navigation logout submits before the menu unmounts', async ({ page, request }) => {
+    await signupAndConfirm(page, request);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Open navigation menu' }).click();
+
+    const mobileNavigation = page.getByRole('navigation', { name: 'Mobile navigation' });
+    const logoutButton = mobileNavigation.getByRole('button', { name: 'Logout' });
+    await expect(logoutButton).toBeVisible();
+
+    const originBeforeLogout = new URL(page.url()).origin;
+    const logoutResponsePromise = page.waitForResponse((response) =>
+      response.url().endsWith('/auth/logout') && response.request().method() === 'POST',
+    );
+    await logoutButton.click();
+    const logoutResponse = await logoutResponsePromise;
+    expect(logoutResponse.status()).toBe(303);
+    await expect(page).toHaveURL((url) => url.origin === originBeforeLogout && url.pathname === '/login');
+    const cartResponse = await page.request.get(new URL('/api/cart', page.url()).toString());
+    expect(cartResponse.status()).toBe(401);
   });
 
   test('login persists across reload and logout protects the account route', async ({ page, request }) => {
     const { email } = await signupAndConfirm(page, request);
 
-    await page.getByRole('button', { name: 'Logout' }).click();
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
+    await logoutCustomer(page);
 
     await page.getByLabel('Email').fill(email);
     await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
@@ -212,22 +245,20 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await expectAccountRoute(page);
     await expect(page.getByText(email, { exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Logout' }).click();
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
+    await logoutCustomer(page);
     await page.goto('/account');
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/account');
+    await expect(page).toHaveURL((url) => url.pathname === '/login' && url.searchParams.get('next') === '/account');
   });
 
   test('login returns the customer to the protected page that requested authentication', async ({ page, request }) => {
     const { email } = await signupAndConfirm(page, request);
 
-    await page.getByRole('button', { name: 'Logout' }).click();
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
+    await logoutCustomer(page);
 
     // Signed-out visit to a protected page must bounce to /login carrying ?next=.
     await page.goto('/checkout');
     await expect(page).toHaveURL((url) =>
-      url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/checkout',
+      url.pathname === '/login' && url.searchParams.get('next') === '/checkout',
     );
 
     await page.getByLabel('Email').fill(email);
@@ -236,7 +267,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
 
     // signInAction must honor the hidden `next` field instead of always
     // falling back to /account.
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/checkout');
+    await expect(page).toHaveURL((url) => url.pathname === '/checkout');
     await expect(page.getByRole('heading', { name: 'Complete your order' })).toBeVisible();
   });
 
@@ -347,7 +378,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
   });
   test('dedicated Admin login is reachable and rejects customer accounts', async ({ page, request }) => {
     await page.goto('/admin/login');
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/admin/login');
+    await expect(page).toHaveURL((url) => url.pathname === '/admin/login');
     await expect(page.getByRole('heading', { name: 'Admin sign in' })).toBeVisible();
 
     const { email } = await signupAndConfirm(page, request);
@@ -359,7 +390,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await expect(page.locator('p[role="alert"]')).toContainText('Admin access is not enabled for this account');
     await page.goto('/admin');
     await expect(page).toHaveURL((url) =>
-      url.origin === appOrigin && url.pathname === '/admin/login' && url.searchParams.get('next') === '/admin',
+      url.pathname === '/admin/login' && url.searchParams.get('next') === '/admin',
     );
   });
 

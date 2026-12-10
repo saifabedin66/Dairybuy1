@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { createSupabaseServerClient, isServerSupabaseConfigured } from '@/lib/supabase/server';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { hasExpectedAuthUser } from '@/lib/supabase/verify-session';
 import { getPublicSiteUrl } from '@/lib/site-url';
 import { safeAuthRedirectPath } from '@/lib/auth-redirect';
@@ -10,7 +10,7 @@ export type AuthState = { error?: string; message?: string };
 
 const genericError = 'We could not complete your request. Please check your details and try again.';
 
-type AuthActivityType = 'sign_in' | 'sign_out';
+type AuthActivityType = 'sign_in';
 
 async function recordAuthActivity(
   supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
@@ -142,12 +142,3 @@ export async function updatePasswordAction(_state: AuthState, form: FormData): P
   redirect('/login?password_updated=1');
 }
 
-export async function signOutAction() {
-  if (isServerSupabaseConfigured()) {
-    const supabase = await createSupabaseServerClient();
-    const { data } = await supabase.auth.getUser();
-    if (data.user?.id) await recordAuthActivity(supabase, data.user.id, 'sign_out');
-    await supabase.auth.signOut();
-  }
-  redirect('/login');
-}
