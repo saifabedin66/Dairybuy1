@@ -43,7 +43,8 @@ function parseInput(value: unknown): CheckoutInput | null {
   for (const raw of input["items"]) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const item = raw as Record<string, unknown>;
-    if (typeof item["product_variant_id"] !== "string" || typeof item["vendor_id"] !== "string" ||
+    if (typeof item["product_variant_id"] !== "string" || !item["product_variant_id"].trim() ||
+        typeof item["vendor_id"] !== "string" || !item["vendor_id"].trim() ||
         !["cow", "buffalo", "canteen"].includes(String(item["milk_type"])) ||
         !Number.isInteger(item["quantity"]) || Number(item["quantity"]) < 1 || Number(item["quantity"]) > 100 ||
         typeof item["quantity_litres"] !== "number" || item["quantity_litres"] < 0.5 ||
