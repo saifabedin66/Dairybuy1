@@ -8,6 +8,7 @@ on:
       - "supabase/migrations/**"
       - "supabase/tests/database/batch4_*.test.sql"
       - "supabase/tests/database/batch5_*.test.sql"
+      - "supabase/tests/database/customer_activity_metadata_security.test.sql"
       - "supabase/tests/concurrency/subscription-refund-approval-concurrency.sh"
       - "supabase/config.toml"
       - ".github/scripts/**"
@@ -48,6 +49,9 @@ jobs:
 
       - name: Run disposable local Supabase security advisors
         run: supabase db advisors --type security --fail-on error
+
+      - name: Run Customer activity metadata and RLS security regression
+        run: supabase test db supabase/tests/database/customer_activity_metadata_security.test.sql
 
       - name: Run Batch 4 explicit RLS regression
         run: supabase test db supabase/tests/database/batch4_explicit_rls_cash_tables.test.sql
