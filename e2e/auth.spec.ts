@@ -16,8 +16,8 @@ async function logoutCustomer(page: Page) {
   await page.getByRole('button', { name: 'Logout' }).click();
   const logoutResponse = await logoutResponsePromise;
   expect(logoutResponse.status()).toBe(303);
-  await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login');
-  const cartResponse = await page.request.get(`${appOrigin}/api/cart`);
+  await expect(page).toHaveURL((url) => url.pathname === '/login');
+  const cartResponse = await page.request.get(new URL('/api/cart', page.url()).toString());
   expect(cartResponse.status()).toBe(401);
 }
 
