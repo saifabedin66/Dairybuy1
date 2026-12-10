@@ -1,0 +1,78 @@
+name: Batch 4 DB hardening
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/database/batch4_*.test.sql"
+      - "supabase/config.toml"
+      - ".github/scripts/**"
+      - ".github/workflows/batch4-db-hardening.yml"
+
+# Verification-only: starts a disposable local Supabase stack from repository
+# migrations and runs the Batch 4 pgTAP regressions. Never touches hosted
+# projects, secrets, or production state.
+permissions:
+  contents: read
+
+concurrency:
+  group: dairybuy-batch4-db-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database-hardening:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+
+      - name: Start disposable local Supabase stack
+        run: bash .github/scripts/start-supabase-with-retry.sh --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Lint public application schema
+        run: supabase db lint --schema public --fail-on error
+
+      - name: Run disposable local Supabase security advisors
+        run: supabase db advisors --type security --fail-on error
+
+      - name: Run Batch 4 explicit RLS regression
+        run: supabase test db supabase/tests/database/batch4_explicit_rls_cash_tables.test.sql
+
+      - name: Run Batch 4 wallet ledger immutability regression
+        run: supabase test db supabase/tests/database/batch4_wallet_ledger_immutability.test.sql
+
+      - name: Run Batch 4 subscription discount final-state regression
+        run: supabase test db supabase/tests/database/batch4_subscription_discount_final_state.test.sql
+
+      - name: Run Batch 4 payment gateway-method consistency regression
+        run: supabase test db supabase/tests/database/batch4_payment_gateway_method_consistency.test.sql
+
+      - name: Run Batch 4 first-order offer reselection regression
+        run: supabase test db supabase/tests/database/batch4_first_order_offer_cancelled_reselection.test.sql
+
+      - name: Run Batch 4 primary Admin bootstrap regression
+        run: supabase test db supabase/tests/database/batch4_primary_admin_bootstrap_fail_loud.test.sql
+
+      - name: Stop disposable local Supabase stack
+        if: ${{ always() && !cancelled() }}
+        timeout-minutes: 2
+        continue-on-error: true
+        shell: bash
+        run: |
+          timeout 90s supabase stop --no-backup || {
+            echo "::warning::Local Supabase cleanup exceeded 90 seconds; the hosted runner will be discarded."
+            docker ps -a --format 'table {{.Names}} {{.Status}}' || true
+            exit 0
+          }
