@@ -35,18 +35,20 @@ The customer-correctness branch (PR #50) additionally includes:
 - Immediate storefront cache invalidation from Admin catalogue/pricing/inventory mutations via Next 16 `updateTag`.
 - Database integrity hardening migrations (`20261211090000`–`20261211140000`) with dedicated pgTAP regressions: explicit RLS on five cash tables, wallet-ledger immutability, discount final-state enforcement, payment gateway/method consistency, cancelled first-order reselection, and fail-loud Primary Admin bootstrap.
 - Subscription correctness migration (`20261215090000`): pause/failure refund semantics, cancellation sweep, terminal-delivery completion counting and package-collection exclusion of cancelled/failed orders, with dedicated pgTAP regressions.
+- Deferred hardening closeout (`20261215100000`): revokes the stale authenticated `UPDATE` grant on `public.orders`; D5 duplicate/double-timestamp filenames are documented-only. The DB-hardening workflow also runs a two-connection refund request/approval concurrency harness (S6/W3).
 - Admin dashboard "Today at a glance" KPIs from existing Primary-Admin reporting RPCs.
 
 Product/business invariants remain unchanged: centrally managed dairy inventory, one Primary Admin, COD-only checkout, no Razorpay, customer isolation, authoritative server-side pricing and existing delivery/cancellation policy.
 
 ## 3. Migration manifest and database gate
 
-The reviewed branch contains **127** timestamped SQL migration files. Latest migration:
-- 20261215090000_batch5_subscription_correctness.sql
+The reviewed branch contains **128** timestamped SQL migration files. Latest migration:
+- 20261215100000_d6_revoke_stale_orders_update_grant.sql
 
 The manifest validator confirms all versions are unique and ordered. The last migration bundle added:
 - `20261211090000`–`20261211140000` (Batch 4 database integrity hardening)
 - `20261215090000` (Batch 5 subscription correctness)
+- `20261215100000` (D6 stale orders UPDATE grant revoke)
 
 Batch 4/5 regressions run in the dedicated `DB hardening regressions` workflow (`.github/workflows/batch4-db-hardening.yml`) against a disposable local stack, separate from the shared P8.2 files. Re-run the count/latest check on the exact reviewed commit rather than relying on this paragraph.
 
