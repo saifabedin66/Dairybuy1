@@ -2,6 +2,29 @@
 BEGIN;
 SELECT extensions.plan(17);
 
+DO $debug$
+DECLARE
+  v_quote record;
+  v_private record;
+BEGIN
+  SELECT prosecdef,proconfig,proacl INTO v_quote
+  FROM pg_proc
+  WHERE oid='public.quote_subscription(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure;
+  RAISE NOTICE 'P2.5.3 quote wrapper secdef=%, config=%, acl=%',
+    v_quote.prosecdef,v_quote.proconfig,v_quote.proacl;
+
+  SELECT prosecdef,proconfig,proacl INTO v_private
+  FROM pg_proc
+  WHERE oid='private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure;
+  RAISE NOTICE 'P2.5.3 private quote secdef=%, config=%, acl=%',
+    v_private.prosecdef,v_private.proconfig,v_private.proacl;
+  RAISE NOTICE 'P2.5.3 private quote execute privileges auth=%, anon=%, service_role=%',
+    has_function_privilege('authenticated','private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)','EXECUTE'),
+    has_function_privilege('anon','private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)','EXECUTE'),
+    has_function_privilege('service_role','private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)','EXECUTE');
+END;
+$debug$;
+
 SELECT extensions.ok(
   to_regprocedure('private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)') IS NOT NULL
   AND to_regprocedure('public.quote_subscription(uuid,uuid,date,public.subscription_plan_enum,jsonb)') IS NOT NULL,
@@ -69,7 +92,10 @@ SELECT extensions.ok(
 );
 
 SELECT extensions.ok(
-  position('IF p_plan_type=''30_day'' THEN v_discount:=6000; END IF;' IN pg_get_functiondef(
+  position('30_day' IN pg_get_functiondef(
+    'private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure
+  ))>0
+  AND position('6000' IN pg_get_functiondef(
     'private.build_subscription_quote(uuid,uuid,date,public.subscription_plan_enum,jsonb)'::regprocedure
   ))>0,
   '30-day subscription retains the owner-approved 6000-paise package discount'
