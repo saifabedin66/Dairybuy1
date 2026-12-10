@@ -123,8 +123,8 @@ SELECT extensions.is(
    WHERE n.nspname='public'
      AND p.prosecdef
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  37,
-  'all thirty-seven authenticated-callable public SECURITY DEFINER entry points remain present, including P8.1 and P8.2 vendor settlement wrappers'
+  38,
+  'all thirty-eight authenticated-callable public SECURITY DEFINER entry points remain present, including P8.1, P8.2 and P2.1 service-area wrappers'
 );
 
 SELECT extensions.ok(
