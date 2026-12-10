@@ -10,7 +10,7 @@ export default async function AdminServiceAreasPage(){
  ]);
  if(areaResult.error||pincodeResult.error){console.error("[admin/service-areas] query failed",{areas:areaResult.error?.code,pincodes:pincodeResult.error?.code});throw new Error("Unable to load service-area management data.");}
  const pincodesByArea=new Map<string,string[]>();
- for(const row of pincodeResult.data??[]){const values=pincodesByArea.get(row.service_area_id)??[];values.push(row.pincode);pincodesByArea.set(row.service_area_id,values);}
+ for(const row of pincodeResult.data??[]){if(!row.is_active)continue;const values=pincodesByArea.get(row.service_area_id)??[];values.push(row.pincode);pincodesByArea.set(row.service_area_id,values);}
  const areas=(areaResult.data??[]).map(area=>({...area,pincodes:pincodesByArea.get(area.id)??[]}));
  const activePincodes=(pincodeResult.data??[]).filter(row=>row.is_active).length;
  return <main className="min-h-[70vh] bg-slate-50 py-8"><Container className="max-w-7xl">
