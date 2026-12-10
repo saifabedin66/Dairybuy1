@@ -194,6 +194,7 @@ jobs:
           e2e/admin-p2-happy-path.spec.ts
           e2e/checkout-validation.spec.ts
           e2e/cod-customer-journey.spec.ts
+          e2e/milk-only-cod-lifecycle.spec.ts
           e2e/admin-p3-mobile-smoke.spec.ts
           e2e/admin-reports-settings.spec.ts
           e2e/p8-mobile-accessibility.spec.ts
@@ -625,7 +626,7 @@ jobs:
           exit 1
 
       - name: Run customer authentication and checkout browser tests
-        run: npx playwright test --grep-invert "Customer subscription checkout|Customer subscription lifecycle and isolation|primary Admin can update catalogue metadata|Dairybuy full customer-facing one-time COD journey|Primary Admin P3 mobile operations|Primary Admin subscription delivery queue|Primary Admin reports and settings|P8 mobile and accessibility verification"
+        run: npx playwright test --grep-invert "Customer subscription checkout|Customer subscription lifecycle and isolation|primary Admin can update catalogue metadata|Dairybuy full customer-facing one-time COD journey|one-time centrally supplied milk COD lifecycle|Primary Admin P3 mobile operations|Primary Admin subscription delivery queue|Primary Admin reports and settings|P8 mobile and accessibility verification"
 
       - name: Run mobile touch and navigation smoke tests
         run: npx playwright test e2e/mobile-touch-smoke.spec.ts
@@ -755,6 +756,9 @@ jobs:
 
       - name: Run full customer COD and Primary Admin cash lifecycle browser journey
         run: npx playwright test e2e/cod-customer-journey.spec.ts
+
+      - name: Run one-time milk-only COD lifecycle browser journey
+        run: npx playwright test e2e/milk-only-cod-lifecycle.spec.ts
 
       - name: Run Primary Admin P3 mobile workspace smoke
         run: npx playwright test e2e/admin-p3-mobile-smoke.spec.ts
