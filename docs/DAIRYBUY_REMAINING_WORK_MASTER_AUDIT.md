@@ -179,7 +179,7 @@ No production migration, deployment, DNS, or Hostinger change is part of any bat
 | Batch | Branch / PR | Scope | Status |
 |---|---|---|---|
 | 0 | `feat/rw-customer-correctness` (this branch) | Workspace recovery, this audit, baseline verification | **COMPLETE** |
-| 1 | `feat/rw-customer-correctness` | C1 footer, C3 FAQ, C4 order history, C5 cancelled copy, C0 auth-return E2E | IN PROGRESS |
+| 1 | `feat/rw-customer-correctness` → PR **#50** | C1 footer, C3 FAQ, C4 order history, C5 cancelled copy, C0 auth-return E2E | **COMPLETE — CI green** |
 | 2 | stacked/new | C2 product SSR metadata + sitemap, C6 PWA/robots | PENDING |
 | 3 | stacked/new | C7/A4 admin→customer `revalidateTag` | PENDING |
 | 4 | new (post-#49 coordination) | D1–D6, W1, W2 | PENDING |
@@ -195,4 +195,5 @@ Each batch: separate commits → PR → `verify`, `database-rbac`, `auth-e2e`, `
 
 | Date | Batch | Commit(s) | PR | CI | Notes |
 |---|---|---|---|---|---|
-| 2026-12-10 | 0 | (pending) | — | — | Recovery + audit + baseline green |
+| 2026-12-10 | 0 | `a1afd6e` | — | — | Recovery + audit + baseline green (lint 0 errors, tsc pass, 397 unit tests, 22 migration tests, build pass) |
+| 2026-12-10 | 1 | `3956258` `7d9f334` `0ca87a7` `742bdfc` `ee49634` `4968295` | #50 | Auth PR checks `48438995009` **success**; Storefront performance `48438994958` **success** | Footer/FAQ/order-history/auth-return E2E. Two CI iterations: first run failed on a duplicated cancelled-order string (strict mode), second on the changed cancelled-order total label; both root-caused and fixed without weakening assertions. |
