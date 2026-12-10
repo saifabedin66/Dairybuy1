@@ -8,17 +8,17 @@ const password = "Dairybuy-Milk-COD-E2E-Only-2026!";
 const milkVariantId = "milk-cow-1l";
 
 function newTestEmail() {
-  return \`dairybuy-milk-cod-e2e+\${randomUUID()}@example.test\`;
+  return `dairybuy-milk-cod-e2e+${randomUUID()}@example.test`;
 }
 
 function newTestPhone() {
-  return \`9\${randomUUID().replace(/\\D/g, "").slice(0, 9).padEnd(9, "0")}\`;
+  return `9${randomUUID().replace(/\D/g, "").slice(0, 9).padEnd(9, "0")}`;
 }
 
 async function confirmationLink(request: APIRequestContext, email: string): Promise<string> {
   let link: string | undefined;
   await expect.poll(async () => {
-    const listResponse = await request.get(\`\${mailpitApi}/api/v1/messages?limit=50\`);
+    const listResponse = await request.get(`${mailpitApi}/api/v1/messages?limit=50`);
     if (!listResponse.ok()) return false;
     const list = await listResponse.json() as {
       messages?: Array<{ ID: string; To?: Array<{ Address?: string }> }>;
@@ -28,17 +28,17 @@ async function confirmationLink(request: APIRequestContext, email: string): Prom
     );
     if (!message) return false;
     const detailResponse = await request.get(
-      \`\${mailpitApi}/api/v1/message/\${encodeURIComponent(message.ID)}\`,
+      `${mailpitApi}/api/v1/message/${encodeURIComponent(message.ID)}`,
     );
     if (!detailResponse.ok()) return false;
     const detail = await detailResponse.json() as { HTML?: string; Text?: string };
-    const body = \`\${detail.HTML ?? ""}\\n\${detail.Text ?? ""}\`;
-    const href = body.match(/href=["']([^"']*(?:\\/auth\\/v1\\/verify|\\/verify)[^"']*)["']/i)?.[1];
+    const body = `${detail.HTML ?? ""}\n${detail.Text ?? ""}`;
+    const href = body.match(/href=["']([^"']*(?:\/auth\/v1\/verify|\/verify)[^"']*)["']/i)?.[1];
     if (!href) return false;
     link = href.replace(/&amp;/g, "&").replace(/&#x3D;/gi, "=");
     return true;
   }, { timeout: 20_000, intervals: [250, 500, 1_000] }).toBe(true);
-  if (!link) throw new Error(\`No confirmation email arrived for \${email}\`);
+  if (!link) throw new Error(`No confirmation email arrived for ${email}`);
   const parsed = new URL(link);
   expect(parsed.hostname).toBe("127.0.0.1");
   expect(parsed.protocol).toBe("http:");
@@ -93,7 +93,7 @@ async function placeMilkOnlyCodOrder(page: Page): Promise<string> {
   await expect(page.getByRole("button", { name: "Place COD order" })).toBeEnabled();
   await page.getByRole("button", { name: "Place COD order" }).click();
   await expect(page).toHaveURL(
-    (url) => url.origin === appOrigin && /^\\/orders\\/[0-9a-f-]+$/i.test(url.pathname),
+    (url) => url.origin === appOrigin && /^\/orders\/[0-9a-f-]+$/i.test(url.pathname),
     { timeout: 30_000 },
   );
   const orderId = new URL(page.url()).pathname.split("/").pop();
@@ -118,7 +118,7 @@ test.describe("one-time centrally supplied milk COD lifecycle", () => {
   test("customer can cancel a milk-only COD order without physical inventory reservations", async ({ page, request }) => {
     const supabaseUrl = process.env["NEXT_PUBLIC_SUPABASE_URL"];
     const serviceRoleKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
-    expect(supabaseUrl).toMatch(/^http:\\/\\/127\\.0\\.0\\.1:/);
+    expect(supabaseUrl).toMatch(/^http:\/\/127\.0\.0\.1:/);
     expect(serviceRoleKey).toBeTruthy();
     const service = createClient(supabaseUrl!, serviceRoleKey!, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -150,7 +150,7 @@ test.describe("one-time centrally supplied milk COD lifecycle", () => {
   test("Admin dispatch and customer delivery confirmation complete a milk-only COD order", async ({ page, request, browser }) => {
     const supabaseUrl = process.env["NEXT_PUBLIC_SUPABASE_URL"];
     const serviceRoleKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
-    expect(supabaseUrl).toMatch(/^http:\\/\\/127\\.0\\.0\\.1:/);
+    expect(supabaseUrl).toMatch(/^http:\/\/127\.0\.0\.1:/);
     expect(serviceRoleKey).toBeTruthy();
     const service = createClient(supabaseUrl!, serviceRoleKey!, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -170,7 +170,7 @@ test.describe("one-time centrally supplied milk COD lifecycle", () => {
     const adminPage = await browser.newPage({ baseURL: appOrigin });
     try {
       await loginPrimaryAdmin(adminPage);
-      await adminPage.goto(\`/admin/orders/\${orderId}\`);
+      await adminPage.goto(`/admin/orders/${orderId}`);
       await expect(adminPage.getByRole("heading", { name: /DBY-/ })).toBeVisible();
       await adminPage.getByRole("button", { name: "Move to confirmed" }).click();
       await adminPage.getByRole("button", { name: "Move to processing" }).click();
@@ -181,7 +181,7 @@ test.describe("one-time centrally supplied milk COD lifecycle", () => {
       await adminPage.close();
     }
 
-    await page.goto(\`/orders/\${orderId}\`);
+    await page.goto(`/orders/${orderId}`);
     await expect(page.getByRole("button", { name: "I have received my order" })).toBeVisible();
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "I have received my order" }).click();
