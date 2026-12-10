@@ -6,7 +6,6 @@ const mailpitApi = process.env["MAILPIT_API_URL"] ?? "http://127.0.0.1:54324";
 const appOrigin = new URL(process.env["PLAYWRIGHT_BASE_URL"] ?? "http://127.0.0.1:3000").origin;
 const password = "Dairybuy-Milk-COD-E2E-Only-2026!";
 const milkVariantId = "milk-cow-1l";
-const areaId = "00000000-0000-0000-0000-000000000001";
 
 function newTestEmail() {
   return \`dairybuy-milk-cod-e2e+\${randomUUID()}@example.test\`;
