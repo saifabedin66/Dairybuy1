@@ -100,12 +100,12 @@ Status legend: `PENDING` = not implemented, `IN PROGRESS`, `BLOCKED` = dependenc
 
 | ID | Finding | Severity | Status | Evidence |
 |---|---|---|---|---|
-| S1 | Paused day is marked `skipped` (refundable) **and** resume extends `end_date` → double benefit; paused plan can under-deliver | P1 | PENDING (Batch 5) | `supabase/migrations/20261115131354_phase5_5_pause_reservation_release.sql:49,84-86`; refund eligibility `20261206150000...:443-449`; completion `20261115131351...:496-503` |
-| S2 | Failed delivery is neither delivered, counted, nor refundable; plan can stall with `next_delivery_date = NULL` | P1 | PENDING (Batch 5) | `20261115131351...:496-559`; `20261206150000...:255-267,443-449` |
-| S3 | Cron only generates for "today"; missed package collection/first delivery never caught up | P1 | PENDING (Batch 5) | `src/app/api/cron/subscription-deliveries/route.ts:28-35`; generator `20261121103107...:236,255-266` |
-| S4 | Cancellation refunds only future/today-before-cutoff allocations; past failed/missed days never refundable | P1 | PENDING (Batch 5) | `20261206150000...:307-322` |
-| S5 | Package COD collection marks **all** matching subscription orders `captured`, including cancelled/closed ones | P1 | PENDING (Batch 5) | `20261206150000...:386-388` |
-| S6 | No concurrency test for parallel refund approvals/requests | P2 | PENDING (Batch 5) | only single-threaded idempotency tests exist (`p6_4_prepaid_subscription_wallet_behaviour.test.sql:249-358`) |
+| S1 | Paused day is marked `skipped` (refundable) **and** resume extends `end_date` → double benefit; paused plan can under-deliver | P1 | **COMPLETE (Batch 5)** | `supabase/migrations/20261115131354_phase5_5_pause_reservation_release.sql:49,84-86`; refund eligibility `20261206150000...:443-449`; completion `20261115131351...:496-503` |
+| S2 | Failed delivery is neither delivered, counted, nor refundable; plan can stall with `next_delivery_date = NULL` | P1 | **COMPLETE (Batch 5)** | `20261115131351...:496-559`; `20261206150000...:255-267,443-449` |
+| S3 | Cron only generates for "today"; missed package collection/first delivery never caught up | P1 | **COMPLETE (Batch 5)** | `src/app/api/cron/subscription-deliveries/route.ts:28-35`; generator `20261121103107...:236,255-266` |
+| S4 | Cancellation refunds only future/today-before-cutoff allocations; past failed/missed days never refundable | P1 | **COMPLETE (Batch 5)** | `20261206150000...:307-322` |
+| S5 | Package COD collection marks **all** matching subscription orders `captured`, including cancelled/closed ones | P1 | **COMPLETE (Batch 5)** | `20261206150000...:386-388` |
+| S6 | No concurrency test for parallel refund approvals/requests | P2 | **DEFERRED (follow-up)** | only single-threaded idempotency tests exist (`p6_4_prepaid_subscription_wallet_behaviour.test.sql:249-358`) |
 
 **P8.2 dependency:** vendor assignment/change and settlement are owned by PR #49. Files excluded from all batches: `src/app/account/subscriptions/*`, `src/app/admin/subscription-deliveries/*`, `src/app/admin/subscription-vendor-settlements/*`, `supabase/migrations/2026121014*`–`2026121019*`, plus PR #49's test files.
 
@@ -117,7 +117,7 @@ Verified correct: append-only *grants* on `customer_wallet_transactions`; wallet
 |---|---|---|---|---|
 | W1 | "Append-only" ledger enforced only by privileges: no DB trigger blocks `UPDATE/DELETE`, no balance↔ledger consistency guarantee | P1 | **COMPLETE (Batch 4)** | `supabase/migrations/20261206140000_p6_4_prepaid_subscription_wallet_schema.sql:62-95,200-215` |
 | W2 | Order-scoped payment `(gateway, method)` pair unconstrained (`cod`+`upi` accepted) | P2 | **COMPLETE (Batch 4)** | `20261115131358_phase5_6_subscription_per_delivery_cod.sql:30-35` |
-| W3 | Refund concurrency untested (deadlock/ordering risk) | P2 | PENDING (Batch 5) | no concurrency script covers refunds |
+| W3 | Refund concurrency untested (deadlock/ordering risk) | P2 | **DEFERRED (follow-up)** | no concurrency script covers refunds |
 
 ### 4.4 Database & security (Section F)
 
@@ -183,7 +183,7 @@ No production migration, deployment, DNS, or Hostinger change is part of any bat
 | 2 | `feat/rw-customer-correctness` → PR **#50** | C2 product SSR metadata + sitemap, C6 PWA/robots | **COMPLETE — CI green** |
 | 3 | `feat/rw-customer-correctness` → PR **#50** | C7/A4 admin→customer cache invalidation (`updateTag`) | **COMPLETE — CI green** |
 | 4 | `feat/rw-customer-correctness` → PR **#50** | D1–D4, W1, W2 (D5/D6 deferred) | **COMPLETE — CI green** |
-| 5 | new | S1–S6, W3 (policy per decision #3) | PENDING |
+| 5 | `feat/rw-customer-correctness` → PR **#50** | S1–S5, W3 (policy per decision #3); S6 concurrency script deferred | **COMPLETE — CI green (S6 deferred)** |
 | 6 | new | A1 dashboard KPIs, A2 wording closeout | PENDING |
 | 7 | new | Release-readiness regression, docs, runbook update | PENDING |
 
@@ -200,3 +200,4 @@ Each batch: separate commits → PR → `verify`, `database-rbac`, `auth-e2e`, `
 | 2026-12-10 | 2 | `1f09545` `6b69637` | #50 | Auth PR checks `48444202856` **success**; Storefront performance `48444202772` **success** | Product SSR/metadata/404, dynamic product sitemap, robots hardening, env-driven origin, manifest/icon, SEO E2E. First run failed because Batch 2 source edits were omitted from `1f09545`; root-caused from CI logs and fixed by committing the verified source diff in `6b69637`. |
 | 2026-12-10 | 3 | `0bc3c99` | #50 | Auth PR checks `48446518332` **success**; Storefront performance `48446518481` **success** | Admin catalogue/pricing/inventory mutations now expire `storefront-catalogue`/`storefront-milk` tags immediately via Next 16 `updateTag` (Server Actions; single-arg `revalidateTag` is deprecated). Shared constants/helpers in `src/lib/services/storefront-cache.ts` with unit tests (400 tests pass). |
 | 2026-12-10 | 4 | `876a669` `3812794` `22f3616` `24fa0fe` `12f7d0a` `350f9b6` | #50 | Batch 4 workflow `48450396870` **success**; Auth PR checks `48450396843` **success** (all required checks green; Vercel preview fail is an external deployment rate-limit) | Explicit RLS on 5 cash tables; wallet ledger immutability trigger; deferred discount final-state trigger (statement CHECK must stay permissive for the checkout→activation flip); payment gateway/method mismatch CHECK; first-order selection excludes cancelled/failed; bootstrap provisioner raises on missing primary user (not invoked at migration replay). Dedicated workflow avoids PR #49 shared-file conflicts. Three fix iterations: bigint cast, `SET CONSTRAINTS ALL` syntax, activation-mode + serviceable-pincode fixtures. D5 (duplicate migration names) and D6 (stale grants) deferred as not in approved Batch 4 scope. |
+| 2026-12-10 | 5 | `10b9bfc` `a3ca7d3` `56b7ba9` `b01e9fa` `54e9ea4` `6a85852` `1627604` `a25872f` | #50 | DB hardening `48453756691` **success**; Auth PR checks `48453756669` **success** (incl. existing P5/P6 suites; one auth-e2e infra flake in Chromium apt install, green on job re-run) | Paused allocations no longer refundable (sync-trigger guard on pause note); failed allocations refundable; cancellation sweep covers past undelivered allocations; terminal-delivery completion trigger counts delivered+skipped+failed; package collection excludes cancelled/failed orders; generator catch-up (`next_delivery_date<=p_delivery_date`, same-day payment guard unchanged). Dedicated Batch 5 pgTAP tests added. S6/W3 refund-concurrency script deferred as follow-up (existing single-threaded idempotency coverage retained). |
