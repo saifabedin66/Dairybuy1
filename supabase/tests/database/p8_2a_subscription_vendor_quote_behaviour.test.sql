@@ -109,7 +109,7 @@ FROM generate_series(0,6) AS g(day_no);
 
 INSERT INTO public.subscription_day_allocations(subscription_id,delivery_date,allocated_amount_paise,status)
 SELECT 'a8200000-0000-4000-8000-000000000021',
-       (SELECT thirty_day_start FROM p8_quote_context)+g.day_no,1000,'scheduled'
+       (SELECT thirty_day_start FROM p8_quote_context)+g.day_no,17900,'scheduled'
 FROM generate_series(0,29) AS g(day_no);
 
 -- Five of seven days are ineligible: assigned, out-for-delivery, delivered,
