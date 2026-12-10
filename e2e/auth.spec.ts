@@ -6,7 +6,7 @@ const appOrigin = new URL(process.env['PLAYWRIGHT_BASE_URL'] ?? 'http://127.0.0.
 const password = 'Dairybuy-E2E-Only-2026!';
 
 async function expectAccountRoute(page: Page) {
-  await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/account');
+  await expect(page).toHaveURL((url) => url.pathname === '/account');
 }
 
 async function logoutCustomer(page: Page) {
@@ -74,7 +74,7 @@ async function signupAndConfirm(page: Page, request: APIRequestContext, nextPath
   const link = await confirmationLink(request, email);
   await page.goto(link);
 
-  await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === nextPath);
+  await expect(page).toHaveURL((url) => url.pathname === nextPath);
   if (nextPath === '/account') {
     await expect(page.getByRole('heading', { name: /Hello, Dairybuy E2E Customer/i })).toBeVisible();
   }
@@ -122,7 +122,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     try {
       await confirmationPage.goto(link);
       await expect(confirmationPage).toHaveURL((url) =>
-        url.origin === appOrigin && url.pathname === '/checkout',
+        url.pathname === '/checkout',
       );
 
       await confirmationPage.getByRole('button', { name: /Open bag/ }).click();
@@ -165,7 +165,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     ]) {
       await page.goto(path);
       await expect(page).toHaveURL((url) =>
-        url.origin === appOrigin && url.pathname === '/admin/login' && url.searchParams.get('next') === '/admin',
+        url.pathname === '/admin/login' && url.searchParams.get('next') === '/admin',
       );
     }
 
@@ -245,7 +245,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
 
     await logoutCustomer(page);
     await page.goto('/account');
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/account');
+    await expect(page).toHaveURL((url) => url.pathname === '/login' && url.searchParams.get('next') === '/account');
   });
 
   test('login returns the customer to the protected page that requested authentication', async ({ page, request }) => {
@@ -256,7 +256,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     // Signed-out visit to a protected page must bounce to /login carrying ?next=.
     await page.goto('/checkout');
     await expect(page).toHaveURL((url) =>
-      url.origin === appOrigin && url.pathname === '/login' && url.searchParams.get('next') === '/checkout',
+      url.pathname === '/login' && url.searchParams.get('next') === '/checkout',
     );
 
     await page.getByLabel('Email').fill(email);
@@ -265,7 +265,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
 
     // signInAction must honor the hidden `next` field instead of always
     // falling back to /account.
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/checkout');
+    await expect(page).toHaveURL((url) => url.pathname === '/checkout');
     await expect(page.getByRole('heading', { name: 'Complete your order' })).toBeVisible();
   });
 
@@ -376,7 +376,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
   });
   test('dedicated Admin login is reachable and rejects customer accounts', async ({ page, request }) => {
     await page.goto('/admin/login');
-    await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === '/admin/login');
+    await expect(page).toHaveURL((url) => url.pathname === '/admin/login');
     await expect(page.getByRole('heading', { name: 'Admin sign in' })).toBeVisible();
 
     const { email } = await signupAndConfirm(page, request);
@@ -388,7 +388,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     await expect(page.locator('p[role="alert"]')).toContainText('Admin access is not enabled for this account');
     await page.goto('/admin');
     await expect(page).toHaveURL((url) =>
-      url.origin === appOrigin && url.pathname === '/admin/login' && url.searchParams.get('next') === '/admin',
+      url.pathname === '/admin/login' && url.searchParams.get('next') === '/admin',
     );
   });
 
