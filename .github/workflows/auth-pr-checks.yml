@@ -365,6 +365,8 @@ jobs:
 
       - name: Run Stage B dual-payment subscription contract regression
         run: supabase test db supabase/tests/database/stage_b_subscription_dual_payment_contract.test.sql
+      - name: Run P2.5.3 subscription quote and checkout regression contract
+        run: supabase test db supabase/tests/database/p2_5_3_subscription_checkout_contract.test.sql
       - name: Run order-level maximum delivery-fee contract regression
         run: supabase test db supabase/tests/database/order_level_delivery_fee_contract.test.sql
       - name: Run first-order complimentary 250 ml milk offer contract regression

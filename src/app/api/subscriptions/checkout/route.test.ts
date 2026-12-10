@@ -22,6 +22,31 @@ describe("POST /api/subscriptions/checkout", () => {
     mocks.createSupabaseServerClient.mockResolvedValue({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc });
   });
 
+  it("rejects blank identifiers and impossible calendar dates", async () => {
+    const response = await POST(new Request("http://localhost/api/subscriptions/checkout", {
+      method: "POST", body: JSON.stringify({ ...input, addressId: "", startDate: "2026-02-30" }),
+    }));
+    expect(response.status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects blank product and vendor identifiers", async () => {
+    const response = await POST(new Request("http://localhost/api/subscriptions/checkout", {
+      method: "POST",
+      body: JSON.stringify({ ...input, items: [{ ...input.items[0], product_variant_id: " ", vendor_id: "" }] }),
+    }));
+    expect(response.status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed line item shapes", async () => {
+    const response = await POST(new Request("http://localhost/api/subscriptions/checkout", {
+      method: "POST", body: JSON.stringify({ ...input, items: [null] }),
+    }));
+    expect(response.status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
   it("rejects missing or malformed idempotency keys", async () => {
     const response = await POST(new Request("http://localhost/api/subscriptions/checkout", { method: "POST", body: JSON.stringify({ ...input, idempotencyKey: "not-a-uuid" }) }));
     expect(response.status).toBe(400);

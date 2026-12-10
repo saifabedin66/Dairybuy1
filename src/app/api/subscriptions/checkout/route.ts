@@ -22,11 +22,18 @@ type CheckoutInput = {
   }>;
 };
 
+function isValidCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 function parseInput(value: unknown): CheckoutInput | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const input = value as Record<string, unknown>;
-  if (typeof input["addressId"] !== "string" || typeof input["deliverySlotId"] !== "string" ||
-      typeof input["startDate"] !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(input["startDate"]) ||
+  if (typeof input["addressId"] !== "string" || !input["addressId"].trim() ||
+      typeof input["deliverySlotId"] !== "string" || !input["deliverySlotId"].trim() ||
+      typeof input["startDate"] !== "string" || !isValidCalendarDate(input["startDate"]) ||
       (input["planType"] !== "7_day" && input["planType"] !== "30_day") ||
       input["paymentMode"] !== "cod" ||
       typeof input["expectedTotalPaise"] !== "number" || !Number.isInteger(input["expectedTotalPaise"]) || input["expectedTotalPaise"] < 0 || input["expectedTotalPaise"] > 2147483647 ||
@@ -34,9 +41,10 @@ function parseInput(value: unknown): CheckoutInput | null {
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input["idempotencyKey"]) ||
       !Array.isArray(input["items"]) || input["items"].length < 1 || input["items"].length > 20) return null;
   for (const raw of input["items"]) {
-    if (!raw || typeof raw !== "object") return null;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const item = raw as Record<string, unknown>;
-    if (typeof item["product_variant_id"] !== "string" || typeof item["vendor_id"] !== "string" ||
+    if (typeof item["product_variant_id"] !== "string" || !item["product_variant_id"].trim() ||
+        typeof item["vendor_id"] !== "string" || !item["vendor_id"].trim() ||
         !["cow", "buffalo", "canteen"].includes(String(item["milk_type"])) ||
         !Number.isInteger(item["quantity"]) || Number(item["quantity"]) < 1 || Number(item["quantity"]) > 100 ||
         typeof item["quantity_litres"] !== "number" || item["quantity_litres"] < 0.5 ||
