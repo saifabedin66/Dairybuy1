@@ -300,7 +300,7 @@ test.describe('Dairybuy customer order journey', () => {
     await expect(checkoutPage.locator('input[name="checkout-address"]')).toHaveCount(1);
     await checkoutPage.locator('input[name="checkout-address"]').first().check();
     await checkoutPage.getByLabel('Delivery date').fill(tomorrowInKolkata());
-    await checkoutPage.locator('input[name="delivery-slot"]').first().check();
+    await checkoutPage.getByRole('radio', { name: /Morning/ }).check();
 
     await checkoutPage.getByRole('button', { name: 'Review latest total' }).click();
     await expect(checkoutPage.getByText('Delivering to', { exact: true })).toBeVisible();
