@@ -45,6 +45,9 @@ next-env.d.ts
 *.next.config.*
 *.nextconfig*
 
+# Supabase CLI local state
+/supabase/.temp/
+
 # private source backups must never live inside the project or public/
 /private-backups/
 /archives/
