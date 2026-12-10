@@ -87,13 +87,13 @@ Status legend: `PENDING` = not implemented, `IN PROGRESS`, `BLOCKED` = dependenc
 
 | ID | Finding | Severity | Status | Evidence |
 |---|---|---|---|---|
-| C0 | Reported "add-to-cart redirects signed-in customer to `/account`" | P0 reported | **COMPLETE (already fixed on main)** | `src/lib/auth-redirect.ts`; `src/app/auth/actions.ts:34,49,69,94` preserve `?next=`; `src/app/login/page.tsx:8-10` passes it through. The stale checkout lacked this fix. **Gap:** no E2E asserts login-from-`/checkout` returns to `/checkout` → being added in Batch 1. |
-| C1 | Footer legal links 404: `/refund-cancellation-policy`, `/shipping-delivery-policy` | P1 | PENDING (Batch 1) | `src/components/layout/SiteFooter.tsx:87-88` vs real routes `src/app/refund-cancellation/page.tsx`, `src/app/shipping-delivery/page.tsx` |
-| C2 | Product pages are client-only with static metadata and soft-404 (HTTP 200) | P1 | PENDING (Batch 2) | `src/app/products/[slug]/page.tsx`; `src/components/catalogue/ProductDetail.tsx:117-133`; `src/app/sitemap.ts` omits product URLs |
-| C3 | FAQ states subscriptions are unavailable while they are live | P1 | PENDING (Batch 1) | `src/app/faq/page.tsx:9` vs `src/app/account/subscriptions/*` |
-| C4 | Order history shows `total_paise` only (wallet-paid orders read "₹0.00") and hides valid cancellation | P1 | PENDING (Batch 1) | `src/app/account/orders/page.tsx:42-52,67,197`; detail page handles it correctly at `src/app/orders/[id]/page.tsx:186-195` |
-| C5 | Cancelled-order detail still says "Thanks, your order is placed!"/"awaiting confirmation" | P2 | PENDING (Batch 1) | `src/app/orders/[id]/page.tsx:97-105,193` |
-| C6 | No PWA manifest/icons; sitemap/robots hardcode origin; reset/forgot-password indexable | P2 | PENDING (Batch 2) | `src/app/layout.tsx:31-46`; `src/app/sitemap.ts`; `src/app/robots.ts:11` |
+| C0 | Reported "add-to-cart redirects signed-in customer to `/account`" | P0 reported | **COMPLETE (already fixed on main)** | `src/lib/auth-redirect.ts`; `src/app/auth/actions.ts:34,49,69,94` preserve `?next=`; `src/app/login/page.tsx:8-10` passes it through. The stale checkout lacked this fix. **COMPLETE:** Batch 1 added E2E asserting login-from-`/checkout` returns to `/checkout`. |
+| C1 | Footer legal links 404: `/refund-cancellation-policy`, `/shipping-delivery-policy` | P1 | **COMPLETE (Batch 1)** | `src/components/layout/SiteFooter.tsx:87-88` vs real routes `src/app/refund-cancellation/page.tsx`, `src/app/shipping-delivery/page.tsx` |
+| C2 | Product pages are client-only with static metadata and soft-404 (HTTP 200) | P1 | **COMPLETE (Batch 2)** | `src/app/products/[slug]/page.tsx`; `src/components/catalogue/ProductDetail.tsx`; `src/app/sitemap.ts` |
+| C3 | FAQ states subscriptions are unavailable while they are live | P1 | **COMPLETE (Batch 1)** | `src/app/faq/page.tsx:9` vs `src/app/account/subscriptions/*` |
+| C4 | Order history shows `total_paise` only (wallet-paid orders read "₹0.00") and hides valid cancellation | P1 | **COMPLETE (Batch 1)** | `src/app/account/orders/page.tsx`; detail page at `src/app/orders/[id]/page.tsx` |
+| C5 | Cancelled-order detail still says "Thanks, your order is placed!"/"awaiting confirmation" | P2 | **COMPLETE (Batch 1)** | `src/app/orders/[id]/page.tsx` |
+| C6 | No PWA manifest/icons; sitemap/robots hardcode origin; reset/forgot-password indexable | P2 | **COMPLETE (Batch 2)** | `src/app/layout.tsx`; `src/app/sitemap.ts`; `src/app/robots.ts`; `src/app/manifest.ts`; `src/app/icon.svg` |
 | C7 | Storefront cache tags never invalidated by admin mutations (15s staleness) | P2 | PENDING (Batch 3) | `src/lib/services/storefront-server.ts` tags `storefront-catalogue`/`storefront-milk`; no `revalidateTag` anywhere; admin actions use `revalidatePath` only. Checkout still revalidates authoritative prices, so this is a freshness defect, not a pricing-authority defect. |
 
 ### 4.2 Subscription (Section B) — policy per locked decision #3
@@ -180,7 +180,7 @@ No production migration, deployment, DNS, or Hostinger change is part of any bat
 |---|---|---|---|
 | 0 | `feat/rw-customer-correctness` (this branch) | Workspace recovery, this audit, baseline verification | **COMPLETE** |
 | 1 | `feat/rw-customer-correctness` → PR **#50** | C1 footer, C3 FAQ, C4 order history, C5 cancelled copy, C0 auth-return E2E | **COMPLETE — CI green** |
-| 2 | stacked/new | C2 product SSR metadata + sitemap, C6 PWA/robots | PENDING |
+| 2 | `feat/rw-customer-correctness` → PR **#50** | C2 product SSR metadata + sitemap, C6 PWA/robots | **COMPLETE — CI green** |
 | 3 | stacked/new | C7/A4 admin→customer `revalidateTag` | PENDING |
 | 4 | new (post-#49 coordination) | D1–D6, W1, W2 | PENDING |
 | 5 | new | S1–S6, W3 (policy per decision #3) | PENDING |
@@ -197,3 +197,4 @@ Each batch: separate commits → PR → `verify`, `database-rbac`, `auth-e2e`, `
 |---|---|---|---|---|---|
 | 2026-12-10 | 0 | `a1afd6e` | — | — | Recovery + audit + baseline green (lint 0 errors, tsc pass, 397 unit tests, 22 migration tests, build pass) |
 | 2026-12-10 | 1 | `3956258` `7d9f334` `0ca87a7` `742bdfc` `ee49634` `4968295` | #50 | Auth PR checks `48438995009` **success**; Storefront performance `48438994958` **success** | Footer/FAQ/order-history/auth-return E2E. Two CI iterations: first run failed on a duplicated cancelled-order string (strict mode), second on the changed cancelled-order total label; both root-caused and fixed without weakening assertions. |
+| 2026-12-10 | 2 | `1f09545` `6b69637` | #50 | Auth PR checks `48444202856` **success**; Storefront performance `48444202772` **success** | Product SSR/metadata/404, dynamic product sitemap, robots hardening, env-driven origin, manifest/icon, SEO E2E. First run failed because Batch 2 source edits were omitted from `1f09545`; root-caused from CI logs and fixed by committing the verified source diff in `6b69637`. |
