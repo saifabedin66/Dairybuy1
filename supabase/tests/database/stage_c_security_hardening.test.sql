@@ -195,8 +195,8 @@ SELECT extensions.is(
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')
      AND p.prosrc ILIKE '%auth.uid()%'
      AND (p.prosrc ILIKE '%raise exception%' OR p.prosrc ILIKE '%42501%')),
-  17,
-  '17 authenticated-callable private guarded implementations remain; the new P7.3 private report implementation is deliberately not directly executable by authenticated callers'
+  19,
+  '19 authenticated-callable private guarded implementations remain; P7.7 customer profile and address implementations are callable only by authenticated users and retain their own Primary Admin guards'
 );
 
 SELECT extensions.ok(
