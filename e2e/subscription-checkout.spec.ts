@@ -134,7 +134,7 @@ test.describe("Customer subscription checkout",()=>{
     };
     expect(quotePayload.success).toBe(true);
     expect(quotePayload.data.duration_days).toBe(30);
-    expect(quotePayload.data.discount_paise).toBe(6000);
+    expect(quotePayload.data.discount_paise).toBe(8000);
     expect(quotePayload.data.delivery_fee_paise).toBeGreaterThanOrEqual(0);
     expect(quotePayload.data.total_paise).toBe(
       quotePayload.data.subtotal_paise+quotePayload.data.delivery_fee_paise-quotePayload.data.discount_paise
