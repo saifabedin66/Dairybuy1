@@ -320,6 +320,9 @@ test.describe('Dairybuy customer order journey', () => {
     await expect(checkoutPage.getByText('pending confirmation', { exact: true })).toBeVisible();
     await expect(checkoutPage.getByText(/Cash on delivery · pending/)).toBeVisible();
     await expect(checkoutPage.getByText('Total to pay on delivery', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByRole('heading', { name: 'Items ordered' })).toBeVisible();
+    await expect(checkoutPage.getByText(/Qty 1/)).toBeVisible();
+    await expect(checkoutPage.getByText(/Morning.*08:00.*11:00/)).toBeVisible();
 
     const cartAfterOrder = await apiJson(checkoutPage, '/api/cart', 'GET');
     expect(cartAfterOrder.status).toBe(200);
