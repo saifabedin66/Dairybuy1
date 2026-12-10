@@ -27,6 +27,18 @@ export type CheckoutValidationResult =
   | { valid: true; summary: Record<string, unknown> }
   | { valid: false; fieldErrors: Record<string, string> };
 
+type OfferGiftPreview = {
+  milkType: MilkType;
+  vendorId: string;
+  vendorName: string;
+  productName: string;
+  variantName: string;
+  unitPricePaise: 0;
+  lineTotalPaise: 0;
+  savingsPaise: number;
+  status: 'eligible' | 'selected';
+};
+
 function invalid(field: string, message: string): CheckoutValidationResult {
   return { valid: false, fieldErrors: { [field]: message } };
 }
@@ -150,6 +162,91 @@ export async function validateCheckout(
 
   const formatted = formatDatabaseCartResult(cartResult);
 
+  let gift: OfferGiftPreview | null = null;
+  try {
+    const db = pricingClient as unknown as SupabaseClient<Record<string, unknown>>;
+    const { data: config } = await db
+      .from("first_order_milk_offer_config")
+      .select("max_claims,is_enabled")
+      .eq("id", 1)
+      .maybeSingle() as { data: { max_claims: number; is_enabled: boolean } | null };
+    if (config?.is_enabled) {
+      const { count } = await db
+        .from("first_order_milk_offer_claims")
+        .select("customer_id", { count: "exact", head: true });
+      const remaining = Math.max(0, (config.max_claims ?? 0) - (count ?? 0));
+      const { data: priorOrders } = await supabase
+        .from("orders")
+        .select("id")
+        .eq("customer_id", customerId)
+        .not("status", "in", '("cancelled","failed")')
+        .limit(1);
+      const eligible = remaining > 0 && (priorOrders?.length ?? 0) === 0;
+      if (eligible) {
+        const { data: selection } = await db
+          .from("first_order_milk_offer_selections")
+          .select("milk_type,vendor_id")
+          .eq("customer_id", customerId)
+          .maybeSingle() as { data: { milk_type: MilkType; vendor_id: string } | null };
+        const paidItems = cartResult.items.filter((item) => item.unitPricePaise > 0);
+        const paidMilk = paidItems.find((item) => item.milkType && item.vendorId);
+        const defaultMilkType: MilkType = (selection?.milk_type as MilkType | undefined)
+          ?? (paidMilk?.milkType as MilkType | undefined)
+          ?? "cow";
+        let defaultVendorId = selection?.vendor_id
+          ?? (paidMilk?.milkType === defaultMilkType ? paidMilk.vendorId : null)
+          ?? null;
+        if (!defaultVendorId && paidItems.length > 0) {
+          const productId = defaultMilkType === "buffalo" ? "milk-buffalo" : defaultMilkType === "canteen" ? "milk-canteen" : "milk-cow";
+          const { data: mappings } = await db
+            .from("vendor_products")
+            .select("vendor_id")
+            .eq("product_id", productId)
+            .eq("milk_type", defaultMilkType)
+            .eq("is_active", true)
+            .limit(5) as { data: Array<{ vendor_id: string }> | null };
+          let picked: string | null = null;
+          for (const m of mappings ?? []) {
+            const { data: v } = await db.from("vendors").select("id,is_approved,ordering_enabled").eq("id", m.vendor_id).maybeSingle() as { data: { id: string; is_approved: boolean; ordering_enabled: boolean } | null };
+            if (v?.is_approved && v.ordering_enabled) { picked = v.id; break; }
+          }
+          defaultVendorId = picked;
+        }
+        if (defaultVendorId) {
+          let selected = Boolean(selection);
+          if (!selected) {
+            // Auto-select the default gift for eligible first-time customers so the
+            // transactional COD claim can attach it without extra manual steps.
+            const { error: selectError } = await (supabase as unknown as SupabaseClient<any>).rpc("set_first_order_milk_offer_selection", {
+              p_milk_type: defaultMilkType,
+              p_vendor_id: defaultVendorId,
+            } as any);
+            selected = !selectError;
+          }
+          const { data: vendor } = await db.from("vendors").select("name").eq("id", defaultVendorId).maybeSingle() as { data: { name: string } | null };
+          const productName = defaultMilkType === "cow" ? "Cow Milk" : defaultMilkType === "buffalo" ? "Buffalo Milk" : "Canteen Milk";
+          const halfVariantId = defaultMilkType === "cow" ? "milk-cow-500ml" : defaultMilkType === "buffalo" ? "milk-buffalo-500ml" : "milk-canteen-500ml";
+          const { data: half } = await db.from("product_variants").select("final_price_paise").eq("id", halfVariantId).maybeSingle() as { data: { final_price_paise: number | null } | null };
+          const savingsPaise = Math.max(0, Math.round((half?.final_price_paise ?? 0) / 2));
+          gift = {
+            milkType: defaultMilkType,
+            vendorId: defaultVendorId,
+            vendorName: vendor?.name ?? defaultVendorId,
+            productName,
+            variantName: "250 ml (First Order Gift)",
+            unitPricePaise: 0,
+            lineTotalPaise: 0,
+            savingsPaise,
+            status: selected ? "selected" : "eligible",
+          };
+        }
+      }
+    }
+  } catch {
+    // Gift preview is best-effort; authoritative claim/cap enforcement happens in the COD transaction.
+    gift = null;
+  }
+
   return {
     valid: true,
     summary: {
@@ -177,6 +274,7 @@ export async function validateCheckout(
         timezone: DELIVERY_TIME_ZONE,
       },
       cart: formatted,
+      gift,
       // Delivery components are aggregated from cart lines; no generic order fee is added.
       deliveryFeePaise: formatted.deliveryFeePaise,
       totalPaise: formatted.totalPaise,

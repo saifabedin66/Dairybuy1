@@ -32,6 +32,18 @@ type Slot = {
   endTime: string;
 };
 
+type CheckoutGiftPreview = {
+  milkType: "cow" | "buffalo" | "canteen";
+  vendorId: string;
+  vendorName: string;
+  productName: string;
+  variantName: string;
+  unitPricePaise: 0;
+  lineTotalPaise: 0;
+  savingsPaise: number;
+  status: "eligible" | "selected";
+};
+
 type CheckoutPreview = {
   address: {
     recipientName: string;
@@ -52,10 +64,21 @@ type CheckoutPreview = {
     timezone: string;
   };
   cart: {
-    items?: Array<{ name?: string; quantity?: number; totalPriceInr?: number }>;
+    items: Array<{
+      key: string;
+      productName: string;
+      variantName: string;
+      vendorName: string | null;
+      quantity: number;
+      unitPricePaise: number;
+      deliveryFeePaise: number;
+      lineTotalPaise: number;
+    }>;
     subtotalPaise: number;
+    deliveryFeePaise: number;
     totalPaise: number;
   };
+  gift?: CheckoutGiftPreview | null;
   deliveryFeePaise: number;
   totalPaise: number;
 };
@@ -513,7 +536,40 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
                 {preview.delivery.timezone}
               </p>
             </div>
-            <dl className="mt-5 space-y-3 text-sm text-[#141923]">
+            <section className="mt-5 rounded-xl border border-[#E2E8F0] bg-white p-4" aria-label="Product price breakdown">
+              <h3 className="text-sm font-bold text-[#141923]">Items in your order</h3>
+              <ul className="mt-3 space-y-3">
+                {preview.cart.items.map((item) => (
+                  <li key={item.key} className="flex items-start justify-between gap-3 text-sm">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-[#141923]">{item.productName}</p>
+                      <p className="mt-0.5 text-xs text-[#64748B]">
+                        {item.variantName}
+                        {item.vendorName ? ` · ${item.vendorName}` : ""}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#64748B]">
+                        {inr(item.unitPricePaise)} × {item.quantity}
+                      </p>
+                    </div>
+                    <p className="shrink-0 font-semibold tabular-nums text-[#141923]">
+                      {inr(item.lineTotalPaise)}
+                    </p>
+                  </li>
+                ))}
+                {preview.gift ? (
+                  <li className="flex items-start justify-between gap-3 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] p-3 text-sm">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT</p>
+                      <p className="font-semibold text-[#141923]">{preview.gift.productName} · 250 ml</p>
+                      <p className="mt-0.5 text-xs text-[#64748B]">{preview.gift.vendorName}</p>
+                      <p className="mt-0.5 text-xs text-[#9D174D]">{inr(0)} × 1 · You save {inr(preview.gift.savingsPaise)}</p>
+                    </div>
+                    <p className="shrink-0 font-semibold tabular-nums text-[#9D174D]">FREE</p>
+                  </li>
+                ) : null}
+              </ul>
+            </section>
+            <dl className="mt-4 space-y-3 text-sm text-[#141923]">
               <div className="flex justify-between gap-4">
                 <dt className="text-[#4D596B]">Subtotal</dt>
                 <dd className="font-semibold tabular-nums">
@@ -523,7 +579,7 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
               <div className="flex justify-between gap-4">
                 <dt className="text-[#4D596B]">Delivery fee</dt>
                 <dd className="font-semibold tabular-nums">
-                  {preview.deliveryFeePaise === 0 ? "FREE" : inr(preview.deliveryFeePaise)}
+                  {inr(preview.deliveryFeePaise)}
                 </dd>
               </div>
               {useWallet && initialWalletBalance > 0 ? (

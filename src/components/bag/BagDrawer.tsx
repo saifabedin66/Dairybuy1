@@ -24,19 +24,19 @@ export function BagDrawer() {
   } = useBag();
   const pathname = usePathname();
   const router = useRouter();
-  const [giftSelection, setGiftSelection] = useState<{ milkType: "cow" | "buffalo" | "canteen"; vendorId: string } | null>(null);
+  const [giftSelection, setGiftSelection] = useState<{ milkType: "cow" | "buffalo" | "canteen"; vendorId: string; savingsPaise?: number | null } | null>(null);
 
   useEffect(() => {
     if (!isOpen || pathname.startsWith("/admin")) return;
     let active = true;
     void fetch("/api/offers/first-order-milk", { cache: "no-store" })
       .then((response) => response.json())
-      .then((payload: { success?: boolean; data?: { selection?: { milkType?: string; vendorId?: string } | null } }) => {
+      .then((payload: { success?: boolean; data?: { selection?: { milkType?: string; vendorId?: string } | null; savingsPaise?: number | null } }) => {
         const selection = payload.data?.selection;
         if (!active || !payload.success || !selection ||
             (selection.milkType !== "cow" && selection.milkType !== "buffalo" && selection.milkType !== "canteen") ||
             typeof selection.vendorId !== "string") return;
-        setGiftSelection({ milkType: selection.milkType, vendorId: selection.vendorId });
+        setGiftSelection({ milkType: selection.milkType, vendorId: selection.vendorId, savingsPaise: typeof payload.data?.savingsPaise === "number" ? payload.data.savingsPaise : null });
       })
       .catch(() => { if (active) setGiftSelection(null); });
     return () => { active = false; };
@@ -222,7 +222,8 @@ export function BagDrawer() {
                     <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT · FREE</p>
                     <p className="font-heading text-sm font-bold text-[#141923]">{giftSelection.milkType === "cow" ? "Cow Milk" : giftSelection.milkType === "buffalo" ? "Buffalo Milk" : "Canteen Milk"} · 250 ml</p>
                     <p className="text-xs text-[#4D596B]">Selected supplier: {giftSelection.vendorId === "canteen-milk-centre" ? "Canteen Milk Centre" : "Your chosen milk vendor"}</p>
-                    <p className="mt-1 text-xs font-extrabold text-[#9D174D]">₹0 · Added with your first paid order</p>
+                    <p className="mt-1 text-xs font-extrabold text-[#9D174D]">₹0{giftSelection.savingsPaise ? ` · You save ₹${(giftSelection.savingsPaise/100).toFixed(2).replace(/\.00$/, "")}` : ""} · Added with your first paid order</p>
+                    <Link href="/#milk-configurator" onClick={closeBag} className="mt-2 inline-block text-xs font-semibold text-[#0284C7] underline">Change vendor</Link>
                   </div>
                 </li>
               ) : null}
@@ -238,12 +239,12 @@ export function BagDrawer() {
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <dt className="text-[#4D596B]">Delivery fee</dt>
-                  <dd className="font-semibold text-[#141923]">FREE</dd>
+                  <dd className="font-semibold text-[#141923]">Calculated at checkout</dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 border-t border-[#E2E8F0] pt-2 text-base">
                   <dt className="font-bold text-[#141923]">Total payable</dt>
                   <dd className="font-bold text-[#141923] tabular-nums">
-                    {hasCompletePrices ? formatInr(subtotalInr) : "Review at checkout"}
+                    Calculated at checkout
                   </dd>
                 </div>
               </dl>

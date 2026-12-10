@@ -7,15 +7,19 @@ import { Container } from "@/components/brand/Container";
 
 export function FirstOrderOfferBanner() {
   const [active, setActive] = useState(false);
+  const [remaining, setRemaining] = useState<number | null>(null);
 
   useEffect(() => {
     let current = true;
     void fetch("/api/offers/first-order-milk", { cache: "no-store" })
-      .then((response) => response.json() as Promise<{ success?: boolean; data?: { active?: boolean } }>)
+      .then((response) => response.json() as Promise<{ success?: boolean; data?: { active?: boolean; remaining?: number } }>)
       .then((payload) => {
-        if (current) setActive(payload.success === true && payload.data?.active === true);
+        if (!current) return;
+        const isActive = payload.success === true && payload.data?.active === true;
+        setActive(isActive);
+        setRemaining(typeof payload.data?.remaining === "number" ? payload.data.remaining : null);
       })
-      .catch(() => { if (current) setActive(false); });
+      .catch(() => { if (current) { setActive(false); setRemaining(null); } });
     return () => { current = false; };
   }, []);
 
@@ -39,7 +43,7 @@ export function FirstOrderOfferBanner() {
               Choose Your Free 250 ml
             </Link>
             <p className="mt-2 text-xs text-[#9D174D]">
-              One complimentary pack per first-time customer · First 100 eligible customers.
+              One complimentary pack per first-time customer{remaining !== null ? ` · ${remaining} of 100 left` : " · First 100 eligible customers"}.
             </p>
           </div>
           <div className="relative min-h-56 overflow-hidden p-4 sm:min-h-72 sm:p-6">

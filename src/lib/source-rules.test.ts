@@ -48,14 +48,13 @@ describe("customer-facing copy rules", () => {
     expect(hits.map((f) => f.path)).toEqual([]);
   });
 
-  it("shows the updated FREE delivery promise in customer checkout surfaces", () => {
-    for (const file of [
-      "src/components/bag/BagDrawer.tsx",
-      "src/components/checkout/CheckoutClient.tsx",
-      "src/components/milk/HomeMilkConfigurator.tsx",
-    ]) {
-      expect(readFileSync(join(root, file), "utf8")).toMatch(/FREE/i);
-    }
+  it("shows free delivery only where the customer-facing surface promises it", () => {
+    expect(readFileSync(join(root, "src/components/milk/HomeMilkConfigurator.tsx"), "utf8")).toMatch(/FREE/i);
+    const bag = readFileSync(join(root, "src/components/bag/BagDrawer.tsx"), "utf8");
+    expect(bag).toContain("Calculated at checkout");
+    const checkout = readFileSync(join(root, "src/components/checkout/CheckoutClient.tsx"), "utf8");
+    expect(checkout).toContain("Items in your order");
+    expect(checkout).toContain("Delivery fee");
   });
 
   it.each([/lacticious/i, /lactitius/i])("never uses the old brand %s", (pattern) => {
@@ -102,12 +101,13 @@ describe("fee and slots come from shared business config only", () => {
     }
   });
 
-  it("shows a clear subtotal, free delivery and total payable breakdown", () => {
+  it("shows a clear subtotal, checkout-calculated delivery fee and total payable breakdown", () => {
     const bag = readFileSync(join(root, "src/components/bag/BagDrawer.tsx"), "utf8");
     expect(bag).toContain("Subtotal");
     expect(bag).toContain("Delivery fee");
+    expect(bag).toContain("Calculated at checkout");
     expect(bag).toContain("Total payable");
-    expect(bag).toContain("FREE");
+    expect(bag).not.toContain(">FREE<");
   });
 
   it("offers no slot picker (slots are informational only)", () => {
