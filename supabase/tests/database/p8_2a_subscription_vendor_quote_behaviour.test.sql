@@ -1,7 +1,7 @@
 -- P8.2-A behavior regression: prepaid package-day eligibility and one maximum basket fee.
 -- Synthetic customers, vendors, products, subscriptions and delivery rows are rolled back.
 BEGIN;
-SELECT extensions.plan(10);
+SELECT extensions.plan(11);
 
 CREATE TEMP TABLE p8_quote_context ON COMMIT DROP AS
 SELECT
