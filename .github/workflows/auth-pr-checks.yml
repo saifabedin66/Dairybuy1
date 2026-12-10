@@ -204,6 +204,8 @@ jobs:
           src/app/api/cron/subscription-deliveries/route.ts
           src/app/api/cron/subscription-deliveries/route.test.ts
           src/app/admin/subscription-deliveries/page.tsx
+          src/app/admin/subscription-vendor-settlements/page.tsx
+          src/app/admin/subscription-vendor-settlements/actions.ts
           e2e/subscription-lifecycle.spec.ts
           e2e/admin-subscription-deliveries.spec.ts
           'src/app/admin/subscription-deliveries/[id]/page.tsx'
@@ -369,6 +371,10 @@ jobs:
         run: supabase test db supabase/tests/database/p5_subscription_delivery_generation_behaviour.test.sql
       - name: Run P8.1 subscription vendor repricing quote contract regression
         run: supabase test db supabase/tests/database/p8_1_subscription_vendor_repricing_quote.test.sql
+      - name: Run P8.2-A prepaid vendor quote behavior regression
+        run: supabase test db supabase/tests/database/p8_2a_subscription_vendor_quote_behaviour.test.sql
+      - name: Run P8.2 settlement, collection, handover and wallet behavior regression
+        run: supabase test db supabase/tests/database/p8_2_subscription_vendor_settlement_behaviour.test.sql
       - name: Run P5 concurrent subscription delivery generation regression
         shell: bash
         run: |

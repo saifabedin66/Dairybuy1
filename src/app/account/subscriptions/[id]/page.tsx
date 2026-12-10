@@ -15,6 +15,58 @@ function label(value: string) {
   return value.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
+type QuoteRow = {
+  settlement_direction: string;
+  total_difference_paise: number | string;
+  eligible_delivery_count: number;
+};
+type VendorOptionRow = {
+  id: string;
+  name: string;
+  vendor_type: string;
+  is_approved: boolean;
+  ordering_enabled: boolean;
+};
+type VendorQuoteOption = {
+  vendor: VendorOptionRow;
+  direction: string;
+  amountPaise: number;
+  eligibleDeliveryCount: number;
+  effectiveFrom: string;
+  collectionDate: string | null;
+  canRequest: boolean;
+  reason: string | null;
+};
+type VendorSettlementRow = {
+  id: string;
+  old_vendor_id: string;
+  new_vendor_id: string;
+  effective_from: string;
+  collection_delivery_date: string | null;
+  total_difference_paise: number | string;
+  settlement_direction: string;
+  status: string;
+  created_at: string;
+};
+type VendorCollectionRow = {
+  settlement_id: string;
+  delivery_date: string;
+  amount_due_paise: number | string;
+  status: string;
+};
+type UntypedSettlementQueryClient = {
+  from<T>(table: string): {
+    select(columns: string): {
+      eq(column: string, value: string): {
+        order(column: string, options: { ascending: boolean }): PromiseLike<{
+          data: T[] | null;
+          error: { message?: string } | null;
+        }>;
+      };
+    };
+  };
+};
+
 export default async function SubscriptionDetailsPage({ params, searchParams }: PageProps<"/account/subscriptions/[id]">) {
   const { id } = await params;
   const query = await searchParams;
@@ -23,6 +75,11 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
   const skipIdempotencyKey = randomUUID();
   if (!isServerSupabaseConfigured()) redirect("/login?next=" + encodeURIComponent("/account/subscriptions/" + id));
   const supabase = await createSupabaseServerClient();
+  const settlementQueryClient = supabase as unknown as UntypedSettlementQueryClient;
+  const quoteRpc = supabase.rpc.bind(supabase) as unknown as (
+    name: string,
+    args: Record<string, string>,
+  ) => Promise<{ data: QuoteRow[] | null; error: { message?: string } | null }>;
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) redirect("/login?next=" + encodeURIComponent("/account/subscriptions/" + id));
 
@@ -33,7 +90,7 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
     .maybeSingle();
   if (error || !subscription) notFound();
 
-  const [itemsResult, deliveriesResult, slotResult, addressResult, allocationsResult, refundRequestsResult, packagePaymentResult] = await Promise.all([
+  const [itemsResult, deliveriesResult, slotResult, addressResult, allocationsResult, refundRequestsResult, packagePaymentResult, skipRecordsResult, settlementsResult, collectionsResult] = await Promise.all([
     supabase.from("subscription_items")
       .select("id,product_variant_id,quantity,quantity_litres,milk_type,vendor_id,price_per_delivery_paise,line_total_paise")
       .eq("subscription_id", subscription.id),
@@ -72,9 +129,23 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
           .eq("method", "cod")
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    subscription.billing_model === "prepaid_package_cod"
+      ? supabase.from("subscription_skip_records").select("skip_date").eq("subscription_id", subscription.id)
+      : Promise.resolve({ data: [], error: null }),
+    subscription.billing_model === "prepaid_package_cod"
+      ? settlementQueryClient.from<VendorSettlementRow>("subscription_vendor_change_settlements")
+          .select("id,old_vendor_id,new_vendor_id,effective_from,collection_delivery_date,total_difference_paise,settlement_direction,status,created_at")
+          .eq("subscription_id", subscription.id).order("created_at", { ascending: false })
+      : Promise.resolve({ data: [], error: null }),
+    subscription.billing_model === "prepaid_package_cod"
+      ? settlementQueryClient.from<VendorCollectionRow>("subscription_vendor_change_collections")
+          .select("settlement_id,delivery_date,amount_due_paise,status")
+          .eq("subscription_id", subscription.id).order("delivery_date", { ascending: true })
+      : Promise.resolve({ data: [], error: null }),
   ]);
   if (itemsResult.error || deliveriesResult.error || slotResult.error || addressResult.error ||
-      allocationsResult.error || refundRequestsResult.error || packagePaymentResult.error) {
+      allocationsResult.error || refundRequestsResult.error || packagePaymentResult.error ||
+      skipRecordsResult.error || settlementsResult.error || collectionsResult.error) {
     throw new Error("Unable to load subscription detail records.");
   }
   const variantIds = [...new Set((itemsResult.data ?? []).map((item) => item.product_variant_id))];
@@ -120,15 +191,15 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
   if (vendorsResult.error || vendorPricesResult.error) {
     throw new Error("Unable to load subscription vendor pricing.");
   }
-  const vendorById = new Map((vendorsResult.data ?? []).map((vendor) => [vendor.id, vendor]));
-  const vendorOptionsByItem = new Map((itemsResult.data ?? []).map((item) => {
+  const vendorById = new Map<string, VendorOptionRow>((vendorsResult.data ?? []).map((vendor) => [vendor.id, vendor]));
+  const candidateVendorsByItem = new Map((itemsResult.data ?? []).map((item) => {
     const variant = variantById.get(item.product_variant_id);
     const product = variant ? productById.get(variant.product_id) : undefined;
     const expectedVendorType = product?.product_type === "canteen_milk" ? "canteen_vendor" : "milk_vendor";
     const options = (vendorProductsResult.data ?? [])
       .filter((row) => row.product_id === variant?.product_id && row.milk_type === item.milk_type && row.vendor_id !== item.vendor_id)
       .map((row) => vendorById.get(row.vendor_id))
-      .filter((vendor) => {
+      .filter((vendor): vendor is VendorOptionRow => {
         if (!vendor || !vendor.is_approved || !vendor.ordering_enabled || vendor.vendor_type !== expectedVendorType ||
             (expectedVendorType === "canteen_vendor" && vendor.id !== "canteen-milk-centre")) return false;
         const prices = (vendorPricesResult.data ?? []).filter((price) => price.vendor_id === vendor.id && price.milk_type === item.milk_type);
@@ -139,22 +210,76 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
         if (halfRows.length !== 1 || oneRows.length !== 1) return false;
         const half = halfRows[0];
         const one = oneRows[0];
-        if (!half || !one) return false;
-        if (half.total_customer_delivery_paise !== half.price_per_delivery_paise + half.delivery_fee_paise ||
-            one.total_customer_delivery_paise !== one.price_per_delivery_paise + one.delivery_fee_paise) return false;
-        const litres = Number(item.quantity_litres ?? 1);
-        const expected = litres === 0.5
-          ? half.total_customer_delivery_paise
-          : Math.floor(litres) * one.price_per_delivery_paise +
-            (litres - Math.floor(litres) === 0.5 ? half.price_per_delivery_paise : 0) +
-            one.delivery_fee_paise;
-        return expected === item.price_per_delivery_paise;
+        return Boolean(half && one &&
+          half.total_customer_delivery_paise === half.price_per_delivery_paise + half.delivery_fee_paise &&
+          one.total_customer_delivery_paise === one.price_per_delivery_paise + one.delivery_fee_paise);
       });
     return [item.id, options];
   }));
-  const vendorChangeDate = subscription.next_delivery_date && subscription.next_delivery_date >= tomorrowKolkata
-    ? subscription.next_delivery_date
-    : tomorrowKolkata;
+  const generatedDeliveryDates = new Set((deliveriesResult.data ?? []).map((delivery) => delivery.delivery_date));
+  const skippedDeliveryDates = new Set((skipRecordsResult.data ?? []).map((skip) => skip.skip_date));
+  const eligibleDates = (allocationsResult.data ?? [])
+    .filter((day) => day.status === "scheduled" && day.refunded_amount_paise === 0 &&
+      day.delivery_date >= tomorrowKolkata && !generatedDeliveryDates.has(day.delivery_date) &&
+      !skippedDeliveryDates.has(day.delivery_date))
+    .map((day) => day.delivery_date)
+    .sort();
+  const vendorOptionsByItem = new Map<string, VendorQuoteOption[]>();
+  if (subscription.billing_model === "prepaid_package_cod" && eligibleDates.length) {
+    for (const item of itemsResult.data ?? []) {
+      const candidates = candidateVendorsByItem.get(item.id) ?? [];
+      const options = await Promise.all(candidates.map(async (vendor): Promise<VendorQuoteOption | null> => {
+        const firstDate = eligibleDates[0];
+        if (!firstDate) return null;
+        const firstQuoteResult = await quoteRpc("quote_subscription_item_vendor_change", {
+          p_subscription_id: subscription.id,
+          p_subscription_item_id: item.id,
+          p_new_vendor_id: vendor.id,
+          p_effective_from: firstDate,
+        });
+        if (firstQuoteResult.error) return null;
+        const initialQuote = firstQuoteResult.data?.[0];
+        if (!initialQuote) return null;
+        let quote = initialQuote;
+        let effectiveFrom = firstDate;
+        let collectionDate: string | null = null;
+        let canRequest = true;
+        let reason: string | null = null;
+        if (Number(quote.total_difference_paise) > 0) {
+          const nextDate = eligibleDates[1];
+          if (!nextDate) {
+            canRequest = false;
+            reason = "A higher-priced change needs one eligible delivery for collection before the new vendor starts. At least two future package days must remain.";
+          } else {
+            effectiveFrom = nextDate;
+            collectionDate = firstDate;
+            const effectiveQuoteResult = await quoteRpc("quote_subscription_item_vendor_change", {
+              p_subscription_id: subscription.id,
+              p_subscription_item_id: item.id,
+              p_new_vendor_id: vendor.id,
+              p_effective_from: effectiveFrom,
+            });
+            if (effectiveQuoteResult.error) return null;
+            const effectiveQuote = effectiveQuoteResult.data?.[0];
+            if (!effectiveQuote) return null;
+            quote = effectiveQuote;
+          }
+        }
+        return {
+          vendor,
+          direction: quote.settlement_direction,
+          amountPaise: Math.abs(Number(quote.total_difference_paise)),
+          eligibleDeliveryCount: quote.eligible_delivery_count,
+          effectiveFrom,
+          collectionDate,
+          canRequest,
+          reason,
+        };
+      }));
+      vendorOptionsByItem.set(item.id, options.filter((option): option is VendorQuoteOption => option !== null));
+    }
+  }
+  const collectionBySettlement = new Map((collectionsResult.data ?? []).map((collection) => [collection.settlement_id, collection]));
 
   return (
     <main className="db-page py-(--section-y)">
@@ -215,12 +340,17 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
           </dl>
         </section>
 
-        {subscription.status === "active" ? (
+        {subscription.status === "active" && subscription.billing_model === "prepaid_package_cod" ? (
           <section className="mt-5 rounded-2xl border border-[#E2E8F0] bg-white p-5">
             <h2 className="font-bold text-[#141923]">Change milk vendor</h2>
             <p className="mt-2 text-sm text-[#4D596B]">
-              Choose an approved replacement vendor for a future delivery. The change is confirmed only when the replacement has the same per-delivery price as your current subscription.
+              Choose an approved replacement for an ungenerated future delivery. Higher-priced changes collect the exact surcharge with the next eligible delivery before activation. Lower-priced changes require Primary Admin approval and are credited to your Dairybuy wallet.
             </p>
+            {!eligibleDates.length ? (
+              <p className="mt-3 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-sm text-[#92400E]">
+                No ungenerated future package delivery days are currently available for a vendor change.
+              </p>
+            ) : null}
             <div className="mt-3 divide-y divide-[#E2E8F0]">
               {(itemsResult.data ?? []).filter((item) => item.milk_type && item.vendor_id).map((item) => {
                 const variant = variantById.get(item.product_variant_id);
@@ -235,35 +365,78 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
                       Current vendor: {currentVendor?.name ?? "Unavailable"} · {label(item.milk_type!)}
                     </p>
                     {options.length ? (
-                      <form action={customerSubscriptionAction} className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                        <input type="hidden" name="subscription_id" value={subscription.id} />
-                        <input type="hidden" name="subscription_action" value="change_vendor" />
-                        <input type="hidden" name="subscription_item_id" value={item.id} />
-                        <input type="hidden" name="idempotency_key" value={randomUUID()} />
-                        <label className="grid gap-1 text-xs font-semibold text-[#141923]">
-                          Replacement vendor
-                          <select name="new_vendor_id" required defaultValue="" className="min-h-11 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-normal">
-                            <option value="" disabled>Select vendor</option>
-                            {options.map((vendor) => <option key={vendor!.id} value={vendor!.id}>{vendor!.name}</option>)}
-                          </select>
-                        </label>
-                        <label className="grid gap-1 text-xs font-semibold text-[#141923]">
-                          Effective from
-                          <input type="date" name="effective_from" min={tomorrowKolkata} max={subscription.end_date ?? undefined} defaultValue={vendorChangeDate} required className="min-h-11 rounded-xl border border-[#CBD5E1] bg-white px-3 text-sm font-normal" />
-                        </label>
-                        <button type="submit" className="min-h-11 rounded-xl bg-[#0284C7] px-4 text-sm font-semibold text-white hover:bg-[#0369A1]">
-                          Request change
-                        </button>
-                      </form>
+                      <div className="mt-3 grid gap-3">
+                        {options.map((option) => (
+                          <div key={option.vendor.id} className="rounded-xl border border-[#E2E8F0] p-3">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div>
+                                <p className="text-sm font-semibold text-[#141923]">{option.vendor.name}</p>
+                                <p className="mt-1 text-xs leading-relaxed text-[#4D596B]">
+                                  {option.direction === "customer_pays"
+                                    ? `Extra cash ${money(option.amountPaise)} · collect on ${option.collectionDate} · vendor change starts ${option.effectiveFrom} after collection.`
+                                    : option.direction === "wallet_credit"
+                                      ? `Wallet credit ${money(option.amountPaise)} after Primary Admin approval · vendor change starts ${option.effectiveFrom}.`
+                                      : `No additional payment or wallet credit · vendor change starts ${option.effectiveFrom}.`}
+                                  {" "}Based on {option.eligibleDeliveryCount} eligible future delivery days.
+                                </p>
+                              </div>
+                              {option.canRequest ? (
+                                <form action={customerSubscriptionAction} className="shrink-0">
+                                  <input type="hidden" name="subscription_id" value={subscription.id} />
+                                  <input type="hidden" name="subscription_action" value="change_vendor" />
+                                  <input type="hidden" name="subscription_item_id" value={item.id} />
+                                  <input type="hidden" name="new_vendor_id" value={option.vendor.id} />
+                                  <input type="hidden" name="effective_from" value={option.effectiveFrom} />
+                                  <input type="hidden" name="idempotency_key" value={randomUUID()} />
+                                  <button type="submit" className="min-h-10 rounded-xl bg-[#0284C7] px-3 text-xs font-semibold text-white hover:bg-[#0369A1]">
+                                    Request change
+                                  </button>
+                                </form>
+                              ) : (
+                                <p className="max-w-xs text-xs font-medium text-[#92400E]">{option.reason}</p>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     ) : (
-                      <p className="mt-2 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-sm text-[#92400E]">
-                        No approved alternative currently matches your existing {money(item.price_per_delivery_paise)} per-delivery price. Your subscription price will not change automatically. Contact Dairybuy support if you want a repricing option.
+                      <p className="mt-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-sm text-[#64748B]">
+                        No approved replacement vendor with valid current pricing is available for this item.
                       </p>
                     )}
                   </div>
                 );
               })}
             </div>
+            {(settlementsResult.data ?? []).length ? (
+              <div className="mt-5 border-t border-[#E2E8F0] pt-4">
+                <h3 className="text-sm font-bold text-[#141923]">Vendor change request history</h3>
+                <ul className="mt-2 divide-y divide-[#E2E8F0]">
+                  {(settlementsResult.data ?? []).map((settlement) => {
+                    const collection = collectionBySettlement.get(settlement.id);
+                    return (
+                      <li key={settlement.id} className="py-3 text-sm">
+                        <div className="flex flex-wrap justify-between gap-2">
+                          <span className="font-semibold text-[#141923]">
+                            {settlement.old_vendor_id} → {settlement.new_vendor_id}
+                          </span>
+                          <span className="font-semibold text-[#0369A1]">{label(settlement.status)}</span>
+                        </div>
+                        <p className="mt-1 text-xs text-[#64748B]">
+                          {settlement.settlement_direction === "customer_pays"
+                            ? `Surcharge ${money(Math.abs(Number(settlement.total_difference_paise)))} · collection ${collection?.delivery_date ?? settlement.collection_delivery_date ?? "pending"}`
+                            : `Wallet credit ${money(Math.abs(Number(settlement.total_difference_paise)))} · Primary Admin approval`}
+                          {" "}· Effective from {settlement.effective_from}
+                        </p>
+                        {collection?.status === "disputed" ? (
+                          <p className="mt-1 text-xs font-medium text-[#92400E]">Cash amount is disputed and the vendor change is not active.</p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
           </section>
         ) : null}
 
@@ -408,7 +581,7 @@ export default async function SubscriptionDetailsPage({ params, searchParams }: 
             </form>
           ) : null}
           <p className="mt-4 text-xs leading-relaxed text-[#64748B]">
-            Changes are checked by Dairybuy&apos;s subscription rules and delivery cut-offs. Assigned or dispatched deliveries cannot be changed. Vendor changes apply only to future, unassigned deliveries and require an identical per-delivery price.
+            Changes are checked against the prepaid package-day ledger. Generated, assigned, dispatched or delivered orders keep their original vendor. Higher-price changes require exact cash collection before activation; lower-price changes require Primary Admin approval and an append-only wallet credit. Your frozen package COD total is never rewritten.
           </p>
         </section>
       </Container>

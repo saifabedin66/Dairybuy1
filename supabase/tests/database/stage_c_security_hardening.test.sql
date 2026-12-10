@@ -1,6 +1,6 @@
 -- Stage C: security and FK-index regression coverage.
 BEGIN;
-SELECT extensions.plan(18);
+SELECT extensions.plan(20);
 
 SELECT extensions.is(
   (SELECT count(*)::integer
@@ -123,8 +123,8 @@ SELECT extensions.is(
    WHERE n.nspname='public'
      AND p.prosecdef
      AND has_function_privilege('authenticated',p.oid,'EXECUTE')),
-  30,
-  'all thirty authenticated-callable public SECURITY DEFINER entry points remain present, including the P8.1 vendor repricing quote wrapper'
+  37,
+  'all thirty-seven authenticated-callable public SECURITY DEFINER entry points remain present, including P8.1 and P8.2 vendor settlement wrappers'
 );
 
 SELECT extensions.ok(
@@ -138,6 +138,53 @@ SELECT extensions.ok(
   'P8.1 repricing quote wrapper is authenticated-only with a pinned search path and inaccessible private implementation'
 );
 
+SELECT extensions.ok(
+  (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.request_subscription_item_vendor_change_settlement(uuid,uuid,character varying,date,uuid)'::regprocedure)
+  AND has_function_privilege('authenticated','public.request_subscription_item_vendor_change_settlement(uuid,uuid,character varying,date,uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.request_subscription_item_vendor_change_settlement(uuid,uuid,character varying,date,uuid)','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.request_subscription_item_vendor_change_settlement(uuid,uuid,character varying,date,uuid)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.request_subscription_item_vendor_change_settlement(uuid,uuid,character varying,date,uuid)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.record_subscription_vendor_change_collection(uuid,uuid,bigint,uuid,text,text)'::regprocedure)
+  AND has_function_privilege('authenticated','public.record_subscription_vendor_change_collection(uuid,uuid,bigint,uuid,text,text)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.record_subscription_vendor_change_collection(uuid,uuid,bigint,uuid,text,text)','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.record_subscription_vendor_change_collection(uuid,uuid,bigint,uuid,text,text)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.record_subscription_vendor_change_collection(uuid,uuid,bigint,uuid,text,text)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.review_subscription_vendor_change_collection(uuid,text)'::regprocedure)
+  AND has_function_privilege('authenticated','public.review_subscription_vendor_change_collection(uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.review_subscription_vendor_change_collection(uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.review_subscription_vendor_change_collection(uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.review_subscription_vendor_change_collection(uuid,text)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.submit_subscription_vendor_change_cash_handover(uuid[],bigint,uuid)'::regprocedure)
+  AND has_function_privilege('authenticated','public.submit_subscription_vendor_change_cash_handover(uuid[],bigint,uuid)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.submit_subscription_vendor_change_cash_handover(uuid[],bigint,uuid)','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.submit_subscription_vendor_change_cash_handover(uuid[],bigint,uuid)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.submit_subscription_vendor_change_cash_handover(uuid[],bigint,uuid)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.review_subscription_vendor_change_cash_handover(uuid,text,text)'::regprocedure)
+  AND has_function_privilege('authenticated','public.review_subscription_vendor_change_cash_handover(uuid,text,text)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.review_subscription_vendor_change_cash_handover(uuid,text,text)','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.review_subscription_vendor_change_cash_handover(uuid,text,text)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.review_subscription_vendor_change_cash_handover(uuid,text,text)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.review_subscription_vendor_change_settlement(uuid,text,text)'::regprocedure)
+  AND has_function_privilege('authenticated','public.review_subscription_vendor_change_settlement(uuid,text,text)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.review_subscription_vendor_change_settlement(uuid,text,text)','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.review_subscription_vendor_change_settlement(uuid,text,text)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.review_subscription_vendor_change_settlement(uuid,text,text)','EXECUTE')
+  AND (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='public.cancel_subscription_vendor_change_settlement(uuid,text)'::regprocedure)
+  AND has_function_privilege('authenticated','public.cancel_subscription_vendor_change_settlement(uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('anon','public.cancel_subscription_vendor_change_settlement(uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('service_role','public.cancel_subscription_vendor_change_settlement(uuid,text)','EXECUTE')
+  AND NOT has_function_privilege('authenticated','private.cancel_subscription_vendor_change_settlement(uuid,text)','EXECUTE'),
+  'all P8.2 request, collection, handover, cancellation and wallet-review wrappers are authenticated-only with pinned search paths and private implementations inaccessible'
+);
+
+
+SELECT extensions.ok(
+  (SELECT prosecdef AND proconfig @> ARRAY['search_path=""'] FROM pg_proc
+   WHERE oid='private.is_primary_admin()'::regprocedure)
+  AND NOT has_function_privilege('authenticated','private.is_primary_admin()','EXECUTE')
+  AND pg_catalog.strpos(pg_catalog.lower(pg_catalog.pg_get_functiondef('private.is_primary_admin()'::regprocedure)),'dairybuy@gmail.com')>0,
+  'P8.2 internal reviewer guard is pinned, inaccessible to clients and bound to the configured Primary Admin identity'
+);
 
 SELECT extensions.is(
   (SELECT count(*)::integer

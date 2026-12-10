@@ -102,7 +102,7 @@ export async function customerSubscriptionAction(formData: FormData) {
         name: string,
         args: Record<string, string>,
       ) => Promise<{ error: { message?: string } | null }>;
-      const { error } = await rpc("change_subscription_item_vendor", {
+      const { error } = await rpc("request_subscription_item_vendor_change_settlement", {
         p_subscription_id: subscriptionId,
         p_subscription_item_id: itemId,
         p_new_vendor_id: newVendorId,
