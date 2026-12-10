@@ -82,7 +82,7 @@ async function placeMilkOnlyCodOrder(page: Page): Promise<string> {
   const cowOption = cowVolume.locator("xpath=../..");
   await cowVolume.selectOption("1");
   await expect(cowOption.getByText(/^Selected: 1 L · Final price:/)).toBeVisible();
-  await vendor.getByRole("button", { name: /Add 1 L to Bag/ }).click();
+  await cowOption.getByRole("button", { name: /Add 1 L to Bag/ }).click();
 
   const bag = page.getByRole("dialog", { name: "Selection Bag" });
   await expect(bag).toBeVisible();
