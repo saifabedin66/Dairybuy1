@@ -1,6 +1,6 @@
 -- P7 customer profile operations: authorization, scope, and audit contract.
 BEGIN;
-SELECT extensions.plan(16);
+SELECT extensions.plan(17);
 
 SELECT extensions.ok(to_regprocedure('private.admin_update_customer_profile(uuid,text,text)') IS NOT NULL,'private customer profile updater exists');
 SELECT extensions.ok(to_regprocedure('public.admin_update_customer_profile(uuid,text,text)') IS NOT NULL,'authenticated RPC entry point exists');
@@ -28,6 +28,11 @@ SELECT extensions.throws_ok(
   $$SELECT public.admin_update_customer_profile('b7777777-7777-4777-8777-777777777777','Unauthorized update',NULL)$$,
   '42501','Primary Admin authorization required',
   'non-admin authenticated caller cannot update customer profile'
+);
+SELECT extensions.throws_ok(
+  $SELECT private.admin_update_customer_profile('b7777777-7777-4777-8777-777777777777','Unauthorized direct call',NULL)$,
+  '42501','Primary Admin authorization required',
+  'non-admin cannot bypass the public wrapper by calling the guarded private implementation'
 );
 RESET ROLE;
 
