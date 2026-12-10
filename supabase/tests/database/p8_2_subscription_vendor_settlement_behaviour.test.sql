@@ -218,13 +218,13 @@ SELECT pg_catalog.set_config('request.jwt.claims',
 SET LOCAL ROLE authenticated;
 
 SELECT extensions.throws_ok(
-  $SELECT * FROM public.change_subscription_item_vendor(
+  $$SELECT * FROM public.change_subscription_item_vendor(
     'a8200000-0000-4000-8000-000000000020',
     'a8200000-0000-4000-8000-000000000040',
     'p8-settlement-bypass',
     (SELECT tomorrow FROM p8_settlement_dates),
     'a8200000-0000-4000-8000-000000000055'
-  )$,
+  )$$,
   '23514',
   'A non-zero, stale or incomplete vendor price snapshot requires the settlement ledger',
   'legacy same-price RPC cannot bypass the authoritative basket-fee settlement calculation'
@@ -338,9 +338,9 @@ SELECT pg_catalog.set_config('request.jwt.claims',
 SET LOCAL ROLE authenticated;
 
 SELECT extensions.throws_ok(
-  $SELECT * FROM public.review_subscription_vendor_change_settlement(
+  $$SELECT * FROM public.review_subscription_vendor_change_settlement(
     (SELECT settlement_id FROM p8_negative_result),'approve','Must be Primary Admin'
-  )$,
+  )$$,
   '42501',
   'Primary Admin authorization required',
   'a different account with a legacy admin role cannot approve vendor settlement wallet credits'
@@ -616,7 +616,7 @@ SELECT
    WHERE id=(SELECT collection_id FROM p8_collection_context));
 
 SELECT extensions.throws_ok(
-  $SELECT * FROM public.request_subscription_item_vendor_change_settlement(
+  $$SELECT * FROM public.request_subscription_item_vendor_change_settlement(
     'a8200000-0000-4000-8000-000000000020',
     'a8200000-0000-4000-8000-000000000040',
     'p8-settlement-high',
