@@ -46,6 +46,13 @@ INSERT INTO public.subscription_items(
 INSERT INTO public.payments(subscription_id,amount_paise,currency,gateway,status,method)
 VALUES ('b4510000-0000-4000-8000-000000000010',92000,'INR','cod','pending','cod');
 
+INSERT INTO public.subscription_day_allocations
+  (subscription_id,delivery_date,allocated_amount_paise,status)
+VALUES
+  ('b4510000-0000-4000-8000-000000000010',(now() AT TIME ZONE 'Asia/Kolkata')::date-2,3067,'delivered'),
+  ('b4510000-0000-4000-8000-000000000010',(now() AT TIME ZONE 'Asia/Kolkata')::date-1,3067,'cancelled'),
+  ('b4510000-0000-4000-8000-000000000010',(now() AT TIME ZONE 'Asia/Kolkata')::date,3067,'scheduled');
+
 INSERT INTO public.subscription_deliveries
   (id,subscription_id,delivery_date,delivery_slot_id,status,subtotal_paise,discount_paise,total_paise)
 VALUES
