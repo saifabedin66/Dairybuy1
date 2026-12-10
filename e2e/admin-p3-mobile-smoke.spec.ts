@@ -120,6 +120,7 @@ test.describe("Primary Admin P3 mobile operations", () => {
     await expect(page).toHaveURL((url) => url.pathname === "/login");
 
     await page.goto("/admin");
-    await expect(page).not.toHaveURL((url) => url.pathname === "/admin");
+    await expect(page).toHaveURL((url) => url.pathname === "/admin-login" && url.searchParams.get("next") === "/admin");
+    await expect(page.getByRole("heading", { name: "Admin sign in" })).toBeVisible();
   });
 });
