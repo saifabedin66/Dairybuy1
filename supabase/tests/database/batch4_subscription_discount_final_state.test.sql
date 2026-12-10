@@ -2,7 +2,7 @@
 -- Statement-time CHECK still permits legacy+8000 transiently because the
 -- trusted activation trigger flips billing_model later in the same
 -- transaction; the deferred trigger rejects it if the transaction commits
--- still on the legacy model. SET CONSTRAINTS IMMEDIATE forces the check.
+-- still on the legacy model. SET CONSTRAINTS ALL IMMEDIATE forces the check.
 BEGIN;
 SELECT extensions.plan(5);
 
@@ -33,7 +33,7 @@ SELECT extensions.ok(
 SELECT extensions.throws_ok(
   $$DO $do$
     BEGIN
-      EXECUTE 'SET CONSTRAINTS DEFERRED';
+      EXECUTE 'SET CONSTRAINTS ALL DEFERRED';
       INSERT INTO public.subscriptions(
         subscription_number,customer_id,customer_address_id,service_area_id,delivery_slot_id,
         plan_type,status,start_date,end_date,next_delivery_date,auto_renew,
@@ -45,7 +45,7 @@ SELECT extensions.throws_ok(
         '30_day','active','2026-12-20','2027-01-18','2026-12-20',FALSE,
         100000,8000,92000,30,'b4100000-0000-4000-8000-000000000101',
         '{}'::jsonb,'{}'::jsonb,'legacy_per_delivery');
-      EXECUTE 'SET CONSTRAINTS IMMEDIATE';
+      EXECUTE 'SET CONSTRAINTS ALL IMMEDIATE';
     END
   $do$;$$,
   '23514',NULL,
@@ -55,7 +55,7 @@ SELECT extensions.throws_ok(
 SELECT extensions.lives_ok(
   $$DO $do$
     BEGIN
-      EXECUTE 'SET CONSTRAINTS DEFERRED';
+      EXECUTE 'SET CONSTRAINTS ALL DEFERRED';
       INSERT INTO public.subscriptions(
         subscription_number,customer_id,customer_address_id,service_area_id,delivery_slot_id,
         plan_type,status,start_date,end_date,next_delivery_date,auto_renew,
@@ -67,7 +67,7 @@ SELECT extensions.lives_ok(
         '30_day','active','2026-12-20','2027-01-18','2026-12-20',FALSE,
         100000,6000,94000,30,'b4100000-0000-4000-8000-000000000102',
         '{}'::jsonb,'{}'::jsonb,'legacy_per_delivery');
-      EXECUTE 'SET CONSTRAINTS IMMEDIATE';
+      EXECUTE 'SET CONSTRAINTS ALL IMMEDIATE';
     END
   $do$;$$,
   'legacy 30-day subscription commits with the historical 6000 discount'
@@ -76,7 +76,7 @@ SELECT extensions.lives_ok(
 SELECT extensions.lives_ok(
   $$DO $do$
     BEGIN
-      EXECUTE 'SET CONSTRAINTS DEFERRED';
+      EXECUTE 'SET CONSTRAINTS ALL DEFERRED';
       INSERT INTO public.subscriptions(
         subscription_number,customer_id,customer_address_id,service_area_id,delivery_slot_id,
         plan_type,status,start_date,end_date,next_delivery_date,auto_renew,
@@ -88,7 +88,7 @@ SELECT extensions.lives_ok(
         '30_day','active','2026-12-20','2027-01-18','2026-12-20',FALSE,
         100000,8000,92000,30,'b4100000-0000-4000-8000-000000000103',
         '{}'::jsonb,'{}'::jsonb,'prepaid_package_cod');
-      EXECUTE 'SET CONSTRAINTS IMMEDIATE';
+      EXECUTE 'SET CONSTRAINTS ALL IMMEDIATE';
     END
   $do$;$$,
   'prepaid 30-day subscription commits with the 8000 package discount'
@@ -97,7 +97,7 @@ SELECT extensions.lives_ok(
 SELECT extensions.throws_ok(
   $$DO $do$
     BEGIN
-      EXECUTE 'SET CONSTRAINTS DEFERRED';
+      EXECUTE 'SET CONSTRAINTS ALL DEFERRED';
       INSERT INTO public.subscriptions(
         subscription_number,customer_id,customer_address_id,service_area_id,delivery_slot_id,
         plan_type,status,start_date,end_date,next_delivery_date,auto_renew,
@@ -109,7 +109,7 @@ SELECT extensions.throws_ok(
         '30_day','active','2026-12-20','2027-01-18','2026-12-20',FALSE,
         100000,6000,94000,30,'b4100000-0000-4000-8000-000000000104',
         '{}'::jsonb,'{}'::jsonb,'prepaid_package_cod');
-      EXECUTE 'SET CONSTRAINTS IMMEDIATE';
+      EXECUTE 'SET CONSTRAINTS ALL IMMEDIATE';
     END
   $do$;$$,
   '23514',NULL,
