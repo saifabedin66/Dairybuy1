@@ -54,7 +54,50 @@ jobs:
         with:
           version: 3.5.0
 
-      - name: Start disposable local database
+      # Select free ports instead of assuming 54322 is available on the runner.
+      - name: Select isolated local database ports
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import socket
+          from pathlib import Path
+
+          config = Path("supabase/config.toml")
+          source = config.read_text()
+          ports = []
+          for _ in range(4):
+              with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                  sock.bind(("0.0.0.0", 0))
+                  ports.append(sock.getsockname()[1])
+
+          db_start = source.index("[db]")
+          next_section = source.find("\\n[", db_start + 1)
+          if next_section == -1:
+              next_section = len(source)
+          prefix, db_section, suffix = source[:db_start], source[db_start:next_section], source[next_section:]
+          db_section, count_port = re.subn(r"(?m)^port\\s*=\\s*\\d+\\s*$", f"port = {ports[0]}", db_section, count=1)
+          db_section, count_shadow = re.subn(r"(?m)^shadow_port\\s*=\\s*\\d+\\s*$", f"shadow_port = {ports[1]}", db_section, count=1)
+          if count_port != 1 or count_shadow != 1:
+              raise SystemExit("Could not safely update Supabase db and shadow ports")
+
+          smtp_start = suffix.index("[local_smtp]")
+          smtp_section = suffix[smtp_start:]
+          smtp_section, count_http = re.subn(r"(?m)^port\\s*=\\s*\\d+\\s*$", f"port = {ports[2]}", smtp_section, count=1)
+          smtp_section, count_smtp = re.subn(r"(?m)^smtp_port\\s*=\\s*\\d+\\s*$", f"smtp_port = {ports[3]}", smtp_section, count=1)
+          if count_http != 1 or count_smtp != 1:
+              raise SystemExit("Could not safely update Supabase local SMTP ports")
+          suffix = suffix[:smtp_start] + smtp_section
+          config.write_text(prefix + db_section + suffix)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
+              env_file.write(f"SUPABASE_DB_PORT={ports[0]}\\n")
+              env_file.write(f"SUPABASE_SHADOW_DB_PORT={ports[1]}\\n")
+              env_file.write(f"MAILPIT_API_URL=http://127.0.0.1:{ports[2]}\\n")
+          print(f"Selected disposable Supabase DB/SMTP ports: {ports}")
+          PY
+
+      - name: Start isolated disposable local database
         run: bash .github/scripts/start-supabase-with-retry.sh --exclude realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 
       - name: Export loopback-only database credentials
