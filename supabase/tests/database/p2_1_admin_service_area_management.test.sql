@@ -1,0 +1,17 @@
+BEGIN;
+SELECT extensions.plan(13);
+SELECT extensions.ok(to_regprocedure('private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])') IS NOT NULL,'private service-area manager exists');
+SELECT extensions.ok(to_regprocedure('public.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])') IS NOT NULL,'public service-area RPC exists');
+SELECT extensions.ok((SELECT prosecdef FROM pg_proc WHERE oid='private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])'::regprocedure),'private manager is SECURITY DEFINER');
+SELECT extensions.ok((SELECT proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid='private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])'::regprocedure),'private manager pins empty search_path');
+SELECT extensions.ok(NOT (SELECT prosecdef FROM pg_proc WHERE oid='public.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])'::regprocedure),'public wrapper is SECURITY INVOKER');
+SELECT extensions.ok(has_function_privilege('authenticated','public.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])','EXECUTE'),'authenticated role can invoke guarded RPC');
+SELECT extensions.ok(NOT has_function_privilege('anon','public.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])','EXECUTE'),'anonymous role cannot invoke RPC');
+SELECT extensions.ok(NOT has_function_privilege('authenticated','private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])','EXECUTE'),'authenticated cannot bypass public wrapper');
+SELECT extensions.ok(NOT has_function_privilege('service_role','private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])','EXECUTE'),'service role has no direct private grant');
+SELECT extensions.ok(pg_get_functiondef('private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])'::regprocedure) LIKE '%private.is_admin_or_owner()%' AND pg_get_functiondef('private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])'::regprocedure) LIKE '%private.write_admin_audit_log%','Primary Admin authorization and transactional audit are mandatory');
+SELECT extensions.ok(pg_get_functiondef('private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])'::regprocedure) LIKE '%pg_advisory_xact_lock%' AND pg_get_functiondef('private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])'::regprocedure) LIKE '%FOR UPDATE%','concurrent ownership changes are serialized');
+SELECT extensions.ok(pg_get_functiondef('private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])'::regprocedure) LIKE '%cardinality%' AND pg_get_functiondef('private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])'::regprocedure) LIKE '%[0-9]{6}%' AND pg_get_functiondef('private.admin_save_service_area(text,uuid,text,text,text,text,text,boolean,text[])'::regprocedure) LIKE '%another active service area%','pincodes are validated and active collisions rejected');
+SELECT extensions.ok(EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='service_areas' AND policyname='service_areas_modify_admin_only' AND cmd='ALL') AND EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='service_area_pincodes' AND policyname='service_pincodes_modify_admin_only' AND cmd='ALL'),'existing tables retain Primary Admin-only mutation policies');
+SELECT * FROM extensions.finish();
+ROLLBACK;
