@@ -46,6 +46,7 @@ export function FirstOrderOfferBanner() {
       const payload = await response.json() as { success?: boolean; error?: string };
       if (!response.ok || !payload.success) throw new Error(payload.error || "This offer is not available right now.");
       setMessage("Free 250 ml Cow Milk is selected. It will be added with your first eligible paid order.");
+      window.dispatchEvent(new Event("dairybuy:offer-selection-updated"));
       router.push("/#products");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to select your free milk.");
