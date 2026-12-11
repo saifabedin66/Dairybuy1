@@ -91,7 +91,7 @@ export default async function CustomerOrderHistoryPage() {
     orderIds.length
       ? supabase
           .from("order_items")
-          .select("order_id,product_name_snapshot,variant_name_snapshot,brand_snapshot,quantity,quantity_litres")
+          .select("order_id,product_name_snapshot,variant_name_snapshot,brand_snapshot,pack_size_snapshot,quantity,quantity_litres,unit_price_paise,total_price_paise")
           .in("order_id", orderIds)
       : Promise.resolve({ data: [], error: null }),
   ]);
@@ -175,6 +175,8 @@ export default async function CustomerOrderHistoryPage() {
                       <p className="text-xs text-[#4D596B]">Items</p>
                       <p className="mt-1 font-medium text-[#141923]">
                         {(itemsByOrder.get(order.id) ?? []).map((item) => {
+                          const complimentaryGift = item.total_price_paise === 0 && item.unit_price_paise === 0 && item.quantity_litres === 0.25;
+                          if (complimentaryGift) return "Free Milk (Complimentary)";
                           const name = [item.brand_snapshot, item.product_name_snapshot, item.variant_name_snapshot].filter(Boolean).join(" ");
                           const volume = item.quantity_litres ? " · " + item.quantity_litres + " L" : "";
                           return name + " × " + item.quantity + volume;
