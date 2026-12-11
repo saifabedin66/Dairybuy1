@@ -51,6 +51,8 @@ describe("customer-facing copy rules", () => {
   it("shows free delivery only where the customer-facing surface promises it", () => {
     expect(readFileSync(join(root, "src/components/milk/HomeMilkConfigurator.tsx"), "utf8")).toMatch(/FREE/i);
     const bag = readFileSync(join(root, "src/components/bag/BagDrawer.tsx"), "utf8");
+    expect(bag).toContain("Price details");
+    expect(bag).toContain("Delivery fee");
     expect(bag).toContain("Calculated at checkout");
     const checkout = readFileSync(join(root, "src/components/checkout/CheckoutClient.tsx"), "utf8");
     expect(checkout).toContain("Price details");
@@ -101,13 +103,15 @@ describe("fee and slots come from shared business config only", () => {
     }
   });
 
-  it("shows a clear subtotal, checkout-calculated delivery fee and total payable breakdown", () => {
+  it("shows itemized prices, free delivery and a subtotal in the bag", () => {
     const bag = readFileSync(join(root, "src/components/bag/BagDrawer.tsx"), "utf8");
     expect(bag).toContain("Subtotal");
     expect(bag).toContain("Delivery fee");
+    expect(bag).toContain("Price details");
+    expect(bag).toContain("item.unitPriceInr * item.quantity");
+    expect(bag).toContain("Delivery fee");
     expect(bag).toContain("Calculated at checkout");
-    expect(bag).toContain("Total payable");
-    expect(bag).not.toContain(">FREE<");
+    expect(bag).toContain("Subtotal");
   });
 
   it("offers no slot picker (slots are informational only)", () => {

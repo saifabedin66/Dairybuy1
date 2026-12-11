@@ -334,7 +334,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
 
       const bag = page.getByRole('dialog', { name: 'Selection Bag' });
       await expect(bag).toBeVisible();
-      await expect(bag.getByText(/Buffalo Milk \(500 ml\)/)).toBeVisible();
+      await expect(bag.getByText(/Buffalo Milk \(500 ml\)/).first()).toBeVisible();
       await bag.getByRole('button', { name: 'Close selection bag' }).tap();
 
       await configurator.getByRole('link', { name: 'Compare all vendors & rate chart' }).tap();
@@ -364,7 +364,9 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
       await expect(bag).toBeVisible();
       await expect(bag.getByText('Subtotal')).toBeVisible();
       await expect(bag.getByText('Delivery fee')).toBeVisible();
-      await expect(bag.getByText('Calculated at checkout').first()).toBeVisible();
+      await expect(bag.getByText('Price details')).toBeVisible();
+      await expect(bag.getByText('Calculated at checkout')).toBeVisible();
+      await expect(bag.getByText('Subtotal')).toBeVisible();
       await bag.getByRole('button', { name: 'Close selection bag' }).tap();
 
       await page.getByRole('button', { name: 'Open navigation menu' }).tap();

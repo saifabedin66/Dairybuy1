@@ -93,46 +93,30 @@ export function DeliveryInfo({
   }, []);
 
   return (
-    <div
-      className={`rounded-xl border p-3.5 text-xs leading-relaxed ${box} ${className}`}
-    >
-      {showFee ? (
-        <p className={`mb-2 flex items-center gap-1.5 font-semibold ${text}`}>
-          <Truck className={`h-4 w-4 shrink-0 ${iconTone}`} aria-hidden="true" />
-          Delivery fee: {deliveryFeeLabel()}
-        </p>
-      ) : null}
-      <p className={`flex items-center gap-1.5 font-semibold ${text}`}>
-        <Clock className={`h-4 w-4 shrink-0 ${iconTone}`} aria-hidden="true" />
-        Delivery windows
-      </p>
-      {loading ? (
-        <p className={`mt-1 ${muted}`} role="status">
-          Loading delivery timings…
-        </p>
-      ) : unavailable ? (
-        <p className={`mt-1 ${muted}`} role="status">
-          Delivery timings are temporarily unavailable. Please try again shortly.
-        </p>
-      ) : slots.length === 0 ? (
-        <p className={`mt-1 ${muted}`} role="status">
-          No delivery slots are currently active.
-        </p>
-      ) : (
-        <ul className={`mt-1.5 space-y-2 pl-5.5 tabular-nums ${text}`}>
-          {slots.map((slot) => (
-            <li key={slot.id}>
-              <span className="font-semibold">{slot.label}</span>
-              <span className="block">
-                {formatTime(slot.startTime)}–{formatTime(slot.endTime)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className={`mt-2 ${muted}`}>
-        Timings are managed by Dairybuy and shown in India Standard Time. Delivery slot booking is confirmed during checkout.
-      </p>
+    <div className={`rounded-xl border px-3 py-2.5 text-xs ${box} ${className}`}>
+      <div className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 ${text}`}>
+        {showFee ? (
+          <span className="inline-flex items-center gap-1 font-semibold"><Truck className={`h-4 w-4 ${iconTone}`} aria-hidden="true" />Delivery fee: {deliveryFeeLabel()}</span>
+        ) : null}
+        <span className="inline-flex items-center gap-1.5 font-semibold">
+          <Clock className={`h-4 w-4 shrink-0 ${iconTone}`} aria-hidden="true" />
+          Delivery slots
+        </span>
+        {loading ? (
+          <span className={muted} role="status">Loading…</span>
+        ) : unavailable ? (
+          <span className={muted} role="status">Temporarily unavailable</span>
+        ) : slots.length === 0 ? (
+          <span className={muted} role="status">No active slots</span>
+        ) : (
+          slots.map((slot) => (
+            <span key={slot.id} className={`rounded-lg px-2 py-1 font-medium tabular-nums ${inverse ? "bg-white/10" : "bg-white"}`}>
+              {slot.label}: {formatTime(slot.startTime)}–{formatTime(slot.endTime)}
+            </span>
+          ))
+        )}
+      </div>
+      <p className={`mt-1.5 ${muted}`}>Confirmed during checkout · IST</p>
     </div>
   );
 }
