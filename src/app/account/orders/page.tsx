@@ -6,6 +6,7 @@ import {
   isServerSupabaseConfigured,
 } from "@/lib/supabase/server";
 import { CancelOrderButton } from "@/components/orders/CancelOrderButton";
+import { OrderLiveStatus } from "@/components/orders/OrderLiveStatus";
 import { buttonClasses } from "@/components/ui/button";
 import { isDeliveryCancellationAllowed } from "@/lib/services/delivery-time-service";
 
@@ -117,6 +118,7 @@ export default async function CustomerOrderHistoryPage() {
             <p className="mt-2 text-sm text-[#4D596B]">
               Your recent one-time orders and delivery updates.
             </p>
+            <OrderLiveStatus scope="customer" />
           </div>
           <Link
             href="/account"

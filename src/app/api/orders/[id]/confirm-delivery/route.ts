@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
+import { revalidateAdminOrderSurfaces, revalidateCustomerOrderSurfaces } from "@/lib/services/order-revalidation";
 
 const headers = { "Cache-Control": "no-store" };
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -51,6 +52,8 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       return NextResponse.json({ success: false, error: "Delivery confirmation could not be verified." }, { status: 503, headers });
     }
 
+    revalidateAdminOrderSurfaces(result.order_id);
+    revalidateCustomerOrderSurfaces(result.order_id);
     return NextResponse.json({
       success: true,
       data: {

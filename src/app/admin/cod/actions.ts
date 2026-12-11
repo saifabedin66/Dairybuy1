@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdminContext } from "@/lib/services/admin-authorization";
+import { revalidateCustomerOrderSurfaces } from "@/lib/services/order-revalidation";
 
 type CodRpcResponse = {
   data?: Array<Record<string, unknown>> | null;
@@ -69,7 +70,10 @@ function redirectWithMessage(path: string, key: "notice" | "error", value: strin
 
 function revalidateCod(orderId?: string) {
   revalidatePath("/admin/cod");
-  if (orderId) revalidatePath(`/admin/cod/${orderId}`);
+  if (orderId) {
+    revalidatePath(`/admin/cod/${orderId}`);
+    revalidateCustomerOrderSurfaces(orderId);
+  }
 }
 
 export async function recordCodCashCollectionAction(formData: FormData) {

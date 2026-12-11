@@ -4,11 +4,18 @@ const mocks = vi.hoisted(() => ({
   createSupabaseServerClient: vi.fn(),
   isServerSupabaseConfigured: vi.fn(),
   rpc: vi.fn(),
+  revalidateAdminOrderSurfaces: vi.fn(),
+  revalidateCustomerOrderSurfaces: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: mocks.createSupabaseServerClient,
   isServerSupabaseConfigured: mocks.isServerSupabaseConfigured,
+}));
+
+vi.mock("@/lib/services/order-revalidation", () => ({
+  revalidateAdminOrderSurfaces: mocks.revalidateAdminOrderSurfaces,
+  revalidateCustomerOrderSurfaces: mocks.revalidateCustomerOrderSurfaces,
 }));
 
 import { POST } from "./route";
@@ -59,6 +66,8 @@ describe("POST /api/orders/[id]/cancel", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(mocks.rpc).toHaveBeenCalledWith("cancel_customer_cod_order", { p_order_id: orderId });
+    expect(mocks.revalidateAdminOrderSurfaces).toHaveBeenCalledWith(orderId);
+    expect(mocks.revalidateCustomerOrderSurfaces).toHaveBeenCalledWith(orderId);
     expect(await response.json()).toMatchObject({
       success: true,
       data: { orderId, status: "cancelled", alreadyCancelled: false },

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
+import { revalidateAdminOrderSurfaces, revalidateCustomerOrderSurfaces } from "@/lib/services/order-revalidation";
 
 const headers = { "Cache-Control": "no-store" };
 
@@ -39,6 +40,8 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       return NextResponse.json({ success: false, error: "Cancellation could not be verified." }, { status: 503, headers });
     }
 
+    revalidateAdminOrderSurfaces(result.order_id);
+    revalidateCustomerOrderSurfaces(result.order_id);
     return NextResponse.json({
       success: true,
       data: {

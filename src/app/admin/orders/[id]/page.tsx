@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
+import { OrderLiveStatus } from "@/components/orders/OrderLiveStatus";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 import { isValidOrderId } from "@/lib/services/admin-order-filters";
 import { OrderStatusActions } from "./OrderStatusActions";
@@ -41,7 +42,7 @@ export default async function AdminOrderDetailPage({
   const { data: order, error } = await supabase
     .from("orders")
     .select(
-      "id,order_number,customer_id,service_area_id,delivery_slot_id,order_type,status,payment_status,payment_method,subtotal_paise,delivery_fee_paise,total_paise,delivery_date,delivery_address_snapshot,delivery_address_snapshot_source,delivery_address_snapshot_at,delivery_notes,created_at,updated_at",
+      "id,order_number,customer_id,service_area_id,delivery_slot_id,order_type,status,payment_status,payment_method,subtotal_paise,delivery_fee_paise,total_paise,wallet_applied_paise,delivery_date,delivery_address_snapshot,delivery_address_snapshot_source,delivery_address_snapshot_at,delivery_notes,created_at,updated_at",
     )
     .eq("id", id)
     .eq("order_type", "one_time")
@@ -108,6 +109,7 @@ export default async function AdminOrderDetailPage({
               Placed {formatTimestamp(order.created_at)} · Updated{" "}
               {formatTimestamp(order.updated_at)}
             </p>
+            <OrderLiveStatus scope="admin" orderId={order.id} />
           </div>
           <span className="rounded-lg bg-[#F0F9FF] px-4 py-2 text-sm font-semibold capitalize text-[#0284C7]">
             {order.status.replaceAll("_", " ")}
@@ -184,6 +186,14 @@ export default async function AdminOrderDetailPage({
                   Cash on delivery · {order.payment_status}
                 </dd>
               </div>
+              {order.wallet_applied_paise > 0 ? (
+                <div>
+                  <dt className="text-[#4D596B]">Wallet applied</dt>
+                  <dd className="font-semibold text-[#141923] tabular-nums">
+                    − {formatInr(order.wallet_applied_paise)}
+                  </dd>
+                </div>
+              ) : null}
             </dl>
             <p className="mt-4 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] p-3 text-xs text-[#4D596B]">
               Delivery completion does not mark cash as collected. COD collection is verified separately.

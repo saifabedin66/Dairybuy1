@@ -4,6 +4,8 @@ const mocks = vi.hoisted(() => ({
   createSupabaseServerClient: vi.fn(),
   isServerSupabaseConfigured: vi.fn(),
   rpc: vi.fn(),
+  revalidateAdminOrderSurfaces: vi.fn(),
+  revalidateCustomerOrderSurfaces: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -11,7 +13,12 @@ vi.mock("@/lib/supabase/server", () => ({
   isServerSupabaseConfigured: mocks.isServerSupabaseConfigured,
 }));
 
-import { POST } from "./route";
+vi.mock("@/lib/services/order-revalidation", () => ({
+  revalidateAdminOrderSurfaces: mocks.revalidateAdminOrderSurfaces,
+  revalidateCustomerOrderSurfaces: mocks.revalidateCustomerOrderSurfaces,
+}));
+
+import { GET, POST } from "./route";
 
 function request(body: unknown) {
   return new Request("http://localhost/api/orders", {
@@ -107,6 +114,12 @@ describe("POST /api/orders", () => {
       p_delivery_notes: validBody.deliveryNotes,
       p_use_wallet: false,
     });
+    expect(mocks.revalidateAdminOrderSurfaces).toHaveBeenCalledWith(
+      "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    );
+    expect(mocks.revalidateCustomerOrderSurfaces).toHaveBeenCalledWith(
+      "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    );
     expect(payload).toMatchObject({
       success: true,
       data: {
@@ -174,5 +187,75 @@ describe("POST /api/orders", () => {
     const failed = await POST(request(validBody));
     expect(failed.status).toBe(503);
     expect((await failed.json()).error).not.toContain("internal detail");
+  });
+});
+
+function orderHistoryClient(
+  rows: unknown[],
+  error: { message: string } | null = null,
+  onSelect?: (columns: string) => void,
+) {
+  const builder = {
+    select: (columns: string) => {
+      onSelect?.(columns);
+      return builder;
+    },
+    eq: () => builder,
+    order: () => builder,
+    limit: () => Promise.resolve({ data: rows, error }),
+  };
+  return builder;
+}
+
+describe("GET /api/orders", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.isServerSupabaseConfigured.mockReturnValue(true);
+  });
+
+  it("fails closed without configuration or authentication", async () => {
+    mocks.isServerSupabaseConfigured.mockReturnValue(false);
+    expect((await GET()).status).toBe(503);
+
+    mocks.isServerSupabaseConfigured.mockReturnValue(true);
+    mocks.createSupabaseServerClient.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }) },
+    });
+    expect((await GET()).status).toBe(401);
+  });
+
+  it("returns the customer order history including wallet credit", async () => {
+    const selectSpy = vi.fn();
+    const rows = [{ id: "order-1", wallet_applied_paise: 20000 }];
+    mocks.createSupabaseServerClient.mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: "authenticated-customer" } },
+          error: null,
+        }),
+      },
+      from: () => orderHistoryClient(rows, null, selectSpy),
+    });
+
+    const response = await GET();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(selectSpy.mock.calls[0]?.[0]).toContain("wallet_applied_paise");
+    expect((await response.json()).data.orders).toEqual(rows);
+  });
+
+  it("returns 503 when the history read fails", async () => {
+    mocks.createSupabaseServerClient.mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: "authenticated-customer" } },
+          error: null,
+        }),
+      },
+      from: () => orderHistoryClient([], { message: "boom" }),
+    });
+
+    expect((await GET()).status).toBe(503);
   });
 });
