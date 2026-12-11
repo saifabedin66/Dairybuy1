@@ -139,11 +139,11 @@ test.describe("Customer subscription checkout",()=>{
     expect(quotePayload.data.total_paise).toBe(
       quotePayload.data.subtotal_paise+quotePayload.data.delivery_fee_paise-quotePayload.data.discount_paise
     );
-    await expect(page.getByText("Plan subtotal",{exact:true})).toBeVisible();
+    await expect(page.getByText("Products subtotal",{exact:true})).toBeVisible();
     await expect(page.getByText("Cash on Delivery (COD)")).toBeVisible();
     await expect(page.getByText("Available now",{exact:true})).toBeVisible();
     await expect(page.getByText("Prepaid online")).toHaveCount(0);
-    await expect(page.getByText("Total for 30 days",{exact:false})).toBeVisible();
+    await expect(page.getByText("Total amount · 30 days",{exact:true})).toBeVisible();
     await expect(page.getByText(/per delivery · 30 deliveries/).first()).toBeVisible();
     await page.getByRole("button",{name:"Confirm COD subscription"}).click();
     await expect(page).toHaveURL(/\/account\/subscriptions\/[0-9a-f-]+\?checkout=created/i);
