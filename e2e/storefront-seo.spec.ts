@@ -23,12 +23,21 @@ test.describe('Dairybuy storefront SEO and PWA surface', () => {
     expect(body).toContain('Disallow: /account/');
   });
 
-  test('web app manifest and icon are served', async ({ request }) => {
+  test('web app manifest serves the configured brand icon', async ({ request }) => {
     const manifest = await request.get('/manifest.webmanifest');
     expect(manifest.ok()).toBeTruthy();
     const json = await manifest.json();
     expect(json.name).toBe('Dairybuy');
-    const icon = await request.get('/icon.svg');
+    expect(json.icons).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          src: '/images/Favicon_logo.svg',
+          type: 'image/svg+xml',
+        }),
+      ]),
+    );
+
+    const icon = await request.get('/images/Favicon_logo.svg');
     expect(icon.ok()).toBeTruthy();
     expect(icon.headers()['content-type']).toContain('image/svg+xml');
   });
