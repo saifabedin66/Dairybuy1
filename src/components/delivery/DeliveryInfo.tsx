@@ -95,6 +95,9 @@ export function DeliveryInfo({
   return (
     <div className={`rounded-xl border px-3 py-2.5 text-xs ${box} ${className}`}>
       <div className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 ${text}`}>
+        {showFee ? (
+          <span className="inline-flex items-center gap-1 font-semibold"><Truck className={`h-4 w-4 ${iconTone}`} aria-hidden="true" />Delivery fee: {deliveryFeeLabel()}</span>
+        ) : null}
         <span className="inline-flex items-center gap-1.5 font-semibold">
           <Clock className={`h-4 w-4 shrink-0 ${iconTone}`} aria-hidden="true" />
           Delivery slots
