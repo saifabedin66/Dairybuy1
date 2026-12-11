@@ -53,7 +53,7 @@ describe("customer-facing copy rules", () => {
     const bag = readFileSync(join(root, "src/components/bag/BagDrawer.tsx"), "utf8");
     expect(bag).toContain("Calculated at checkout");
     const checkout = readFileSync(join(root, "src/components/checkout/CheckoutClient.tsx"), "utf8");
-    expect(checkout).toContain("Items in your order");
+    expect(checkout).toContain("Price details");
     expect(checkout).toContain("Delivery fee");
   });
 
