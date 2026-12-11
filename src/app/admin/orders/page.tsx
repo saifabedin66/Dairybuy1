@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/brand/Container";
+import { OrderLiveStatus } from "@/components/orders/OrderLiveStatus";
 import { requireAdmin } from "@/lib/services/admin-authorization";
 import {
   ADMIN_ORDER_STATUSES,
@@ -143,6 +144,7 @@ export default async function AdminOrdersPage({
             <p className="mt-2 text-sm text-[#4D596B]">
               One-time COD orders · Primary Admin access only
             </p>
+            <OrderLiveStatus scope="admin" />
           </div>
           <Link
             href="/account"

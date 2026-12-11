@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient, isServerSupabaseConfigured } from "@/lib/supabase/server";
+import { revalidateAdminOrderSurfaces, revalidateCustomerOrderSurfaces } from "@/lib/services/order-revalidation";
 
 const headers = { "Cache-Control": "no-store" };
 
@@ -22,7 +23,7 @@ export async function GET() {
     }
 
     const { data, error } = await supabase.from("orders")
-      .select("id,order_number,status,payment_status,payment_method,subtotal_paise,delivery_fee_paise,total_paise,delivery_date,delivery_slot_id,created_at")
+      .select("id,order_number,status,payment_status,payment_method,subtotal_paise,delivery_fee_paise,total_paise,wallet_applied_paise,delivery_date,delivery_slot_id,created_at")
       .eq("customer_id", user.id)
       .eq("order_type", "one_time")
       .order("created_at", { ascending: false })
@@ -85,6 +86,8 @@ export async function POST(request: Request) {
     if (!order?.order_id || !order.order_number || typeof order.total_paise !== "number") {
       return NextResponse.json({ success: false, error: "Order confirmation could not be verified." }, { status: 503, headers });
     }
+    revalidateAdminOrderSurfaces(order.order_id);
+    revalidateCustomerOrderSurfaces(order.order_id);
     return NextResponse.json({
       success: true,
       data: {

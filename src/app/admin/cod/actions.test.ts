@@ -79,6 +79,8 @@ describe("Admin COD cash operations actions", () => {
     });
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/cod");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/cod/" + orderId);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/account/orders");
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/orders/" + orderId);
   });
 
   it("verifies exact cash through the separate audited review RPC", async () => {

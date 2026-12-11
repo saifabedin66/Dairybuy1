@@ -6,6 +6,7 @@ import {
   isServerSupabaseConfigured,
 } from "@/lib/supabase/server";
 import { CancelOrderButton } from "@/components/orders/CancelOrderButton";
+import { OrderLiveStatus } from "@/components/orders/OrderLiveStatus";
 import { parseOrderDeliveryAddressSnapshot } from "@/lib/services/order-address-snapshot";
 import { ConfirmDeliveryButton } from "@/components/orders/ConfirmDeliveryButton";
 import { buttonClasses } from "@/components/ui/button";
@@ -108,6 +109,7 @@ export default async function OrderConfirmationPage({
                   ? "Your order is out for delivery. You can confirm once it has safely reached you."
                   : "Your order has been received and is awaiting confirmation by the Dairybuy team."}
           </p>
+          <OrderLiveStatus scope="customer" orderId={order.id} />
 
           <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-5">
             <p className="text-xs text-[#4D596B]">Order number</p>
