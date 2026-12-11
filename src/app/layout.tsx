@@ -33,6 +33,11 @@ export const metadata: Metadata = {
   title: siteTitle,
   description: siteDescription,
   applicationName: "Dairybuy",
+  icons: {
+    icon: "/images/Favicon_logo.svg",
+    shortcut: "/images/Favicon_logo.svg",
+    apple: "/images/Favicon_logo.svg",
+  },
   openGraph: {
     url: siteUrl,
     title: siteTitle,
