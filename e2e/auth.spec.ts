@@ -364,7 +364,9 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
       await expect(bag).toBeVisible();
       await expect(bag.getByText('Subtotal')).toBeVisible();
       await expect(bag.getByText('Delivery fee')).toBeVisible();
-      await expect(bag.getByText('Calculated at checkout').first()).toBeVisible();
+      await expect(bag.getByText('Price details')).toBeVisible();
+      await expect(bag.getByText('Free', { exact: true })).toBeVisible();
+      await expect(bag.getByText('Subtotal')).toBeVisible();
       await bag.getByRole('button', { name: 'Close selection bag' }).tap();
 
       await page.getByRole('button', { name: 'Open navigation menu' }).tap();
