@@ -1,21 +1,23 @@
-# Dairybuy — P8 Release Runbook
+# Dairybuy — P8 Release Runbook (Historical Snapshot)
 
-**Status:** Prepared; NOT a production authorization  
+**Status:** Historical snapshot from 2026-12-08; NOT a current release authorization  
 **Repository under review:** saifabedin66/Dairybuy1  
 **Release PR:** https://github.com/saifabedin66/Dairybuy1/pull/50 (customer-correctness branch; supersedes original P8 PR #12)  
 **Target branch:** main  
 **Production domain:** dairybuy.com  
 **Production database:** Supabase Production (read-only during this P8 phase)
 
+> **Historical-document warning:** This runbook records the P8 review state as inspected on 2026-12-08. It is retained for audit history, not as a live deployment checklist. Its 134-migration count, old P8 branch/PR references, Hostinger Git-source observation, dependency scan and runtime log findings are historical and must not be assumed to describe current `main`, current Production, or the current Hostinger deployment. Generate the migration manifest from the exact reviewed `main` commit and obtain fresh read-only Supabase/Hostinger evidence before any release decision. Do not use this document to authorize a Production migration, ledger repair, environment change or deployment.
+
 ## 1. Release blockers and owner decisions
 
 Do not merge or deploy until all of these are explicitly cleared:
 
-1. **Hostinger Git source mismatch.** The current Hostinger automatic deployment is connected to aryankhanstudent19-a11y/Dairybuy1 on main, while P8 PR #12 is in saifabedin66/Dairybuy1. The owner must decide which repository is canonical for production and deliberately reconcile the Git integration. Do not silently change Hostinger's repository connection.
-2. **Deployed dependency findings.** Hostinger's periodic scan of the deployed build reports cross-spawn 7.0.6 (critical), js-yaml 4.3.2 (high), flatted 3.4.4 (high) and minimatch 11.0.9 (low). The current P8 branch updates cross-spawn to 7.1.1 and minimatch to 11.0.10; js-yaml/flatted findings still need explicit source/deployed-lockfile triage. The Hostinger scanner says the findings are not auto-patchable and its data can lag.
-3. **Runtime observations.** Recent Hostinger logs include Next.js redirect-response fetch failures and COD order rejections for insufficient stock on sweet-firni-1pc. Triage the redirect-fetch issue and verify the affected variant's intended stock/availability before a customer-facing release.
+1. **Hostinger Git source mismatch (2026-12-08 observation).** At the time of this snapshot, the Hostinger automatic deployment was reported as connected to aryankhanstudent19-a11y/Dairybuy1 on main, while P8 PR #12 was in saifabedin66/Dairybuy1. This is not a verified current connection state. Recheck the current Hostinger Git integration read-only before relying on it; do not silently change the repository connection.
+2. **Deployed dependency findings (historical scan).** The 2026-12-08 Hostinger scan reported cross-spawn 7.0.6 (critical), js-yaml 4.3.2 (high), flatted 3.4.4 (high) and minimatch 11.0.9 (low). The P8 branch under review at that time updated cross-spawn and minimatch; this does not establish current deployed dependency status. Re-scan the exact current lockfile and deployed build before making a present-day risk decision.
+3. **Runtime observations (historical logs).** Logs inspected for this 2026-12-08 snapshot included Next.js redirect-response fetch failures and COD order rejections for sweet-firni-1pc. These are historical observations; check current logs and the current variant's intended stock/availability before a customer-facing release.
 4. **Exact-head CI.** All required workflows must conclude success on the final PR head after the last code change. A green earlier commit is not sufficient.
-5. **Migration parity.** Production migration history/schema parity is not established by local CI. Run the read-only Production parity audit separately after owner approval and inspect its exact result. Do not repair history or apply migrations as part of this runbook.
+5. **Migration parity (not revalidated by this snapshot).** Local CI does not establish current Production migration history/schema parity. Obtain fresh read-only evidence for the exact current `main` migration manifest and the intended Production project before a release decision. Do not repair history or apply migrations as part of this runbook.
 
 ## 2. Release contents
 
@@ -42,7 +44,7 @@ Product/business invariants remain unchanged: centrally managed dairy inventory,
 
 ## 3. Migration manifest and database gate
 
-The reviewed branch contains **134** timestamped SQL migration files (including merged P8.2 PR #49 on `main`). Latest migration:
+The P8 branch reviewed for this historical snapshot contained **134** timestamped SQL migration files (including merged P8.2 PR #49 on `main`). This is not the current migration count. Generate the authoritative count and ordered manifest from the exact reviewed commit. Historical latest migration at that time:
 - 20261215100000_d6_revoke_stale_orders_update_grant.sql
 
 The manifest validator confirms all versions are unique and ordered. The last migration bundle added:
