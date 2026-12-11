@@ -66,21 +66,25 @@ export function BagDrawer() {
     setGiftMessage("");
     try {
       const vendor = cowVendors[0];
+      if (!vendor) {
+        throw new Error("Free Cow Milk is currently unavailable.");
+      }
+      const vendorId = vendor.id;
       const response = await fetch("/api/offers/first-order-milk", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         cache: "no-store",
-        body: JSON.stringify({ milkType: "cow", vendorId: vendor.id }),
+        body: JSON.stringify({ milkType: "cow", vendorId }),
       });
       const payload = await response.json() as { success?: boolean; error?: string };
       if (!response.ok || !payload.success) throw new Error(payload.error || "This gift is not available right now.");
       const refreshed = await fetch("/api/offers/first-order-milk", { cache: "no-store" });
       const refreshedPayload = await refreshed.json();
       const selection = refreshedPayload.data?.selection;
-      if (!refreshed.ok || !refreshedPayload.success || selection?.milkType !== "cow" || selection.vendorId !== vendor.id) {
+      if (!refreshed.ok || !refreshedPayload.success || selection?.milkType !== "cow" || selection.vendorId !== vendorId) {
         throw new Error("Your gift selection could not be confirmed. Please try again.");
       }
-      setGiftSelection({ milkType: "cow", vendorId: vendor.id,
+      setGiftSelection({ milkType: "cow", vendorId,
         savingsPaise: typeof refreshedPayload.data?.savingsPaise === "number" ? refreshedPayload.data.savingsPaise : null });
       setGiftAvailable(true);
       setGiftMessage("Free 250 ml Cow Milk added to your first-order offer.");
@@ -113,7 +117,7 @@ export function BagDrawer() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, closeBag]);
+  }, [isOpen, closeBag, pathname]);
 
   if (!isOpen) {
     return null;
