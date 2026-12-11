@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Container } from "@/components/brand/Container";
 
 export function FirstOrderOfferBanner() {
+  const router = useRouter();
   const [active, setActive] = useState(false);
   const [remaining, setRemaining] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
     let current = true;
@@ -23,6 +26,34 @@ export function FirstOrderOfferBanner() {
     return () => { current = false; };
   }, []);
 
+
+  async function handleGiftClick() {
+    if (saving) return;
+    setSaving(true);
+    setMessage("");
+    try {
+      const vendorsResponse = await fetch("/api/vendors/milk", { cache: "no-store" });
+      const vendorsPayload = await vendorsResponse.json();
+      if (!vendorsResponse.ok || !vendorsPayload.success) throw new Error("Milk vendors are temporarily unavailable.");
+      const vendors = Array.isArray(vendorsPayload.data?.vendors) ? vendorsPayload.data.vendors : [];
+      const cowVendor = vendors.find((vendor: { orderingEnabled?: boolean; id?: string; verifiedOptions?: Array<{ type?: string; variantId500ml?: string | null }> }) =>
+        vendor.orderingEnabled && vendor.verifiedOptions?.some((option) => option.type === "cow" && Boolean(option.variantId500ml)));
+      if (!cowVendor?.id) throw new Error("Free Cow Milk is currently unavailable.");
+      const response = await fetch("/api/offers/first-order-milk", {
+        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        cache: "no-store", body: JSON.stringify({ milkType: "cow", vendorId: cowVendor.id }),
+      });
+      const payload = await response.json() as { success?: boolean; error?: string };
+      if (!response.ok || !payload.success) throw new Error(payload.error || "This offer is not available right now.");
+      setMessage("Free 250 ml Cow Milk is selected. It will be added with your first eligible paid order.");
+      router.push("/#products");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to select your free milk.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   if (!active) return null;
 
   return (
@@ -37,7 +68,7 @@ export function FirstOrderOfferBanner() {
               Your first taste of freshness is on us.
             </h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-[#4D596B] sm:text-base">
-              Choose cow or buffalo milk and your preferred supplier. Get 250 ml free with your first paid order.
+              Get 250 ml Cow Milk free with your first paid order. Tap once and we’ll select an available supplier automatically.
             </p>
             <Link href="/#milk-configurator" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0284C7] px-5 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-[#0369A1]">
               Choose Your Free 250 ml
