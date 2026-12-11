@@ -537,7 +537,8 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
               </p>
             </div>
             <section className="mt-5 rounded-xl border border-[#E2E8F0] bg-white p-4" aria-label="Product price breakdown">
-              <h3 className="text-sm font-bold text-[#141923]">Items in your order</h3>
+              <h3 className="text-sm font-bold text-[#141923]">Price details</h3>
+              <p className="mt-1 text-xs text-[#64748B]">Each product amount is shown separately.</p>
               <ul className="mt-3 space-y-3">
                 {preview.cart.items.map((item) => (
                   <li key={item.key} className="flex items-start justify-between gap-3 text-sm">
@@ -551,9 +552,10 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
                         {inr(item.unitPricePaise)} × {item.quantity}
                       </p>
                     </div>
-                    <p className="shrink-0 font-semibold tabular-nums text-[#141923]">
-                      {inr(item.lineTotalPaise)}
-                    </p>
+                    <div className="shrink-0 text-right">
+                      <p className="text-[11px] text-[#64748B]">Amount</p>
+                      <p className="font-semibold tabular-nums text-[#141923]">{inr(item.lineTotalPaise)}</p>
+                    </div>
                   </li>
                 ))}
                 {preview.gift ? (
@@ -571,7 +573,7 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
             </section>
             <dl className="mt-4 space-y-3 text-sm text-[#141923]">
               <div className="flex justify-between gap-4">
-                <dt className="text-[#4D596B]">Subtotal</dt>
+                <dt className="text-[#4D596B]">Products subtotal</dt>
                 <dd className="font-semibold tabular-nums">
                   {inr(preview.cart.subtotalPaise)}
                 </dd>
@@ -579,7 +581,7 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
               <div className="flex justify-between gap-4">
                 <dt className="text-[#4D596B]">Delivery fee</dt>
                 <dd className="font-semibold tabular-nums">
-                  {inr(preview.deliveryFeePaise)}
+                  {preview.deliveryFeePaise === 0 ? "FREE" : inr(preview.deliveryFeePaise)}
                 </dd>
               </div>
               {useWallet && initialWalletBalance > 0 ? (
@@ -589,7 +591,7 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
                 </div>
               ) : null}
               <div className="flex justify-between gap-4 border-t border-[#BAE6FD] pt-3 text-base">
-                <dt className="font-bold">{useWallet ? "Estimated remaining COD" : "Total"}</dt>
+                <dt className="font-bold">{useWallet ? "Estimated remaining COD" : "Total amount"}</dt>
                 <dd className="font-bold tabular-nums">
                   {inr(Math.max(0, preview.totalPaise - (useWallet ? Math.min(initialWalletBalance, preview.totalPaise) : 0)))}
                 </dd>

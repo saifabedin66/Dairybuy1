@@ -182,6 +182,7 @@ export function SubscriptionCheckoutClient({ vendors, canteen, addresses, slots 
         <button type="button" onClick={getQuote} disabled={busy || !selectedLines.length || !addressId || !slotId || !/^\d{4}-\d{2}-\d{2}$/.test(startDate)} className="mt-4 min-h-11 rounded-xl bg-[#0284C7] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy?"Please wait…":"Calculate official plan total"}</button>
         {quote?(
           <div className="mt-4 rounded-xl border border-[#BAE6FD] bg-[#F0F9FF]/60 p-4">
+            <h3 className="mb-3 text-sm font-bold text-[#141923]">Price details</h3>
             <div className="mb-3 space-y-3">
               {quote.items.map((item,index)=>(
                 <div key={item.product_name_snapshot+":"+item.vendor_name_snapshot+":"+index} className="flex flex-wrap items-start justify-between gap-2 border-b border-[#BAE6FD]/70 pb-3 text-sm">
@@ -190,21 +191,18 @@ export function SubscriptionCheckoutClient({ vendors, canteen, addresses, slots 
                     <p className="mt-1 text-xs text-[#64748B]">{item.vendor_name_snapshot} · {formatQty(item.quantity_litres)} × {item.quantity} per delivery</p>
                     <p className="mt-1 text-xs text-[#64748B]">{money(item.price_per_delivery_paise)} per {formatQty(item.quantity_litres)} unit × {item.quantity} = {money(Math.round(item.line_total_paise/quote.duration_days))} per delivery · {quote.duration_days} deliveries</p>
                   </div>
-                  <strong className="text-[#141923]">{money(item.line_total_paise)}</strong>
+                  <div className="text-right">
+                    <span className="block text-[11px] text-[#64748B]">{quote.duration_days}-day line total</span>
+                    <strong className="text-[#141923]">{money(item.line_total_paise)}</strong>
+                  </div>
                 </div>
               ))}
             </div>
-            <div className="flex justify-between text-sm"><span>Plan subtotal</span><strong>{money(quote.subtotal_paise)}</strong></div>
+            <div className="flex justify-between text-sm"><span>Products subtotal</span><strong>{money(quote.subtotal_paise)}</strong></div>
             {quote.delivery_fee_paise === 0 ? <div className="mt-2 flex justify-between text-sm"><span>Delivery fee</span><strong>FREE</strong></div> : <div className="mt-2 flex justify-between text-sm"><span>Delivery fee</span><strong>{money(quote.delivery_fee_paise)}</strong></div>}
             {quote.discount_paise > 0 ? <div className="mt-2 flex justify-between text-sm"><span>Plan discount</span><strong>− {money(quote.discount_paise)}</strong></div> : null}
-            <div className="mt-3 flex justify-between border-t border-[#BAE6FD] pt-3 text-lg font-bold"><span>Total for {quote.duration_days} days</span><strong>{money(quote.total_paise)}</strong></div>
+            <div className="mt-3 flex justify-between border-t border-[#BAE6FD] pt-3 text-lg font-bold"><span>Total amount · {quote.duration_days} days</span><strong>{money(quote.total_paise)}</strong></div>
             <p className="mt-2 text-xs text-[#64748B]">From {quote.start_date} to {quote.end_date}. Per-delivery prices are frozen in your subscription record.</p>
-            <div className="mt-4 border-t border-[#BAE6FD] pt-3">
-              <h3 className="text-sm font-semibold text-[#141923]">Per-delivery breakdown</h3>
-              <ul className="mt-2 space-y-2 text-xs text-[#475569]">
-                {quote.items.map((item,index)=><li key={index} className="flex justify-between gap-3"><span>{item.product_name_snapshot} · {item.variant_name_snapshot} · {item.vendor_name_snapshot} × {item.quantity} per delivery · {quote.duration_days} deliveries</span><strong className="shrink-0">{money(item.price_per_delivery_paise * item.quantity)}</strong></li>)}
-              </ul>
-            </div>
             <div className="mt-4 border-t border-[#BAE6FD] pt-3">
               <h3 className="text-sm font-semibold text-[#141923]">4. Payment method</h3>
               <div className="mt-2 rounded-lg border border-[#BAE6FD] bg-[#F0F9FF] p-3 text-sm">
