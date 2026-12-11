@@ -23,7 +23,7 @@ jobs:
   production-health:
     name: production-health
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Validate production URL configuration
         id: target
@@ -53,22 +53,65 @@ jobs:
             --write-out "Homepage HTTP status: %{http_code}\n" \
             "${BASE_URL}/"
 
-      - name: Verify production application and Supabase integration
+      - name: Verify production application, Supabase and scheduler readiness
+        env:
+          BASE_URL: ${{ steps.target.outputs.base_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Hostinger deploys automatically after the main push. The bounded
+          # readiness loop tolerates the old app serving briefly during build
+          # publication, but fails if the new health contract never appears.
+          for attempt in {1..12}; do
+            if curl --fail --show-error --silent --max-time 20 \
+              --output /tmp/dairybuy-health.json "${BASE_URL}/api/health"; then
+              if jq -e '
+                .status == "healthy" and
+                .supabase.credentialsConfigured == true and
+                .supabase.databaseIntegrationActive == true and
+                .scheduler.cronSecretConfigured == true
+              ' /tmp/dairybuy-health.json >/dev/null; then
+                cat /tmp/dairybuy-health.json
+                echo "Production application, Supabase and scheduler configuration checks passed."
+                exit 0
+              fi
+            fi
+            echo "::notice::Production health contract not ready yet (attempt ${attempt}/12)."
+            sleep 15
+          done
+          cat /tmp/dairybuy-health.json || true
+          echo "::error::Production did not expose a healthy database and configured scheduler within the deployment window."
+          exit 1
+
+      - name: Verify approved delivery windows and order/cancellation cutoffs
         env:
           BASE_URL: ${{ steps.target.outputs.base_url }}
         run: |
           set -euo pipefail
-          curl --fail --show-error --silent --retry 8 --retry-all-errors --retry-delay 15 --retry-max-time 180 --max-time 30 \
-            --output /tmp/dairybuy-health.json \
-            --write-out "Health endpoint HTTP status: %{http_code}\n" \
-            "${BASE_URL}/api/health"
-          cat /tmp/dairybuy-health.json
+          curl --fail --show-error --silent --retry 2 --retry-all-errors --retry-delay 5 --retry-max-time 20 --max-time 15 \
+            --output /tmp/dairybuy-delivery-slots.json \
+            --write-out "Delivery slots HTTP status: %{http_code}\n" \
+            "${BASE_URL}/api/delivery-slots"
           jq -e '
-            .status == "healthy" and
-            .supabase.credentialsConfigured == true and
-            .supabase.databaseIntegrationActive == true
-          ' /tmp/dairybuy-health.json >/dev/null
-          echo "Production application and Supabase health checks passed."
+            .success == true and
+            .data.timezone == "Asia/Kolkata" and
+            (.data.slots | length) == 2 and
+            any(.data.slots[];
+              .slotCode == "morning_slot" and
+              .startTime == "08:00:00" and
+              .endTime == "11:00:00" and
+              .orderCutoffTime == "07:00:00" and
+              .cancellationDeadlineTime == "07:00:00"
+            ) and
+            any(.data.slots[];
+              .slotCode == "evening_slot" and
+              .startTime == "17:00:00" and
+              .endTime == "21:00:00" and
+              .orderCutoffTime == "16:00:00" and
+              .cancellationDeadlineTime == "16:00:00"
+            )
+          ' /tmp/dairybuy-delivery-slots.json >/dev/null
+          echo "Production delivery windows and order/cancellation cutoffs match the approved policy."
 
       - name: Verify live catalogue and milk vendor pricing
         env:
