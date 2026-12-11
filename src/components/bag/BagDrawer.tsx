@@ -291,7 +291,7 @@ export function BagDrawer() {
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT · FREE</p>
                     <p className="font-heading text-sm font-bold text-[#141923]">Free 250 ml Milk</p>
-                    <p className="mt-1 text-xs font-extrabold text-[#9D174D]">₹0{giftSelection.savingsPaise ? ` · You save ₹${(giftSelection.savingsPaise/100).toFixed(2).replace(/\\.00$/, "")}` : ""} · Added with your first paid order</p>
+                    <p className="mt-1 text-xs font-extrabold text-[#9D174D]">₹0{giftSelection.savingsPaise ? ` · You save ₹${(giftSelection.savingsPaise/100).toFixed(2).replace(/\.00$/, "")}` : ""} · Added with your first paid order</p>
                   </div>
                 </li>
               ) : giftAvailable ? (
