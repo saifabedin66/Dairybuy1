@@ -1,11 +1,16 @@
 # Dairybuy Admin P0–P8 Execution Plan
 
-Status: P0–P8 AUTHORIZED (P8 owner approval received 2026-12-08)
-Long-term roadmap: P0 through P8, subject to phase-specific owner approval.
-Currently authorized implementation scope: P0–P8. P8 owner approval was explicitly received on 2026-12-08. Production migration and deployment remain separately gated.
+Status: P0–P8 implementation complete and merged to `main`; Production release remains separately gated.
+Long-term roadmap: future work requires phase-specific owner approval.
+Historical implementation authorization: P0–P8 was explicitly authorized, with P8 approval received 2026-12-08. This historical authorization is not standing approval for new implementation or Production changes.
+Current implementation scope: no additional P0–P8 implementation is authorized by this document. Production migration, ledger repair, environment changes and deployment remain separately gated.
+
+**Current status verified 2026-12-12:** P6 PR #3 merged 2026-12-07; P7 reporting/settings work merged; P8 release-readiness PR #50 merged 2026-12-10; Admin/storefront integration audit PR #67 merged 2026-12-10; first-order gift PR #74 merged 2026-12-10; complimentary-milk privacy PR #81 merged 2026-12-11. These merges do not prove that the current Hostinger deployment or hosted Supabase schema is in parity with `main`.
+
+> The detailed phase plans and dated closeout notes below are retained as implementation history. Where a historical status statement conflicts with the current-status block above, the current-status block is authoritative.
 Repository: saifabedin66/Dairybuy1
 Production branch: main
-Long-lived P5 closeout branch: feat/p5-closeout (created from merged main because the former pre-squash branch diverged)
+Historical P5 closeout branch: `feat/p5-closeout` (used for implementation; P6 is now merged)
 Production domain: https://dairybuy.com
 Admin route: /admin
 Runtime: Next.js, Node.js 22.x, Supabase
@@ -19,9 +24,9 @@ Runtime: Next.js, Node.js 22.x, Supabase
 - P7.1–P7.6 are merged to `main`; PR #11 completed the expanded P7.3 reporting scope. Post-merge `main` checks for commit `1e39f0cde2eedf366d3b6783c2519ab86e5e9adc` passed `Auth PR checks` and `Production health verification`.
 - After every phase, run and record relevant lint, typecheck, unit, database/RLS, integration and regression tests.
 - Review the phase results with the project owner before moving to the next phase.
-- Do not merge intermediate phase work into `main`.
+- Merge each completed phase through a reviewed PR after exact-head required checks pass; do not deploy intermediate work.
 - Do not deploy intermediate work to Hostinger or modify production deployment settings.
-- PR #1 and PR #2 were explicitly squash-merged by the owner. P5 is closed; P6 work remains isolated on `feat/p5-closeout` pending review.
+- PR #1, PR #2 and PR #3 were merged and closed. P5 and P6 are complete; do not treat the historical `feat/p5-closeout` branch as pending work.
 - Require all applicable CI checks to pass on the exact reviewed head SHA and review the complete diff and database migration plan.
 - Any merge, hosted database migration or production deployment requires separate explicit owner approval at that time.
 - Never claim a test, merge, migration or deployment succeeded without tool evidence.
@@ -41,7 +46,7 @@ Runtime: Next.js, Node.js 22.x, Supabase
 
 ## 3. Phase roadmap and exit criteria
 
-**Scope control (2026-12-08):** P0–P7 implementation is complete and merged. The owner explicitly authorized P8 on 2026-12-08. P8 is active on `feat/p8-release-readiness`. Production migration, production deployment, DNS/hosting changes and live data changes remain separately gated.
+**Scope control (updated 2026-12-12):** P0–P8 implementation is complete and merged. P8 PR #50 was merged on 2026-12-10. Production migration, ledger repair, production deployment, DNS/hosting changes and live data changes remain separately gated.
 
 ### P0 — Security and database readiness
 - Reconcile migration files and migration ledgers across GitHub, Supabase Dev and Supabase Production.
@@ -107,7 +112,7 @@ Exit: report totals reconcile to source records; exports enforce Admin access; s
 - Full Admin E2E, mobile, security, RLS, regression, accessibility and performance checks.
 - Review migration-chain safety, production workflow guards, secret exposure/configuration boundaries, dependency warnings and Hostinger deployment compatibility.
 - Prepare final release notes and production runbook.
-Exit: all phase gates pass, final P8 PR CI is green, owner approves final squash merge and separately authorizes production rollout.
+Exit (completed): P8 implementation and release-readiness work was merged through PR #50 on 2026-12-10. This does not authorize Production rollout; that remains a separate, explicit release decision after fresh parity, backup, deployment-source and smoke-test evidence.
 
 ## 4. Phase execution protocol
 
@@ -140,14 +145,14 @@ No production deployment or migration is part of routine phase completion. The f
 - PR #2 is merged and closed; PR #1 is also merged and closed. P0–P5 are now on `main`.
 - Both completion and failure RPCs reject stale physical reservation movements on centrally supplied milk before inventory mutation; disposable database behavioral regression passes.
 - No production deployment, hosted Supabase migration, scheduler configuration, or production setting was changed. The former `feat/admin-p0-p8` branch remains untouched.
-- P6 COD-only implementation is merged; Razorpay/online payments remain explicitly excluded. P7 is complete and merged. P8 was explicitly authorized by the owner on 2026-12-08 and is active on `feat/p8-release-readiness`.
+- P6 COD-only implementation is merged; Razorpay/online payments remain explicitly excluded. P7 and P8 are complete and merged. PR #50 is the P8 release-readiness merge; the branch `feat/p8-release-readiness` is historical.
 
 
 ## P6.4 implementation closeout (2026-12-06)
 
-- Implemented on `feat/p5-closeout`, included in PR #3; not merged.
+- Implemented on `feat/p5-closeout` and merged through PR #3 on 2026-12-07 (`525573a2520bb1925c3eb1c8bb0af4f5cc27844c`).
 - New subscriptions are tagged prepaid only by the trusted `subscription.cod.activated` audit event; historical/directly inserted legacy subscriptions remain `legacy_per_delivery`.
 - Added full-package COD collection, day allocation snapshots, scheduler gate, customer refund requests, Primary Admin approval/rejection and wallet ledger credit.
 - Added customer wallet balance/history and subscription refund-request UI, Primary Admin refund queue and first-delivery package collection action.
 - Added optional wallet redemption at one-time COD checkout; cancellation before delivery restores the wallet credit. COD closeout excludes fully wallet-paid orders with no cash due.
-- No production/hosted Supabase migration, production deployment or merge performed. Final CI gate remains required before declaring P6.4 complete.
+- No production/hosted Supabase migration or production deployment was performed as part of P6.4 implementation. PR #3 was merged; Production rollout remains separately gated.
