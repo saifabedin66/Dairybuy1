@@ -141,7 +141,7 @@ test.describe("Dairybuy full customer-facing one-time COD journey", () => {
 
       const bagDialog = page.getByRole("dialog", { name: "Selection Bag" });
       await expect(bagDialog).toBeVisible();
-      await expect(bagDialog.getByText("Red Cow Pure Ghee", { exact: false })).toBeVisible();
+      await expect(bagDialog.getByText("Red Cow Pure Ghee", { exact: false }).first()).toBeVisible();
       const bagLine = bagDialog.locator("li").filter({ hasText: "Red Cow Pure Ghee" });
       await bagLine.getByRole("button", { name: "Increase quantity of Red Cow Pure Ghee" }).click();
       await expect(bagLine.getByText("2", { exact: true })).toBeVisible();
