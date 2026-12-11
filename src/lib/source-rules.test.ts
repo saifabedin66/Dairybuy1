@@ -53,7 +53,7 @@ describe("customer-facing copy rules", () => {
     const bag = readFileSync(join(root, "src/components/bag/BagDrawer.tsx"), "utf8");
     expect(bag).toContain("Price details");
     expect(bag).toContain("Delivery fee");
-    expect(bag).toContain("Free");
+    expect(bag).toContain("Calculated at checkout");
     const checkout = readFileSync(join(root, "src/components/checkout/CheckoutClient.tsx"), "utf8");
     expect(checkout).toContain("Price details");
     expect(checkout).toContain("Delivery fee");
@@ -110,7 +110,7 @@ describe("fee and slots come from shared business config only", () => {
     expect(bag).toContain("Price details");
     expect(bag).toContain("item.unitPriceInr * item.quantity");
     expect(bag).toContain("Delivery fee");
-    expect(bag).toContain("Free");
+    expect(bag).toContain("Calculated at checkout");
     expect(bag).toContain("Subtotal");
   });
 
