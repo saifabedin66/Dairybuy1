@@ -1,6 +1,8 @@
-# Dairybuy Production Migration Manifest
+# Dairybuy Production Migration Manifest — Historical Snapshot
 
-**Canonical repository:** `editorsasaQs/Dairybuy1`  
+> This file is retained as historical audit evidence. Its migration counts, source baseline, repository path, delivery policy and hosted-ledger observations are not current deployment facts. Do not use this document to infer present Dev/Production parity or authorize a migration/ledger repair. Generate the ordered manifest from the exact current `main` commit and obtain fresh read-only environment evidence.
+
+**Historical source repository:** `editorsasaQs/Dairybuy1` (superseded; current canonical repository: `saifabedin66/Dairybuy1`)  
 **Original source baseline:** `main` at `4bbf3ae06a6d6b0f16541ff3f9f377f623fe75fb`; COD-only hardening authored on `cod-only-launch-guard-20261122`.  
 **Historical audit scope:** 56-file baseline plus launch migrations #57–#58. The 63-file manifest below is historical and is not a production deployment manifest.  
 **Historical database state:** All counts and environment findings below are historical snapshots, superseded by the 2026-12-04 read-only ledger comparison in `docs/HOSTINGER_PRODUCTION_RELEASE_CHECKLIST.md`.  
