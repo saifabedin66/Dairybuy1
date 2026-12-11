@@ -87,7 +87,7 @@ async function placeMilkOnlyCodOrder(page: Page): Promise<string> {
 
   const bag = page.getByRole("dialog", { name: "Selection Bag" });
   await expect(bag).toBeVisible();
-  await expect(bag.getByText("Cow Milk (1 L)", { exact: false })).toBeVisible();
+  await expect(bag.getByText("Cow Milk (1 L)", { exact: false }).first()).toBeVisible();
   await bag.getByRole("link", { name: "Continue to Checkout" }).click();
   await expect(page).toHaveURL((url) => url.origin === appOrigin && url.pathname === "/checkout");
   await expect(page.getByRole("heading", { name: "Complete your order" })).toBeVisible();
