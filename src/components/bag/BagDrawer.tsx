@@ -80,7 +80,7 @@ export function BagDrawer() {
       }
       setGiftSelection({ milkType: "cow", vendorId: vendor.id,
         savingsPaise: typeof refreshedPayload.data?.savingsPaise === "number" ? refreshedPayload.data.savingsPaise : null });
-      setGiftAvailable(refreshedPayload.data?.active === true);
+      setGiftAvailable(true);
       setGiftMessage("Free 250 ml Cow Milk added to your first-order offer.");
     } catch (error) {
       setGiftMessage(error instanceof Error ? error.message : "Unable to add the free milk gift.");
