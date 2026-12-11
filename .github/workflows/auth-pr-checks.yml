@@ -50,6 +50,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Node.js
@@ -105,8 +106,15 @@ jobs:
       - name: Test bounded Supabase startup retry contract
         run: bash .github/scripts/test-start-supabase-with-retry.sh
 
-      - name: Test migration manifest and exact-prefix guards
+      - name: Test migration manifest, exact-prefix, and append-only guards
         run: npm run test:migrations
+
+      - name: Verify migration history is append-only
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000')
+        env:
+          MIGRATION_GUARD_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          MIGRATION_GUARD_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node scripts/verify-migration-append-only.mjs
 
       - name: Validate the checked-in migration chain
         run: node scripts/verify-migration-manifest.mjs --manifest-output /tmp/dairybuy-migration-manifest.txt
