@@ -6,6 +6,7 @@ import { reviewSubscriptionRefundAction } from "@/app/admin/subscription-refunds
 import { updateAdminCustomerProfileAction } from "./actions";
 import { manageAdminCustomerAddressAction } from "./address-actions";
 import { manageAdminCustomerSubscriptionAction } from "./subscription-actions";
+import { CustomerActivityRealtimeStatus } from "../CustomerActivityRealtimeStatus";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -584,6 +585,7 @@ export default async function AdminCustomerDetailPage({
             <div className="border-b border-[#E2E8F0] px-5 py-4">
               <h2 className="font-bold text-[#141923]">Activity timeline</h2>
               <p className="mt-1 text-xs text-[#64748B]">Only recorded events are shown; this is not a complete session replay.</p>
+              <CustomerActivityRealtimeStatus userId={id} />
             </div>
             {activities.length ? (
               <ol className="divide-y divide-[#E2E8F0]">

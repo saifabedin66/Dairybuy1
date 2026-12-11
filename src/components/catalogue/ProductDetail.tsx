@@ -19,20 +19,25 @@ type ProductDetailProps = {
 };
 
 export function ProductDetail({ slug, initialProducts }: ProductDetailProps) {
-  const [products, setProducts] = useState<CatalogueProduct[]>(
-    initialProducts ?? [],
-  );
+  const [fetchedProducts, setFetchedProducts] = useState<
+    CatalogueProduct[] | null
+  >(null);
   const [loading, setLoading] = useState(initialProducts === undefined);
   const [error, setError] = useState<string | null>(null);
   const [variantId, setVariantId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const { addItem, openBag, getQuantity } = useBag();
 
+  const products = useMemo(
+    () => fetchedProducts ?? initialProducts ?? [],
+    [fetchedProducts, initialProducts],
+  );
+
   const loadCatalogue = useCallback(() => {
     setLoading(true);
     setError(null);
     fetchStorefrontCatalogue()
-      .then((catalogue) => setProducts(catalogue.products))
+      .then((catalogue) => setFetchedProducts(catalogue.products))
       .catch((cause: unknown) => {
         setError(
           cause instanceof Error ? cause.message : "Unable to load this product.",
@@ -42,11 +47,13 @@ export function ProductDetail({ slug, initialProducts }: ProductDetailProps) {
   }, []);
 
   useEffect(() => {
+    if (initialProducts) return;
+
     let active = true;
     fetchStorefrontCatalogue()
       .then((catalogue) => {
         if (active) {
-          setProducts(catalogue.products);
+          setFetchedProducts(catalogue.products);
           setError(null);
         }
       })
@@ -63,7 +70,7 @@ export function ProductDetail({ slug, initialProducts }: ProductDetailProps) {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [initialProducts, slug]);
 
   const product = useMemo(
     () => products.find((item) => item.slug === slug),

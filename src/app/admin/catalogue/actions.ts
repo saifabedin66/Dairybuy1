@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getAdminContext } from "@/lib/services/admin-authorization";
-import { invalidateStorefrontCaches, invalidateStorefrontCatalogueCache } from "@/lib/services/storefront-cache";
+import { invalidateStorefrontCaches } from "@/lib/services/storefront-cache";
 import type { Json } from "@/lib/supabase/types";
 
 export type AdminMutationState = { success: boolean; message: string };
@@ -427,8 +427,10 @@ export async function setPrimaryProductImageAction(
     };
   }
   revalidatePath("/admin/catalogue");
+  revalidatePath("/admin/vendors");
+  revalidatePath("/admin/pricing");
   revalidatePath("/products");
   revalidatePath("/milk");
-  invalidateStorefrontCatalogueCache();
+  invalidateStorefrontCaches();
   return { success: true, message: "Primary product image updated." };
 }

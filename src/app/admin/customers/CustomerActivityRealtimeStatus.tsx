@@ -3,12 +3,19 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import {
+  activityChannelName,
+  activityRealtimeTarget,
+  createActivityRealtimeController,
+  type ActivityLiveState,
+  type ActivityRealtimeStatus,
+} from "@/lib/realtime/activity-subscription";
 
-type LiveState = "connecting" | "connected" | "reconnecting" | "unavailable";
+type Props = { userId?: string };
 
-export function CustomerActivityRealtimeStatus() {
+export function CustomerActivityRealtimeStatus({ userId }: Props) {
   const router = useRouter();
-  const [state, setState] = useState<LiveState>(() =>
+  const [state, setState] = useState<ActivityLiveState>(() =>
     isSupabaseConfigured() ? "connecting" : "unavailable",
   );
 
@@ -18,46 +25,49 @@ export function CustomerActivityRealtimeStatus() {
 
     let refreshPending = false;
     let refreshTimer: number | null = null;
-    let disposed = false;
 
-    const channel = supabase
-      .channel("admin-customer-activity-live")
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "customer_activity_events",
-        },
-        () => {
-          if (disposed || refreshPending) return;
-          refreshPending = true;
-          router.refresh();
-          refreshTimer = window.setTimeout(() => {
-            refreshPending = false;
-            refreshTimer = null;
-          }, 750);
-        },
-      )
-      .subscribe((status) => {
-        if (disposed) return;
-        if (status === "SUBSCRIBED") {
-          setState("connected");
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          setState("reconnecting");
-        } else if (status === "CLOSED") {
-          setState("unavailable");
-        }
-      });
+    const handleInsert = () => {
+      if (refreshPending) return;
+      refreshPending = true;
+      router.refresh();
+      refreshTimer = window.setTimeout(() => {
+        refreshPending = false;
+        refreshTimer = null;
+      }, 750);
+    };
+
+    const channelName = activityChannelName(userId);
+    const target = activityRealtimeTarget(userId);
+
+    const controller = createActivityRealtimeController({
+      channelName,
+      target,
+      createChannel: (name, changeTarget) => {
+        const channel = supabase
+          .channel(name)
+          .on("postgres_changes", changeTarget, handleInsert);
+        return {
+          subscribe: (onStatus) =>
+            channel.subscribe((status) =>
+              onStatus(status as ActivityRealtimeStatus),
+            ),
+          remove: () => {
+            void supabase.removeChannel(channel);
+          },
+        };
+      },
+      onState: setState,
+    });
+
+    controller.start();
 
     return () => {
-      disposed = true;
+      controller.dispose();
       if (refreshTimer !== null) {
         window.clearTimeout(refreshTimer);
       }
-      void supabase.removeChannel(channel);
     };
-  }, [router]);
+  }, [router, userId]);
 
   const label =
     state === "connected"
