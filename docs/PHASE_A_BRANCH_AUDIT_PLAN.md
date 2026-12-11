@@ -24,7 +24,10 @@
 ### A2 — Pull request history
 
 - Review every PR's final head SHA, merge state, merge commit, checks, changed files and review comments.
-- Explicitly re-evaluate closed/unmerged PRs #42 (COD safe-update migration), #33 (checkout auth return) and #17 (Admin control-plane audit).
+- Re-evaluate closed/unmerged PRs:
+  - **#42 COD safe-update:** confirmed superseded. Its complete-function rewrite was deliberately closed because current `main` already contains the narrower forward-only fix in `20261209190000_p6_5_cod_checkout_temp_table_safe_update.sql`. Do not merge the old rewrite.
+  - **#33 checkout auth return:** its intended behavior is represented in the current auth actions/pages, which use the shared `safeAuthRedirectPath` helper and preserve the callback destination. Verify the helper and both client forms/tests during the auth regression pass.
+  - **#17 Admin control-plane audit:** confirmed stale; its baseline predates current `main`, and refreshed Admin/storefront integration audit PR #67 superseded it.
 - Confirm whether each change was reimplemented, superseded, partially integrated or remains missing on main.
 - For merged PRs, check whether later commits reverted or replaced important behavior.
 
