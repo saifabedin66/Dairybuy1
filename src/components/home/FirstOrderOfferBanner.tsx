@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useBag } from "@/components/bag/BagContext";
+import { parseMilkProductId } from "@/lib/bag";
 import { Container } from "@/components/brand/Container";
 
 export function FirstOrderOfferBanner() {
-  const { openBag } = useBag();
+  const { items, openBag } = useBag();
   const [active, setActive] = useState(false);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -36,8 +37,11 @@ export function FirstOrderOfferBanner() {
       const vendorsPayload = await vendorsResponse.json();
       if (!vendorsResponse.ok || !vendorsPayload.success) throw new Error("Milk vendors are temporarily unavailable.");
       const vendors = Array.isArray(vendorsPayload.data?.vendors) ? vendorsPayload.data.vendors : [];
-      const cowVendor = vendors.find((vendor: { orderingEnabled?: boolean; id?: string; verifiedOptions?: Array<{ type?: string; variantId500ml?: string | null }> }) =>
+      const availableCowVendors = vendors.filter((vendor: { orderingEnabled?: boolean; id?: string; verifiedOptions?: Array<{ type?: string; variantId500ml?: string | null }> }) =>
         vendor.orderingEnabled && vendor.verifiedOptions?.some((option) => option.type === "cow" && Boolean(option.variantId500ml)));
+      const paidMilkItem = items.find((item) => item.kind === "milk");
+      const paidVendorId = paidMilkItem ? parseMilkProductId(paidMilkItem.productId)?.vendorId : undefined;
+      const cowVendor = availableCowVendors.find((vendor: { id?: string }) => vendor.id === paidVendorId) ?? availableCowVendors[0];
       if (!cowVendor?.id) throw new Error("Free Cow Milk is currently unavailable.");
       const response = await fetch("/api/offers/first-order-milk", {
         method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
