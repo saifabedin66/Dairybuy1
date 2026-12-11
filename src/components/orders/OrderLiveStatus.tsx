@@ -90,7 +90,7 @@ export function OrderLiveStatus({ scope, orderId }: Props) {
         : "bg-slate-400";
 
   return (
-    <p className="mt-1 inline-flex items-center gap-2 text-xs text-[#64748B]" role="status" aria-live="polite">
+    <p className="mt-1 inline-flex items-center gap-2 text-xs text-[#64748B]" aria-live="polite">
       <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dotClass}`} />
       {label}
     </p>
