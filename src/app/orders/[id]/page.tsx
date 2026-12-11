@@ -149,32 +149,37 @@ export default async function OrderConfirmationPage({
           <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-5">
             <h2 className="font-bold text-[#141923]">Items ordered</h2>
             <ul className="mt-3 divide-y divide-[#E2E8F0]">
-              {(itemsResult.data ?? []).map((item) => (
+              {(itemsResult.data ?? []).map((item) => {
+                const complimentaryGift = item.total_price_paise === 0 && item.unit_price_paise === 0 && item.quantity_litres === 0.25;
+                return (
                 <li
                   key={item.id}
                   className="flex justify-between gap-4 py-3 text-sm"
                 >
                   <div>
                     <p className="font-semibold text-[#141923]">
-                      {item.product_name_snapshot ?? "Dairybuy product"}
+                      {complimentaryGift ? "Free Milk (Complimentary)" : item.product_name_snapshot ?? "Dairybuy product"}
                     </p>
-                    <p className="text-xs text-[#4D596B]">
-                      {[
-                        item.variant_name_snapshot,
-                        item.pack_size_snapshot,
-                        item.vendor_name_snapshot,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}{" "}
-                      · Qty {item.quantity}
-                      {item.quantity_litres ? ` · ${item.quantity_litres} L` : ""}
-                    </p>
+                    {!complimentaryGift ? (
+                      <p className="text-xs text-[#4D596B]">
+                        {[
+                          item.variant_name_snapshot,
+                          item.pack_size_snapshot,
+                          item.vendor_name_snapshot,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}{" "}
+                        · Qty {item.quantity}
+                        {item.quantity_litres ? ` · ${item.quantity_litres} L` : ""}
+                      </p>
+                    ) : null}
                   </div>
                   <p className="shrink-0 font-semibold text-[#141923] tabular-nums">
                     {formatInr(item.total_price_paise)}
                   </p>
                 </li>
-              ))}
+                );
+              })}
             </ul>
             <dl className="mt-3 space-y-2 border-t border-[#E2E8F0] pt-4 text-sm text-[#141923]">
               <div className="flex justify-between">
