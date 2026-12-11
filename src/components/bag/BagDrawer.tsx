@@ -9,6 +9,7 @@ import { useBag } from "@/components/bag/BagContext";
 import { DeliveryInfo } from "@/components/delivery/DeliveryInfo";
 import { buttonClasses } from "@/components/ui/button";
 import { resolveProductImage } from "@/lib/product-media";
+import type { MilkVendor } from "@/lib/milk";
 
 export function BagDrawer() {
   const {
@@ -25,22 +26,68 @@ export function BagDrawer() {
   const pathname = usePathname();
   const router = useRouter();
   const [giftSelection, setGiftSelection] = useState<{ milkType: "cow" | "buffalo" | "canteen"; vendorId: string; savingsPaise?: number | null } | null>(null);
+  const [giftAvailable, setGiftAvailable] = useState(false);
+  const [giftSaving, setGiftSaving] = useState(false);
+  const [giftMessage, setGiftMessage] = useState("");
+  const [cowVendors, setCowVendors] = useState<MilkVendor[]>([]);
 
   useEffect(() => {
     if (!isOpen || pathname.startsWith("/admin")) return;
     let active = true;
-    void fetch("/api/offers/first-order-milk", { cache: "no-store" })
-      .then((response) => response.json())
-      .then((payload: { success?: boolean; data?: { selection?: { milkType?: string; vendorId?: string } | null; savingsPaise?: number | null } }) => {
-        const selection = payload.data?.selection;
-        if (!active || !payload.success || !selection ||
-            (selection.milkType !== "cow" && selection.milkType !== "buffalo" && selection.milkType !== "canteen") ||
-            typeof selection.vendorId !== "string") return;
-        setGiftSelection({ milkType: selection.milkType, vendorId: selection.vendorId, savingsPaise: typeof payload.data?.savingsPaise === "number" ? payload.data.savingsPaise : null });
-      })
-      .catch(() => { if (active) setGiftSelection(null); });
+    void Promise.all([
+      fetch("/api/offers/first-order-milk", { cache: "no-store" }).then((response) => response.json()),
+      fetch("/api/vendors/milk", { cache: "no-store" }).then((response) => response.json()),
+    ]).then(([offerPayload, vendorPayload]) => {
+      if (!active) return;
+      const selection = offerPayload.data?.selection;
+      setGiftAvailable(offerPayload.success === true && offerPayload.data?.active === true);
+      if (selection && (selection.milkType === "cow" || selection.milkType === "buffalo" || selection.milkType === "canteen") &&
+          typeof selection.vendorId === "string") {
+        setGiftSelection({ milkType: selection.milkType, vendorId: selection.vendorId,
+          savingsPaise: typeof offerPayload.data?.savingsPaise === "number" ? offerPayload.data.savingsPaise : null });
+      } else {
+        setGiftSelection(null);
+      }
+      const vendors = vendorPayload.data?.vendors;
+      setCowVendors(Array.isArray(vendors) ? (vendors as MilkVendor[]).filter((vendor) =>
+        vendor.orderingEnabled && vendor.verifiedOptions.some((option) =>
+          option.type === "cow" && Boolean(option.variantId500ml))) : []);
+    }).catch(() => {
+      if (active) { setGiftAvailable(false); setGiftSelection(null); setCowVendors([]); }
+    });
     return () => { active = false; };
   }, [isOpen, pathname]);
+
+  async function addFreeCowMilkGift() {
+    if (giftSaving || giftSelection || !giftAvailable || cowVendors.length === 0) return;
+    setGiftSaving(true);
+    setGiftMessage("");
+    try {
+      const vendor = cowVendors[0];
+      const response = await fetch("/api/offers/first-order-milk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ milkType: "cow", vendorId: vendor.id }),
+      });
+      const payload = await response.json() as { success?: boolean; error?: string };
+      if (!response.ok || !payload.success) throw new Error(payload.error || "This gift is not available right now.");
+      const refreshed = await fetch("/api/offers/first-order-milk", { cache: "no-store" });
+      const refreshedPayload = await refreshed.json();
+      const selection = refreshedPayload.data?.selection;
+      if (!refreshed.ok || !refreshedPayload.success || selection?.milkType !== "cow" || selection.vendorId !== vendor.id) {
+        throw new Error("Your gift selection could not be confirmed. Please try again.");
+      }
+      setGiftSelection({ milkType: "cow", vendorId: vendor.id,
+        savingsPaise: typeof refreshedPayload.data?.savingsPaise === "number" ? refreshedPayload.data.savingsPaise : null });
+      setGiftAvailable(refreshedPayload.data?.active === true);
+      setGiftMessage("Free 250 ml Cow Milk added to your first-order offer.");
+    } catch (error) {
+      setGiftMessage(error instanceof Error ? error.message : "Unable to add the free milk gift.");
+    } finally {
+      setGiftSaving(false);
+    }
+  }
   const hasCompletePrices = items.every((item) => item.unitPriceInr !== null);
   const subtotalInr = items.reduce(
     (sum, item) => sum + (item.unitPriceInr ?? 0) * item.quantity,
@@ -225,6 +272,17 @@ export function BagDrawer() {
                     <p className="mt-1 text-xs font-extrabold text-[#9D174D]">₹0{giftSelection.savingsPaise ? ` · You save ₹${(giftSelection.savingsPaise/100).toFixed(2).replace(/\.00$/, "")}` : ""} · Added with your first paid order</p>
                     <Link href="/#milk-configurator" onClick={closeBag} className="mt-2 inline-block text-xs font-semibold text-[#0284C7] underline">Change vendor</Link>
                   </div>
+                </li>
+              ) : giftAvailable ? (
+                <li className="rounded-2xl border border-dashed border-[#F9A8D4] bg-[#FFF5F8] p-4">
+                  <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT</p>
+                  <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Free Cow Milk · 250 ml</p>
+                  <p className="mt-1 text-xs text-[#4D596B]">Choose this once and we’ll add it to your first eligible paid order. Your vendor is selected automatically.</p>
+                  <button type="button" onClick={() => void addFreeCowMilkGift()} disabled={giftSaving || cowVendors.length === 0}
+                    className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#0284C7] px-4 py-2 text-sm font-semibold text-white disabled:opacity-55">
+                    {giftSaving ? "Adding gift…" : cowVendors.length ? "Add free 250 ml Cow Milk" : "Gift currently unavailable"}
+                  </button>
+                  {giftMessage ? <p role="status" className="mt-2 text-xs text-[#9D174D]">{giftMessage}</p> : null}
                 </li>
               ) : null}
             </ul>
