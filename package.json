@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:migrations": "node --test scripts/verify-migration-manifest.test.mjs",
+    "test:migrations": "node --test scripts/verify-migration-manifest.test.mjs scripts/verify-migration-append-only.test.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
