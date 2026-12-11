@@ -67,7 +67,7 @@ export function BagDrawer() {
     try {
       const vendor = cowVendors[0];
       if (!vendor) {
-        throw new Error("Free Cow Milk is currently unavailable.");
+        throw new Error("The free 250 ml gift is currently unavailable.");
       }
       const vendorId = vendor.id;
       const response = await fetch("/api/offers/first-order-milk", {
@@ -87,7 +87,7 @@ export function BagDrawer() {
       setGiftSelection({ milkType: "cow", vendorId,
         savingsPaise: typeof refreshedPayload.data?.savingsPaise === "number" ? refreshedPayload.data.savingsPaise : null });
       setGiftAvailable(true);
-      setGiftMessage("Free 250 ml Cow Milk added to your first-order offer.");
+      setGiftMessage("Your free 250 ml milk gift has been added.");
     } catch (error) {
       setGiftMessage(error instanceof Error ? error.message : "Unable to add the free milk gift.");
     } finally {
@@ -186,16 +186,16 @@ export function BagDrawer() {
             {giftSelection ? (
               <div className="mt-5 w-full rounded-2xl border border-[#FBCFE8] bg-[#FFF5F8] p-4 text-left">
                 <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT SELECTED</p>
-                <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Free 250 ml Cow Milk</p>
+                <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Free 250 ml Milk</p>
                 <p className="mt-1 text-xs text-[#4D596B]">It will be included with your first eligible paid order.</p>
               </div>
             ) : giftAvailable ? (
               <div className="mt-5 w-full rounded-2xl border border-dashed border-[#F9A8D4] bg-[#FFF5F8] p-4 text-left">
                 <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT</p>
-                <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Free Cow Milk · 250 ml</p>
+                <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Free 250 ml Milk</p>
                 <button type="button" onClick={() => void addFreeCowMilkGift()} disabled={giftSaving || cowVendors.length === 0}
                   className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#0284C7] px-4 py-2 text-sm font-semibold text-white disabled:opacity-55">
-                  {giftSaving ? "Adding gift…" : cowVendors.length ? "Select free 250 ml Cow Milk" : "Gift currently unavailable"}
+                  {giftSaving ? "Adding gift…" : cowVendors.length ? "Get your free 250 ml milk" : "Gift currently unavailable"}
                 </button>
                 {giftMessage ? <p role="status" className="mt-2 text-xs text-[#9D174D]">{giftMessage}</p> : null}
               </div>
@@ -290,20 +290,18 @@ export function BagDrawer() {
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white text-2xl" aria-hidden="true">🥛</div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT · FREE</p>
-                    <p className="font-heading text-sm font-bold text-[#141923]">{giftSelection.milkType === "cow" ? "Cow Milk" : giftSelection.milkType === "buffalo" ? "Buffalo Milk" : "Canteen Milk"} · 250 ml</p>
-                    <p className="text-xs text-[#4D596B]">Selected supplier: {giftSelection.vendorId === "canteen-milk-centre" ? "Canteen Milk Centre" : "Your chosen milk vendor"}</p>
-                    <p className="mt-1 text-xs font-extrabold text-[#9D174D]">₹0{giftSelection.savingsPaise ? ` · You save ₹${(giftSelection.savingsPaise/100).toFixed(2).replace(/\.00$/, "")}` : ""} · Added with your first paid order</p>
-                    <Link href="/#milk-configurator" onClick={closeBag} className="mt-2 inline-block text-xs font-semibold text-[#0284C7] underline">Change vendor</Link>
+                    <p className="font-heading text-sm font-bold text-[#141923]">Free 250 ml Milk</p>
+                    <p className="mt-1 text-xs font-extrabold text-[#9D174D]">₹0{giftSelection.savingsPaise ? ` · You save ₹${(giftSelection.savingsPaise/100).toFixed(2).replace(/\\.00$/, "")}` : ""} · Added with your first paid order</p>
                   </div>
                 </li>
               ) : giftAvailable ? (
                 <li className="rounded-2xl border border-dashed border-[#F9A8D4] bg-[#FFF5F8] p-4">
                   <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT</p>
-                  <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Free Cow Milk · 250 ml</p>
-                  <p className="mt-1 text-xs text-[#4D596B]">Choose this once and we’ll add it to your first eligible paid order. Your vendor is selected automatically.</p>
+                  <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Free 250 ml Milk</p>
+                  <p className="mt-1 text-xs text-[#4D596B]">Get your complimentary 250 ml milk with your first eligible paid order.</p>
                   <button type="button" onClick={() => void addFreeCowMilkGift()} disabled={giftSaving || cowVendors.length === 0}
                     className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#0284C7] px-4 py-2 text-sm font-semibold text-white disabled:opacity-55">
-                    {giftSaving ? "Adding gift…" : cowVendors.length ? "Add free 250 ml Cow Milk" : "Gift currently unavailable"}
+                    {giftSaving ? "Adding gift…" : cowVendors.length ? "Get your free 250 ml milk" : "Gift currently unavailable"}
                   </button>
                   {giftMessage ? <p role="status" className="mt-2 text-xs text-[#9D174D]">{giftMessage}</p> : null}
                 </li>
@@ -311,24 +309,36 @@ export function BagDrawer() {
             </ul>
 
             <div className="mt-4 space-y-3 border-t border-[#E2E8F0] pt-4">
-              <dl className="space-y-2 text-sm">
-                <div className="flex items-center justify-between gap-4">
-                  <dt className="text-[#4D596B]">Subtotal</dt>
-                  <dd className="font-semibold text-[#141923] tabular-nums">
-                    {hasCompletePrices ? formatInr(subtotalInr) : "Confirming prices…"}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-4">
-                  <dt className="text-[#4D596B]">Delivery fee</dt>
-                  <dd className="font-semibold text-[#141923]">Calculated at checkout</dd>
+              <div className="space-y-2 text-sm">
+                <p className="font-semibold text-[#141923]">Price details</p>
+                {items.map((item) => (
+                  <div key={item.key} className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-[#4D596B]">{item.name}</p>
+                      <p className="text-xs text-[#64748B]">{item.detail} · Qty {item.quantity}</p>
+                    </div>
+                    <p className="shrink-0 font-semibold text-[#141923] tabular-nums">
+                      {item.unitPriceInr !== null ? formatInr(item.unitPriceInr * item.quantity) : "Confirming…"}
+                    </p>
+                  </div>
+                ))}
+                {giftSelection ? (
+                  <div className="flex items-center justify-between gap-4">
+                    <p className="text-[#9D174D]">First-order gift · 250 ml Milk</p>
+                    <p className="font-semibold text-[#9D174D] tabular-nums">₹0</p>
+                  </div>
+                ) : null}
+                <div className="flex items-center justify-between gap-4 border-t border-[#E2E8F0] pt-2">
+                  <p className="text-[#4D596B]">Delivery fee</p>
+                  <p className="font-semibold text-emerald-700">Free</p>
                 </div>
                 <div className="flex items-center justify-between gap-4 border-t border-[#E2E8F0] pt-2 text-base">
-                  <dt className="font-bold text-[#141923]">Total payable</dt>
-                  <dd className="font-bold text-[#141923] tabular-nums">
-                    Calculated at checkout
-                  </dd>
+                  <p className="font-bold text-[#141923]">Subtotal</p>
+                  <p className="font-bold text-[#141923] tabular-nums">
+                    {hasCompletePrices ? formatInr(subtotalInr) : "Confirming prices…"}
+                  </p>
                 </div>
-              </dl>
+              </div>
               <p className="text-xs text-[#4D596B]">
                 Current catalogue prices are revalidated before your order is placed.
               </p>
