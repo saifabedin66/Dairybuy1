@@ -70,19 +70,22 @@ export function FirstOrderOfferBanner() {
             <p className="mt-3 max-w-md text-sm leading-relaxed text-[#4D596B] sm:text-base">
               Get 250 ml Cow Milk free with your first paid order. Tap once and we’ll select an available supplier automatically.
             </p>
-            <Link href="/#milk-configurator" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0284C7] px-5 py-2.5 text-sm font-semibold text-white no-underline transition-colors hover:bg-[#0369A1]">
-              Choose Your Free 250 ml
-            </Link>
+            <button type="button" onClick={() => void handleGiftClick()} disabled={saving} className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0284C7] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0369A1] disabled:opacity-60">
+              {saving ? "Selecting your gift…" : "Add Free 250 ml Cow Milk"}
+            </button>
+            {message ? <p role="status" className="mt-2 text-xs text-[#9D174D]">{message}</p> : null}
             <p className="mt-2 text-xs text-[#9D174D]">
               One complimentary pack per first-time customer{remaining !== null ? ` · ${remaining} of 100 left` : " · First 100 eligible customers"}.
             </p>
           </div>
           <div className="relative min-h-56 overflow-hidden p-4 sm:min-h-72 sm:p-6">
             <div className="absolute inset-4 rounded-[2rem] bg-white/65" />
-            <Link
-              href="/#milk-configurator"
-              aria-label="Choose your complimentary 250 ml first-order milk offer"
-              className="relative z-10 block h-full min-h-48 w-full cursor-pointer sm:min-h-60"
+            <button
+              type="button"
+              onClick={() => void handleGiftClick()}
+              aria-label="Add your complimentary 250 ml Cow Milk gift"
+              disabled={saving}
+              className="relative z-10 block h-full min-h-48 w-full cursor-pointer disabled:cursor-wait sm:min-h-60"
             >
               <Image
                 src="/images/banners/Free-250ml.webp"
@@ -91,7 +94,7 @@ export function FirstOrderOfferBanner() {
                 sizes="(min-width: 768px) 45vw, 100vw"
                 className="object-contain p-5 sm:p-8"
               />
-            </Link>
+            </button>
             <span className="absolute bottom-5 right-5 z-20 rounded-full bg-white px-4 py-2 text-sm font-extrabold text-[#9D174D] shadow-sm">
               250 ml FREE
             </span>
