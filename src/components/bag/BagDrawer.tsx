@@ -32,12 +32,14 @@ export function BagDrawer() {
   const [cowVendors, setCowVendors] = useState<MilkVendor[]>([]);
 
   useEffect(() => {
+    if (!isOpen || pathname.startsWith("/admin")) return;
+    let active = true;
     const refreshOffer = () => {
-      if (!isOpen || pathname.startsWith("/admin")) return;
       void Promise.all([
         fetch("/api/offers/first-order-milk", { cache: "no-store" }).then((response) => response.json()),
         fetch("/api/vendors/milk", { cache: "no-store" }).then((response) => response.json()),
       ]).then(([offerPayload, vendorPayload]) => {
+        if (!active) return;
         const selection = offerPayload.data?.selection;
         setGiftAvailable(offerPayload.success === true && offerPayload.data?.active === true);
         setGiftSelection(selection && (selection.milkType === "cow" || selection.milkType === "buffalo" || selection.milkType === "canteen") &&
@@ -50,16 +52,12 @@ export function BagDrawer() {
         setCowVendors(Array.isArray(vendors) ? (vendors as MilkVendor[]).filter((vendor) =>
           vendor.orderingEnabled && vendor.verifiedOptions.some((option) => option.type === "cow" && Boolean(option.variantId500ml))) : []);
       }).catch(() => {
-        setGiftAvailable(false);
-        setGiftSelection(null);
-        setCowVendors([]);
+        if (active) { setGiftAvailable(false); setGiftSelection(null); setCowVendors([]); }
       });
     };
-    if (!isOpen || pathname.startsWith("/admin")) return;
-    let active = true;
-    const handler = () => { if (active) refreshOffer(); };
-    window.addEventListener("dairybuy:offer-selection-updated", handler);
-    return () => { active = false; window.removeEventListener("dairybuy:offer-selection-updated", handler); };
+    refreshOffer();
+    window.addEventListener("dairybuy:offer-selection-updated", refreshOffer);
+    return () => { active = false; window.removeEventListener("dairybuy:offer-selection-updated", refreshOffer); };
   }, [isOpen, pathname]);
 
   async function addFreeCowMilkGift() {
