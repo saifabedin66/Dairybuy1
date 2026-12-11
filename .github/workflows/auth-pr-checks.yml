@@ -2,32 +2,11 @@ name: Auth PR checks
 
 on:
   workflow_dispatch:
+  # Run the stable core verification checks for every PR; path filters can
+  # leave required status checks pending or absent on documentation-only changes.
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, import/dairybuy-source-audit]
-    paths:
-      - "src/**"
-      - "scripts/**"
-      - "e2e/**"
-      - "src/components/**"
-      - "src/lib/**"
-      - "playwright.config.ts"
-      - "supabase/migrations/**"
-      - "supabase/tests/**"
-      - "supabase/config.toml"
-      - "docs/**"
-      - "package.json"
-      - "package-lock.json"
-      - "next.config.*"
-      - "tsconfig.json"
-      - ".github/scripts/**"
-      - ".github/workflows/auth-pr-checks.yml"
-      - ".github/workflows/production-health-verification.yml"
-      - ".github/workflows/production-db-migrations.yml"
-      - ".github/workflows/production-incremental-db-migrations.yml"
-      - ".github/workflows/reconcile-production-migration-history.yml"
-      - ".github/workflows/production-apply-pending-migrations.yml"
-      - ".github/workflows/dev-apply-reviewed-pending-migrations.yml"
   push:
     branches: ["main", "feature/supabase-auth-flow"]
 
@@ -43,7 +22,6 @@ concurrency:
 
 jobs:
   verify:
-    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout reviewed commit
@@ -279,7 +257,6 @@ jobs:
         run: npm run build
 
   database-rbac:
-    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -509,7 +486,6 @@ jobs:
           }
 
   auth-e2e:
-    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
