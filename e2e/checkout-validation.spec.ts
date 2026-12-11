@@ -337,6 +337,7 @@ test.describe('Dairybuy customer order journey', () => {
     await expect(checkoutPage.getByText('COD E2E Recipient').last()).toBeVisible();
     await expect(checkoutPage.getByText('Asia/Kolkata', { exact: true })).toBeVisible();
     await expect(checkoutPage.getByRole('heading', { name: 'Price details' })).toBeVisible();
+    await expect(checkoutPage.getByText('Amount', { exact: true })).toHaveCount(1);
     await expect(checkoutPage.getByText('Products subtotal', { exact: true })).toBeVisible();
     await expect(checkoutPage.getByText('Delivery fee', { exact: true })).toBeVisible();
     await expect(checkoutPage.getByText('FREE', { exact: true })).toBeVisible();
