@@ -71,16 +71,16 @@ export function FirstOrderOfferBanner() {
         <div className="grid overflow-hidden rounded-3xl border border-[#BAE6FD] bg-gradient-to-br from-[#E0F2FE] via-white to-[#FCE7F3] md:grid-cols-[1fr_0.9fr]">
           <div className="flex flex-col items-start justify-center p-6 sm:p-9">
             <span className="rounded-full border border-[#BAE6FD] bg-white/85 px-3 py-1 text-xs font-bold tracking-wide text-[#0369A1]">
-              250 ML · FIRST ORDER OFFER
+              FIRST ORDER OFFER
             </span>
             <h2 id="first-milk-offer-heading" className="mt-4 max-w-lg text-[#141923]">
               Your first taste of freshness is on us.
             </h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-[#4D596B] sm:text-base">
-              Get 250 ml Cow Milk free with your first paid order. Tap once and we’ll select an available supplier automatically.
+              Get complimentary milk free with your first paid order. Tap once and your gift will be selected automatically.
             </p>
             <button type="button" onClick={() => void handleGiftClick()} disabled={saving} className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#0284C7] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0369A1] disabled:opacity-60">
-              {saving ? "Selecting your gift…" : "Add Free 250 ml Cow Milk"}
+              {saving ? "Selecting your gift…" : "Add Free Milk"}
             </button>
             {message ? <p role="status" className="mt-2 text-xs text-[#9D174D]">{message}</p> : null}
             <p className="mt-2 text-xs text-[#9D174D]">
@@ -92,20 +92,20 @@ export function FirstOrderOfferBanner() {
             <button
               type="button"
               onClick={() => void handleGiftClick()}
-              aria-label="Add your complimentary 250 ml Cow Milk gift"
+              aria-label="Add your complimentary milk gift"
               disabled={saving}
               className="relative z-10 block h-full min-h-48 w-full cursor-pointer disabled:cursor-wait sm:min-h-60"
             >
               <Image
-                src="/images/banners/Free-250ml.webp"
-                alt="Choose your complimentary 250 ml first-order milk offer"
+                src="/images/products/milk.jpg"
+                alt="Complimentary first-order milk gift"
                 fill
                 sizes="(min-width: 768px) 45vw, 100vw"
                 className="object-contain p-5 sm:p-8"
               />
             </button>
             <span className="absolute bottom-5 right-5 z-20 rounded-full bg-white px-4 py-2 text-sm font-extrabold text-[#9D174D] shadow-sm">
-              250 ml FREE
+              FREE MILK
             </span>
           </div>
         </div>
