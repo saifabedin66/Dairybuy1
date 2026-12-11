@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useBag } from "@/components/bag/BagContext";
 import { Container } from "@/components/brand/Container";
 
 export function FirstOrderOfferBanner() {
-  const router = useRouter();
+  const { openBag } = useBag();
   const [active, setActive] = useState(false);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -47,7 +47,7 @@ export function FirstOrderOfferBanner() {
       if (!response.ok || !payload.success) throw new Error(payload.error || "This offer is not available right now.");
       setMessage("Free 250 ml Cow Milk is selected. It will be added with your first eligible paid order.");
       window.dispatchEvent(new Event("dairybuy:offer-selection-updated"));
-      router.push("/#products");
+      openBag();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to select your free milk.");
     } finally {
