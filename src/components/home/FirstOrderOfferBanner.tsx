@@ -48,6 +48,10 @@ export function FirstOrderOfferBanner() {
         cache: "no-store", body: JSON.stringify({ milkType: "cow", vendorId: cowVendor.id }),
       });
       const payload = await response.json() as { success?: boolean; error?: string };
+      if (response.status === 401) {
+        window.location.assign("/login?next=%2F");
+        return;
+      }
       if (!response.ok || !payload.success) throw new Error(payload.error || "This offer is not available right now.");
       setMessage("Free 250 ml Cow Milk is selected. It will be added with your first eligible paid order.");
       window.dispatchEvent(new Event("dairybuy:offer-selection-updated"));
