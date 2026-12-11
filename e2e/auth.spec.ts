@@ -334,7 +334,7 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
 
       const bag = page.getByRole('dialog', { name: 'Selection Bag' });
       await expect(bag).toBeVisible();
-      await expect(bag.getByText(/Buffalo Milk \(500 ml\)/)).toBeVisible();
+      await expect(bag.getByText(/Buffalo Milk \(500 ml\)/ )).first()).toBeVisible();
       await bag.getByRole('button', { name: 'Close selection bag' }).tap();
 
       await configurator.getByRole('link', { name: 'Compare all vendors & rate chart' }).tap();
