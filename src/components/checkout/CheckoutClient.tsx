@@ -369,7 +369,7 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
           </div>
           <h2 className="text-xl font-bold text-[#141923]">1. Delivery address</h2>
           {addresses.length === 0 ? (
-            <div className="mt-4 rounded-xl border border-[#86EFAC] bg-[#F0FDF4] p-4 text-sm text-[#9D174D]">
+            <div className="mt-4 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] p-4 text-sm text-[#9D174D]">
               <p>You need a saved delivery address before checkout.</p>
               <a
                 className="mt-2 inline-block font-semibold text-[#0284C7] underline"
@@ -628,7 +628,7 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
         ) : null}
         {message ? (
           <p
-            className="mt-3 rounded-xl border border-[#86EFAC] bg-[#F0FDF4] p-3 text-sm text-[#9D174D]"
+            className="mt-3 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] p-3 text-sm text-[#9D174D]"
             role="alert"
           >
             {message}
