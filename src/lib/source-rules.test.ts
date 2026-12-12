@@ -57,7 +57,7 @@ describe("customer-facing copy rules", () => {
     expect(bag).toContain("Packaging Fee");
     const checkout = readFileSync(join(root, "src/components/checkout/CheckoutClient.tsx"), "utf8");
     expect(checkout).toContain("Price details");
-    expect(checkout).toContain("Delivery fee");
+    expect(checkout).toContain("Delivery Charges");
   });
 
   it.each([/lacticious/i, /lactitius/i])("never uses the old brand %s", (pattern) => {
