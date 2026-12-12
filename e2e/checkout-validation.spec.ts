@@ -4,7 +4,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 
 const mailpitApi = process.env['MAILPIT_API_URL'] ?? 'http://127.0.0.1:54324';
 const appOrigin = new URL(process.env['PLAYWRIGHT_BASE_URL'] ?? 'http://127.0.0.1:3000').origin;
-const password = 'Dairybuy-Checkout-E2E-Only-2026!';
+const password = `Dairybuy-Checkout-E2E-Only-2026-${randomUUID()}!`;
 const supabaseUrl = process.env['NEXT_PUBLIC_SUPABASE_URL']!;
 const serviceRoleKey = process.env['SUPABASE_SERVICE_ROLE_KEY']!;
 const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
