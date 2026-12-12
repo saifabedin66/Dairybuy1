@@ -122,6 +122,26 @@ function tomorrowInKolkata(): string {
 }
 
 test.describe('Dairybuy authenticated checkout validation against local Supabase', () => {
+  test('checkout price details disclose delivery, platform and packaging as free', async ({ page, request, context }) => {
+    await signupAndConfirm(page, request);
+    await createAddress(page, 'Dairybuy Fee E2E Customer');
+    await page.close();
+
+    const save = await context.request.put(`${appOrigin}/api/cart`, {
+      data: { items: [{ kind: 'catalogue', productVariantId: 'ghee-red-cow-200ml', quantity: 1 }] },
+    });
+    expect(save.status()).toBe(200);
+
+    const checkoutPage = await context.newPage();
+    await checkoutPage.goto('/checkout');
+    await expect(checkoutPage.getByRole('heading', { name: 'Complete your order' })).toBeVisible();
+    await expect(checkoutPage.getByText('Price details', { exact: true })).toBeVisible({ timeout: 20_000 });
+    for (const fee of ['Delivery Charges', 'Platform Fee', 'Packaging Fee']) {
+      await expect(checkoutPage.getByText(fee, { exact: true })).toBeVisible();
+    }
+    await expect(checkoutPage.getByText('FREE', { exact: true })).toHaveCount(3);
+  });
+
   test('enforces address ownership, DB slot and live pricing without mutating cart or creating orders', async ({ page, request }) => {
     // Create a genuine second customer and address first. Customer A must not be
     // able to use this address, even when its UUID is supplied by the browser.
