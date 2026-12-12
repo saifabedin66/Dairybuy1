@@ -13,6 +13,12 @@
 - Current cart UI: `BagDrawer` renders the first-order gift offer in red/pink for both eligible and selected states; selected state is inferred from the server offer-selection endpoint. Cart Price Details only says delivery fee is calculated at checkout and does not show platform/packaging rows.
 - Checkout Price Details displays Delivery fee as FREE when the server-calculated amount is zero; it has no platform-fee or packaging-fee rows. Database cart snapshot contract explicitly validates zero delivery fee and final customer price. Do not add fees to server calculations or order totals.
 
+## Implementation status
+- Password screening is wired before both signup and authenticated password update. Signup failures are generic; reset-request response remains generic; sign-in is unchanged.
+- Signup/reset UI now advertises a 12-character minimum.
+- Cart gift selected state is green and unselected state is red; fee rows are green in cart and checkout.
+- E2E coverage added for the 12-character signup floor and the three free-fee disclosures. CI remains the final acceptance gate.
+
 ## Implementation scope
 1. Wire `checkNewPassword` before every discovered new-password mutation: signup and authenticated recovery/update.
 2. Map policy reasons to clear safe messages: 12-character minimum, maximum 72 UTF-8 bytes, common password, compromised password, and screening temporarily unavailable. Never include password/hash/prefix/suffix/response material in logs or UI.
