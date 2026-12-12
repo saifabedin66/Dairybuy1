@@ -86,7 +86,7 @@ async function signupAndConfirm(page: Page, request: APIRequestContext, nextPath
 test.describe('Dairybuy Supabase authentication browser flows', () => {
   test('signup form enforces the 12-character password minimum', async ({ page }) => {
     await page.goto('/signup');
-    const passwordInput = page.getByLabel('Password');
+    const passwordInput = page.getByRole('textbox', { name: 'Password', exact: true });
     await expect(passwordInput).toHaveAttribute('minlength', '12');
     await passwordInput.fill('short-pass');
     const isValid = await passwordInput.evaluate((element) => (element as HTMLInputElement).validity.valid);
