@@ -57,6 +57,9 @@ function containsHashSuffix(body: string, expectedSuffix: string): boolean {
   const rows = body.split(/\r?\n/);
   if (rows.length > MAX_RESPONSE_ROWS) throw new PasswordScreeningUnavailableError();
 
+  const nonEmptyRows = rows.filter((row) => row.length > 0);
+  if (nonEmptyRows.length === 0) throw new PasswordScreeningUnavailableError();
+
   const seen = new Set<string>();
   let found = false;
 
