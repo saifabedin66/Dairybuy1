@@ -33,7 +33,7 @@ export default function ResetPasswordPage() {
             <div>
               <label htmlFor="confirm_password" className="mb-2 block text-sm font-semibold text-[#141923]">Confirm new password</label>
               <div className="relative">
-                <input id="confirm_password" name="confirm_password" type={showConfirmation ? "text" : "password"} autoComplete="new-password" minLength={8} required className="min-h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 pr-12" />
+                <input id="confirm_password" name="confirm_password" type={showConfirmation ? "text" : "password"} autoComplete="new-password" minLength={12} required className="min-h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 pr-12" />
                 <button type="button" onClick={() => setShowConfirmation(v => !v)} aria-label={showConfirmation ? "Hide confirmation password" : "Show confirmation password"} aria-pressed={showConfirmation} className="absolute inset-y-0 right-2 inline-flex w-10 items-center justify-center rounded-lg text-[#64748B] hover:bg-[#F0F9FF] focus-visible:outline-2 focus-visible:outline-[#0284C7]">
                   {showConfirmation ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
                 </button>
