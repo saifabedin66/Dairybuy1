@@ -184,14 +184,14 @@ export function BagDrawer() {
               </Link>
             </div>
             {giftSelection ? (
-              <div className="mt-5 w-full rounded-2xl border border-[#FBCFE8] bg-[#FFF5F8] p-4 text-left">
-                <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT SELECTED</p>
+              <div className="mt-5 w-full rounded-2xl border border-[#86EFAC] bg-[#F0FDF4] p-4 text-left">
+                <p className="text-xs font-bold text-[#15803D]">FIRST ORDER GIFT SELECTED</p>
                 <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Free 250 ml Milk</p>
                 <p className="mt-1 text-xs text-[#4D596B]">It will be included with your first eligible paid order.</p>
               </div>
             ) : giftAvailable ? (
-              <div className="mt-5 w-full rounded-2xl border border-dashed border-[#F9A8D4] bg-[#FFF5F8] p-4 text-left">
-                <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT</p>
+              <div className="mt-5 w-full rounded-2xl border border-dashed border-[#FCA5A5] bg-[#FEF2F2] p-4 text-left">
+                <p className="text-xs font-bold text-[#B91C1C]">FIRST ORDER GIFT</p>
                 <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Free 250 ml Milk</p>
                 <button type="button" onClick={() => void addFreeCowMilkGift()} disabled={giftSaving || cowVendors.length === 0}
                   className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#0284C7] px-4 py-2 text-sm font-semibold text-white disabled:opacity-55">
