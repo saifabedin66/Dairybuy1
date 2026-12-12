@@ -324,8 +324,8 @@ export function BagDrawer() {
                 ))}
                 {giftSelection ? (
                   <div className="flex items-center justify-between gap-4">
-                    <p className="text-[#9D174D]">First-order gift · 250 ml Milk</p>
-                    <p className="font-semibold text-[#9D174D] tabular-nums">₹0</p>
+                    <p className="text-[#15803D]">First-order gift · 250 ml Milk</p>
+                    <p className="font-semibold text-[#15803D] tabular-nums">₹0</p>
                   </div>
                 ) : null}
                 <div className="flex items-center justify-between gap-4 border-t border-[#E2E8F0] pt-2">
