@@ -197,7 +197,7 @@ export function BagDrawer() {
                   className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#0284C7] px-4 py-2 text-sm font-semibold text-white disabled:opacity-55">
                   {giftSaving ? "Adding gift…" : cowVendors.length ? "Select your free gift" : "Gift currently unavailable"}
                 </button>
-                {giftMessage ? <p role="status" className="mt-2 text-xs text-[#15803D]">{giftMessage}</p> : null}
+                {giftMessage ? <p role="status" className="mt-2 text-xs text-[#9D174D]">{giftMessage}</p> : null}
               </div>
             ) : null}
           </div>
@@ -212,7 +212,7 @@ export function BagDrawer() {
                 onClick={() => {
                   clearBag();
                 }}
-                className="text-xs font-semibold text-[#15803D] underline-offset-4 hover:underline"
+                className="text-xs font-semibold text-[#9D174D] underline-offset-4 hover:underline"
               >
                 Clear bag
               </button>
@@ -256,7 +256,7 @@ export function BagDrawer() {
                       type="button"
                       onClick={() => removeItem(item.key)}
                       aria-label={`Remove ${item.name} from bag`}
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#4D596B] transition-colors hover:bg-[#FFF5F8] hover:text-[#15803D]"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#4D596B] transition-colors hover:bg-[#FFF5F8] hover:text-[#9D174D]"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -295,7 +295,7 @@ export function BagDrawer() {
                   </div>
                 </li>
               ) : giftAvailable ? (
-                <li className="rounded-2xl border border-dashed border-[#F9A8D4] bg-[#FFF5F8] p-4">
+                <li className="rounded-2xl border border-dashed border-[#86EFAC] bg-[#F0FDF4] p-4">
                   <p className="text-xs font-bold text-[#15803D]">FIRST ORDER GIFT</p>
                   <p className="mt-1 font-heading text-sm font-bold text-[#15803D]">Complimentary first-order gift</p>
                   <p className="mt-1 text-xs text-[#4D596B]">Get your complimentary gift with your first eligible paid order.</p>
@@ -303,7 +303,7 @@ export function BagDrawer() {
                     className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#0284C7] px-4 py-2 text-sm font-semibold text-white disabled:opacity-55">
                     {giftSaving ? "Adding gift…" : cowVendors.length ? "Select your free gift" : "Gift currently unavailable"}
                   </button>
-                  {giftMessage ? <p role="status" className="mt-2 text-xs text-[#15803D]">{giftMessage}</p> : null}
+                  {giftMessage ? <p role="status" className="mt-2 text-xs text-[#9D174D]">{giftMessage}</p> : null}
                 </li>
               ) : null}
             </ul>
