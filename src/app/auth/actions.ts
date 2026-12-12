@@ -133,12 +133,12 @@ export async function updatePasswordAction(_state: AuthState, form: FormData): P
   const password = String(form.get('password') || '');
   const confirmPassword = String(form.get('confirm_password') || '');
   if (password !== confirmPassword) return { error: 'The passwords do not match.' };
-  const passwordCheck = await checkNewPassword(password);
-  if (!passwordCheck.allowed) return { error: passwordSecurityError(passwordCheck.reason) };
   try {
     const supabase = await createSupabaseServerClient();
     const { data, error: userError } = await supabase.auth.getUser();
     if (userError || !data.user) return { error: 'Your reset link is invalid or has expired. Please request a new one.' };
+    const passwordCheck = await checkNewPassword(password);
+    if (!passwordCheck.allowed) return { error: passwordSecurityError(passwordCheck.reason) };
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
       console.error('[auth:password-update] request failed', { name: 'SupabaseAuthError', message: error.message });
