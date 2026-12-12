@@ -329,8 +329,14 @@ export function BagDrawer() {
                   </div>
                 ) : null}
                 <div className="flex items-center justify-between gap-4 border-t border-[#E2E8F0] pt-2">
-                  <p className="text-[#4D596B]">Delivery fee</p>
-                  <p className="font-semibold text-[#141923]">Calculated at checkout</p>
+                  <p className="text-[#15803D]">Delivery Charges</p>
+                  <p className="font-bold text-[#15803D]">FREE</p>
+                </div>
+                <div className="flex items-center justify-between gap-4 border-t border-[#E2E8F0] pt-2">
+                  <p className="text-[#15803D]">Platform Fee</p><p className="font-bold text-[#15803D]">FREE</p>
+                </div>
+                <div className="flex items-center justify-between gap-4 border-t border-[#E2E8F0] pt-2">
+                  <p className="text-[#15803D]">Packaging Fee</p><p className="font-bold text-[#15803D]">FREE</p>
                 </div>
                 <div className="flex items-center justify-between gap-4 border-t border-[#E2E8F0] pt-2 text-base">
                   <p className="font-bold text-[#141923]">Subtotal</p>
