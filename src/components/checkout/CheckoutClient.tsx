@@ -562,7 +562,7 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
                   <li className="flex items-start justify-between gap-3 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] p-3 text-sm">
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT</p>
-                      <p className="font-semibold text-[#141923]">Free Milk (Complimentary)</p>
+                      <p className="font-semibold text-[#141923]">Complimentary first-order gift</p>
                       <p className="mt-0.5 text-xs text-[#9D174D]">{inr(0)} × 1 · You save {inr(preview.gift.savingsPaise)}</p>
                     </div>
                     <p className="shrink-0 font-semibold tabular-nums text-[#9D174D]">FREE</p>
