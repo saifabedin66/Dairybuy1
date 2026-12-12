@@ -5,10 +5,22 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { hasExpectedAuthUser } from '@/lib/supabase/verify-session';
 import { getPublicSiteUrl } from '@/lib/site-url';
 import { safeAuthRedirectPath } from '@/lib/auth-redirect';
+import { checkNewPassword } from '@/lib/security/password-security';
 
 export type AuthState = { error?: string; message?: string };
 
 const genericError = 'We could not complete your request. Please check your details and try again.';
+
+function passwordSecurityError(reason: string): string {
+  switch (reason) {
+    case 'too_short': return 'Use a password with at least 12 characters.';
+    case 'too_long': return 'Your password must be no more than 72 UTF-8 bytes.';
+    case 'common_password': return 'Choose a less common password.';
+    case 'pwned': return 'This password appears in known data breaches. Please choose a different password.';
+    case 'screening_unavailable': return 'Password safety checks are temporarily unavailable. Please try again shortly.';
+    default: return genericError;
+  }
+}
 
 type AuthActivityType = 'sign_in';
 
@@ -55,9 +67,11 @@ export async function signUpAction(_state: AuthState, form: FormData): Promise<A
   const password = String(form.get('password') || '');
   const nextPath = safeAuthRedirectPath(String(form.get('next') || ''), '/products');
   if (!fullName || !email || !password) return { error: 'Please complete all required fields.' };
-  if (fullName.length > 100 || password.length < 8) {
-    return { error: 'Your name must be 100 characters or fewer, and your password must contain at least 8 characters.' };
+  if (fullName.length > 100) {
+    return { error: 'Your name must be 100 characters or fewer.' };
   }
+  const passwordCheck = await checkNewPassword(password);
+  if (!passwordCheck.allowed) return { error: passwordSecurityError(passwordCheck.reason) };
   try {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.signUp({
@@ -72,11 +86,8 @@ export async function signUpAction(_state: AuthState, form: FormData): Promise<A
       },
     });
     if (error) {
-      return {
-        error: /already registered/i.test(error.message)
-          ? 'This email address is already registered. Please log in instead.'
-          : genericError,
-      };
+      // Keep signup failures indistinguishable to prevent account enumeration.
+      return { error: genericError };
     }
     if (!data.session) {
       return {
@@ -121,8 +132,9 @@ export async function requestPasswordResetAction(_state: AuthState, form: FormDa
 export async function updatePasswordAction(_state: AuthState, form: FormData): Promise<AuthState> {
   const password = String(form.get('password') || '');
   const confirmPassword = String(form.get('confirm_password') || '');
-  if (password.length < 8) return { error: 'Password must contain at least 8 characters.' };
   if (password !== confirmPassword) return { error: 'The passwords do not match.' };
+  const passwordCheck = await checkNewPassword(password);
+  if (!passwordCheck.allowed) return { error: passwordSecurityError(passwordCheck.reason) };
   try {
     const supabase = await createSupabaseServerClient();
     const { data, error: userError } = await supabase.auth.getUser();
