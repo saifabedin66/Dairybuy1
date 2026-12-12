@@ -68,7 +68,8 @@ async function signupAndConfirm(page: Page, request: APIRequestContext, nextPath
   await page.goto(`/signup?next=${encodeURIComponent(nextPath)}`);
   await page.getByLabel('Full name').fill('Dairybuy E2E Customer');
   await page.getByLabel('Email').fill(email);
-  await expect(page.getByLabel('Password')).toHaveAttribute('minlength', '12');\n  await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
+  await expect(page.getByLabel('Password')).toHaveAttribute('minlength', '12');
+  await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
 
   await expect(page.getByRole('status')).toContainText('confirm your email address');
