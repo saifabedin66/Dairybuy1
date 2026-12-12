@@ -67,7 +67,7 @@ export function BagDrawer() {
     try {
       const vendor = cowVendors[0];
       if (!vendor) {
-        throw new Error("The free 250 ml gift is currently unavailable.");
+        throw new Error("The complimentary gift is currently unavailable.");
       }
       const vendorId = vendor.id;
       const response = await fetch("/api/offers/first-order-milk", {
@@ -87,9 +87,9 @@ export function BagDrawer() {
       setGiftSelection({ milkType: "cow", vendorId,
         savingsPaise: typeof refreshedPayload.data?.savingsPaise === "number" ? refreshedPayload.data.savingsPaise : null });
       setGiftAvailable(true);
-      setGiftMessage("Your free 250 ml milk gift has been added.");
+      setGiftMessage("Your complimentary first-order gift has been added.");
     } catch (error) {
-      setGiftMessage(error instanceof Error ? error.message : "Unable to add the free milk gift.");
+      setGiftMessage(error instanceof Error ? error.message : "Unable to add the complimentary gift.");
     } finally {
       setGiftSaving(false);
     }
@@ -192,7 +192,7 @@ export function BagDrawer() {
             ) : giftAvailable ? (
               <div className="mt-5 w-full rounded-2xl border border-dashed border-[#FCA5A5] bg-[#FEF2F2] p-4 text-left">
                 <p className="text-xs font-bold text-[#B91C1C]">FIRST ORDER GIFT</p>
-                <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Free 250 ml Milk</p>
+                <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Complimentary first-order gift</p>
                 <button type="button" onClick={() => void addFreeCowMilkGift()} disabled={giftSaving || cowVendors.length === 0}
                   className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#0284C7] px-4 py-2 text-sm font-semibold text-white disabled:opacity-55">
                   {giftSaving ? "Adding gift…" : cowVendors.length ? "Select your free gift" : "Gift currently unavailable"}
@@ -290,18 +290,18 @@ export function BagDrawer() {
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white text-2xl" aria-hidden="true">🥛</div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT · FREE</p>
-                    <p className="font-heading text-sm font-bold text-[#141923]">Free 250 ml Milk</p>
+                    <p className="font-heading text-sm font-bold text-[#141923]">Complimentary first-order gift</p>
                     <p className="mt-1 text-xs font-extrabold text-[#9D174D]">₹0{giftSelection.savingsPaise ? ` · You save ₹${(giftSelection.savingsPaise/100).toFixed(2).replace(/\.00$/, "")}` : ""} · Added with your first paid order</p>
                   </div>
                 </li>
               ) : giftAvailable ? (
                 <li className="rounded-2xl border border-dashed border-[#F9A8D4] bg-[#FFF5F8] p-4">
                   <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT</p>
-                  <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Free 250 ml Milk</p>
-                  <p className="mt-1 text-xs text-[#4D596B]">Get your complimentary 250 ml milk with your first eligible paid order.</p>
+                  <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Complimentary first-order gift</p>
+                  <p className="mt-1 text-xs text-[#4D596B]">Get your complimentary gift with your first eligible paid order.</p>
                   <button type="button" onClick={() => void addFreeCowMilkGift()} disabled={giftSaving || cowVendors.length === 0}
                     className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#0284C7] px-4 py-2 text-sm font-semibold text-white disabled:opacity-55">
-                    {giftSaving ? "Adding gift…" : cowVendors.length ? "Get your free 250 ml milk" : "Gift currently unavailable"}
+                    {giftSaving ? "Adding gift…" : cowVendors.length ? "Select your free gift" : "Gift currently unavailable"}
                   </button>
                   {giftMessage ? <p role="status" className="mt-2 text-xs text-[#9D174D]">{giftMessage}</p> : null}
                 </li>
