@@ -186,7 +186,7 @@ export function BagDrawer() {
             {giftSelection ? (
               <div className="mt-5 w-full rounded-2xl border border-[#86EFAC] bg-[#F0FDF4] p-4 text-left">
                 <p className="text-xs font-bold text-[#15803D]">FIRST ORDER GIFT SELECTED</p>
-                <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Free 250 ml Milk</p>
+                <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Complimentary first-order gift</p>
                 <p className="mt-1 text-xs text-[#4D596B]">It will be included with your first eligible paid order.</p>
               </div>
             ) : giftAvailable ? (
@@ -195,7 +195,7 @@ export function BagDrawer() {
                 <p className="mt-1 font-heading text-sm font-bold text-[#141923]">Free 250 ml Milk</p>
                 <button type="button" onClick={() => void addFreeCowMilkGift()} disabled={giftSaving || cowVendors.length === 0}
                   className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#0284C7] px-4 py-2 text-sm font-semibold text-white disabled:opacity-55">
-                  {giftSaving ? "Adding gift…" : cowVendors.length ? "Get your free 250 ml milk" : "Gift currently unavailable"}
+                  {giftSaving ? "Adding gift…" : cowVendors.length ? "Select your free gift" : "Gift currently unavailable"}
                 </button>
                 {giftMessage ? <p role="status" className="mt-2 text-xs text-[#9D174D]">{giftMessage}</p> : null}
               </div>
@@ -324,7 +324,7 @@ export function BagDrawer() {
                 ))}
                 {giftSelection ? (
                   <div className="flex items-center justify-between gap-4">
-                    <p className="text-[#15803D]">First-order gift · 250 ml Milk</p>
+                    <p className="text-[#15803D]">First-order gift</p>
                     <p className="font-semibold text-[#15803D] tabular-nums">₹0</p>
                   </div>
                 ) : null}
