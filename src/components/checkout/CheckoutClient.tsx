@@ -578,18 +578,18 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
+                <dt className={preview.deliveryFeePaise === 0 ? "text-[#15803D]" : "text-[#4D596B]"}>Delivery Charges</dt>
+                <dd className={preview.deliveryFeePaise === 0 ? "font-bold text-[#15803D] tabular-nums" : "font-semibold tabular-nums"}>
+                  {preview.deliveryFeePaise === 0 ? "FREE" : inr(preview.deliveryFeePaise)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
                 <dt className="text-[#15803D]">Platform Fee</dt>
                 <dd className="font-bold text-[#15803D]">FREE</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-[#15803D]">Packaging Fee</dt>
                 <dd className="font-bold text-[#15803D]">FREE</dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className={preview.deliveryFeePaise === 0 ? "text-[#15803D]" : "text-[#4D596B]"}>Delivery Charges</dt>
-                <dd className={preview.deliveryFeePaise === 0 ? "font-bold text-[#15803D] tabular-nums" : "font-semibold tabular-nums"}>
-                  {preview.deliveryFeePaise === 0 ? "FREE" : inr(preview.deliveryFeePaise)}
-                </dd>
               </div>
               {useWallet && initialWalletBalance > 0 ? (
                 <div className="flex justify-between gap-4 border-t border-[#BAE6FD] pt-3">
