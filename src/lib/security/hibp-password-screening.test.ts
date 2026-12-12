@@ -21,7 +21,10 @@ describe('HIBP Pwned Passwords range screening', () => {
     await expect(isPasswordPwned(PASSWORD, fetchMock)).resolves.toBe(true);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0];
+    const call = fetchMock.mock.calls.at(0);
+    expect(call).toBeDefined();
+    if (!call) throw new Error('Expected one HIBP request.');
+    const [url, init] = call;
     expect(url).toBe(`https://api.pwnedpasswords.com/range/${PREFIX}`);
     expect(url).not.toContain(SUFFIX);
     expect(init?.headers).toEqual({
