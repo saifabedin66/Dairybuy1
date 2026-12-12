@@ -6,7 +6,7 @@ import { isPasswordPwned, PasswordScreeningUnavailableError } from './hibp-passw
 
 const PASSWORD = 'password';
 const PREFIX = '5BAA6';
-const SUFFIX = '1E4C9B93F3F0682250B6CF8331B7EE68FD';
+const SUFFIX = '1E4C9B93F3F0682250B6CF8331B7EE68FD8';
 
 function rangeResponse(rows: string[], status = 200): Response {
   return new Response(rows.join('\r\n'), { status });
