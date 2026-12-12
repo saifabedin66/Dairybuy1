@@ -3,7 +3,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 
 const mailpitApi = process.env['MAILPIT_API_URL'] ?? 'http://127.0.0.1:54324';
 const appOrigin = new URL(process.env['PLAYWRIGHT_BASE_URL'] ?? 'http://127.0.0.1:3000').origin;
-const password = 'Dairybuy-E2E-Only-2026!';
+const password = `Dairybuy-E2E-Only-2026-${randomUUID()}!`;
 
 async function expectAccountRoute(page: Page) {
   await expect(page).toHaveURL((url) => url.pathname === '/account');
@@ -68,7 +68,7 @@ async function signupAndConfirm(page: Page, request: APIRequestContext, nextPath
   await page.goto(`/signup?next=${encodeURIComponent(nextPath)}`);
   await page.getByLabel('Full name').fill('Dairybuy E2E Customer');
   await page.getByLabel('Email').fill(email);
-  await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
+  await expect(page.getByLabel('Password')).toHaveAttribute('minlength', '12');\n  await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
 
   await expect(page.getByRole('status')).toContainText('confirm your email address');
@@ -83,6 +83,16 @@ async function signupAndConfirm(page: Page, request: APIRequestContext, nextPath
 }
 
 test.describe('Dairybuy Supabase authentication browser flows', () => {
+  test('signup rejects a password below the 12-character policy before creating an account', async ({ page }) => {
+    await page.goto('/signup');
+    await page.getByLabel('Full name').fill('Dairybuy Short Password');
+    await page.getByLabel('Email').fill(newTestEmail());
+    await page.getByRole('textbox', { name: 'Password', exact: true }).fill('short-pass');
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByRole('alert')).toContainText('at least 12 characters');
+    await expect(page).toHaveURL((url) => url.pathname === '/signup');
+  });
+
   test('signup confirms email and provisions a customer account', async ({ page, request }) => {
     await signupAndConfirm(page, request);
     await expect(page.getByText('Email address', { exact: true })).toBeVisible();
