@@ -68,7 +68,7 @@ async function signupAndConfirm(page: Page, request: APIRequestContext, nextPath
   await page.goto(`/signup?next=${encodeURIComponent(nextPath)}`);
   await page.getByLabel('Full name').fill('Dairybuy E2E Customer');
   await page.getByLabel('Email').fill(email);
-  await expect(page.getByLabel('Password')).toHaveAttribute('minlength', '12');
+  await expect(page.getByRole('textbox', { name: 'Password', exact: true })).toHaveAttribute('minlength', '12');
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
 
@@ -377,9 +377,9 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
       const bag = page.getByRole('dialog', { name: 'Selection Bag' });
       await expect(bag).toBeVisible();
       await expect(bag.getByText('Subtotal')).toBeVisible();
-      await expect(bag.getByText('Delivery fee')).toBeVisible();
+      await expect(bag.getByText('Delivery Charges')).toBeVisible();
       await expect(bag.getByText('Price details')).toBeVisible();
-      await expect(bag.getByText('Calculated at checkout')).toBeVisible();
+      await expect(bag.getByText('FREE').first()).toBeVisible();
       await expect(bag.getByText('Subtotal')).toBeVisible();
       await bag.getByRole('button', { name: 'Close selection bag' }).tap();
 
