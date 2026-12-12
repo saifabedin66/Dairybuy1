@@ -13,7 +13,7 @@
 ### Problem
 Phase B established source-to-deployment identity, Dev/Production migration-version parity, reviewed schema/security comparisons, active SSL/HTTPS, and successful public HTTP 200 responses for the homepage and three read-only API endpoints. A small set of operational observations remains unresolved:
 - Hostinger runtime logs contain repeated `lsnode: no request in 300 seconds, exit.` entries, followed by successful Next.js starts.
-- Supabase Security Advisor reports leaked-password protection disabled in both Dev and Production.
+- Supabase Security Advisor reports native leaked-password protection disabled in both Dev and Production. Owner decision (2026-12-11): keep the Supabase organization on Free; do not purchase Pro for this feature now. Implement application-level HIBP Pwned Passwords k-anonymity screening during P1-3 signup and password changes. This is a locked decision, not an open plan-tier decision.
 - Hostinger's build environment cannot load the native Next.js SWC binary because its GLIBC is older than the binary requires; the build completes using WASM.
 - CDN and server-side cache are disabled. Any enablement must preserve correct behavior for authenticated, dynamic, catalogue, pricing and API routes.
 - The Phase B audit plan retains an obsolete baseline SHA in its header and should be corrected as documentation maintenance.
@@ -67,13 +67,14 @@ Customers, delivery operations and the single Primary Admin depend on the live H
 
 **Exit:** evidence-backed classification, or an explicit unresolved item with the exact additional evidence required.
 
-### C2 — Leaked-password protection decision
-1. Confirm current Dev and Production setting state using read-only security configuration evidence.
-2. Document the protection provided, user signup/password-change impact, and any recovery/support implications.
-3. Identify a safe validation plan in Dev before proposing any setting change.
-4. Do not toggle the setting or change auth flows in this phase.
+### C2 — Leaked-password protection decision (OWNER DECISION LOCKED)
+1. Confirm current Dev and Production native setting state using read-only evidence; native Supabase leaked-password protection requires Pro or above.
+2. Preserve the owner's 2026-12-11 decision: remain on Supabase Free; do not purchase Pro for this control now.
+3. Track application-level HIBP Pwned Passwords k-anonymity screening for signup and password changes in P1-3. Send only the first five SHA-1 hash characters; compare suffixes locally; use response padding where supported. Never send the password or full hash, and never log either.
+4. P1-3 must also cover a 12-character minimum, common-password checks, durable rate limiting, safe timeout/failure behavior, Admin MFA, reauthentication for sensitive actions, secure reset/session handling, and audit of all auth paths and bypasses.
+5. Phase C itself remains read-only: do not implement auth changes or toggle Supabase settings here.
 
-**Exit:** owner decision brief with recommendation, test plan, rollback considerations and separate approval requirement.
+**Exit:** document the already-made Free + HIBP P1-3 decision and link it to the separately approved P1-3 implementation. Do not reopen the Pro purchase question.
 
 ### C3 — SWC native/WASM compatibility
 1. Capture current Hostinger build log evidence, Node version, Next.js version and native binary failure reason.
@@ -123,7 +124,7 @@ Customers, delivery operations and the single Primary Admin depend on the live H
 ## 5. Analyze — safeguards and decision rules
 
 - Runtime idle-exit text alone is not proof of a customer-facing outage. Repeated starts under active traffic or correlated 5xx would increase severity.
-- Leaked-password protection is a security control; enabling it may affect signup/password changes. The decision must be evidence-based and owner-approved, not silently bundled with unrelated work.
+- Native Supabase leaked-password protection remains disabled under the owner's locked Free-plan decision; HIBP application-level screening is planned for P1-3. Do not reopen the Pro purchase question or treat native disabled state as an unmade owner decision.
 - WASM fallback has already produced a successful Hostinger build. Do not classify the warning as a release blocker without measured impact.
 - CDN/cache enablement is not inherently beneficial if dynamic or personalized responses could be cached. Default recommendation is to keep caching disabled until route-level safety is proven.
 - Existing migration version parity and schema comparisons are Phase B evidence; do not rerun or modify migration history without a concrete reason.
@@ -133,7 +134,7 @@ Customers, delivery operations and the single Primary Admin depend on the live H
 
 ## 6. Implementation and approval boundary
 
-This Phase C plan authorizes read-only investigation and documentation planning only. It does not authorize code remediation, Dev/Production setting changes, Hostinger changes, deployment, scheduler execution or live transactions.
+This Phase C plan authorizes read-only investigation and documentation planning only. It does not authorize code remediation, Dev/Production setting changes, Hostinger changes, deployment, scheduler execution or live transactions. P1-3 password-screening implementation is tracked separately and requires its own scoped implementation plan/approval; this owner message authorizes proceeding through that planned sequence, but does not authorize Production settings, migration, deployment or live operations.
 
 After Phase C closeout, each remediation must receive its own scoped approval:
 - **Documentation-only:** isolated PR, exact-head diff review and CI.
