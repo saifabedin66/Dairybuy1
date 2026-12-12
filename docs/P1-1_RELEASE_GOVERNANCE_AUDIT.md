@@ -1,8 +1,9 @@
 # P1-1 Release Governance Audit
 
 **Audit baseline:** `main` at `80f1c578ad4bd7b5b0b5b7b2887530c75ebbf580`  
+**Latest governance documentation commit:** PR #87, `62a770bbb377602f7c534f369414bbfc365d4531`  
 **Scope:** P1-1 non-branch-protection release governance  
-**Status:** CI reliability change merged; documentation under review; repository merge-method restriction remains an owner-side settings action.
+**Status:** Core CI reliability and governance documentation merged; squash-only settings confirmed by owner-provided GitHub settings screenshot.
 
 ## 1. Scope and exclusions
 
@@ -43,31 +44,25 @@ The production health workflow is deliberately not a PR validation job. Its exis
 
 ## 4. Post-merge verification record
 
-For the main commit `80f1c578ad4bd7b5b0b5b7b2887530c75ebbf580`, workflow run [#48897099842](https://github.com/saifabedin66/Dairybuy1/actions/runs/48897099842) was inspected during this audit:
-- `verify`: completed successfully.
-- `database-rbac`: completed successfully.
-- `auth-e2e`: still in progress at the time of this audit.
+For the main commit `80f1c578ad4bd7b5b0b5b7b2887530c75ebbf580`, workflow run [#48897099842](https://github.com/saifabedin66/Dairybuy1/actions/runs/48897099842) completed successfully:
+- `verify`: success.
+- `database-rbac`: success.
+- `auth-e2e`: success.
 
-Therefore, the post-merge core CI gate is **not recorded as fully closed in this document** until the `auth-e2e` job is confirmed completed successfully.
+PR #87 also completed all three core PR checks successfully before merge.
 
 PR #86 changed only the PR workflow file. The production-health workflow was not triggered by that change. No Hostinger deployment or live production health result is asserted here.
 
 ## 5. Repository merge-method settings
 
-The repository settings snapshot observed during the audit was:
-- Squash merging: enabled.
-- Merge commits: enabled.
-- Rebase merging: enabled.
-- Auto-merge: disabled.
+The owner-provided GitHub **Settings → General → Pull Requests** screenshot confirms the intended squash-only configuration:
+- **Allow squash merging:** enabled.
+- **Allow merge commits:** disabled.
+- **Allow rebase merging:** disabled.
+- **Allow auto-merge:** disabled.
+- **Automatically delete head branches:** disabled (left unchanged and outside this scope).
 
-This is not a squash-only configuration. The target policy is:
-- Keep **Allow squash merging** enabled.
-- Disable **Allow merge commits**.
-- Disable **Allow rebase merging**.
-
-The connected GitHub capability available during this audit supports repository reads and pull-request/file operations but does not expose a repository merge-method settings write. An owner must apply the three settings above in **Repository → Settings → General → Pull Requests**. This audit does not claim that the setting change has been made or verified.
-
-The separate **Automatically delete head branches** setting was not part of this scope and is left unchanged.
+This screenshot is the evidence for the current setting state. The connected GitHub repository listing does not expose the merge-method values, so no independent API readback is claimed.
 
 ## 6. Release procedure
 
