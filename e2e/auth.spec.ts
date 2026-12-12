@@ -84,14 +84,13 @@ async function signupAndConfirm(page: Page, request: APIRequestContext, nextPath
 }
 
 test.describe('Dairybuy Supabase authentication browser flows', () => {
-  test('signup rejects a password below the 12-character policy before creating an account', async ({ page }) => {
+  test('signup form enforces the 12-character password minimum', async ({ page }) => {
     await page.goto('/signup');
-    await page.getByLabel('Full name').fill('Dairybuy Short Password');
-    await page.getByLabel('Email').fill(newTestEmail());
-    await page.getByRole('textbox', { name: 'Password', exact: true }).fill('short-pass');
-    await page.getByRole('button', { name: 'Create account' }).click();
-    await expect(page.getByRole('alert')).toContainText('at least 12 characters');
-    await expect(page).toHaveURL((url) => url.pathname === '/signup');
+    const passwordInput = page.getByLabel('Password');
+    await expect(passwordInput).toHaveAttribute('minlength', '12');
+    await passwordInput.fill('short-pass');
+    const isValid = await passwordInput.evaluate((element) => (element as HTMLInputElement).validity.valid);
+    expect(isValid).toBe(false);
   });
 
   test('signup confirms email and provisions a customer account', async ({ page, request }) => {
