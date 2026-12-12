@@ -66,7 +66,7 @@ export function SignupForm({ nextPath }: { nextPath: string }) {
                   name="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
-                  minLength={8}
+                  minLength={12}
                   required
                   className="min-h-12 w-full rounded-xl border border-[#CBD5E1] bg-white px-4 pr-12"
                 />
@@ -80,7 +80,7 @@ export function SignupForm({ nextPath }: { nextPath: string }) {
                   {showPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
                 </button>
               </div>
-              <p className="mt-1 text-xs text-[#4D596B]">Minimum 8 characters.</p>
+              <p className="mt-1 text-xs text-[#4D596B]">Minimum 12 characters. Passwords are also checked for common and known-compromised choices.</p>
             </div>
 
             {state.error ? (

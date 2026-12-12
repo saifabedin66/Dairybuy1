@@ -3,7 +3,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 
 const mailpitApi = process.env['MAILPIT_API_URL'] ?? 'http://127.0.0.1:54324';
 const appOrigin = new URL(process.env['PLAYWRIGHT_BASE_URL'] ?? 'http://127.0.0.1:3000').origin;
-const password = 'Dairybuy-E2E-Only-2026!';
+const password = `Dairybuy-E2E-Only-2026-${randomUUID()}!`;
 
 async function expectAccountRoute(page: Page) {
   await expect(page).toHaveURL((url) => url.pathname === '/account');
@@ -68,6 +68,7 @@ async function signupAndConfirm(page: Page, request: APIRequestContext, nextPath
   await page.goto(`/signup?next=${encodeURIComponent(nextPath)}`);
   await page.getByLabel('Full name').fill('Dairybuy E2E Customer');
   await page.getByLabel('Email').fill(email);
+  await expect(page.getByRole('textbox', { name: 'Password', exact: true })).toHaveAttribute('minlength', '12');
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
 
@@ -83,6 +84,15 @@ async function signupAndConfirm(page: Page, request: APIRequestContext, nextPath
 }
 
 test.describe('Dairybuy Supabase authentication browser flows', () => {
+  test('signup form enforces the 12-character password minimum', async ({ page }) => {
+    await page.goto('/signup');
+    const passwordInput = page.getByRole('textbox', { name: 'Password', exact: true });
+    await expect(passwordInput).toHaveAttribute('minlength', '12');
+    await passwordInput.fill('short-pass');
+    const isValid = await passwordInput.evaluate((element) => (element as HTMLInputElement).validity.valid);
+    expect(isValid).toBe(false);
+  });
+
   test('signup confirms email and provisions a customer account', async ({ page, request }) => {
     await signupAndConfirm(page, request);
     await expect(page.getByText('Email address', { exact: true })).toBeVisible();
@@ -109,6 +119,10 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     const guestBag = page.getByRole('dialog', { name: 'Selection Bag' });
     await expect(guestBag).toBeVisible();
     await expect(guestBag.locator('li').filter({ hasText: productName })).toBeVisible();
+    for (const fee of ['Delivery Charges', 'Platform Fee', 'Packaging Fee']) {
+      await expect(guestBag.getByText(fee, { exact: true })).toBeVisible();
+    }
+    await expect(guestBag.getByText('FREE', { exact: true })).toHaveCount(3);
     await guestBag.getByRole('button', { name: 'Close selection bag' }).click();
 
     await page.goto(`/signup?next=${encodeURIComponent('/checkout')}`);
@@ -363,9 +377,9 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
       const bag = page.getByRole('dialog', { name: 'Selection Bag' });
       await expect(bag).toBeVisible();
       await expect(bag.getByText('Subtotal')).toBeVisible();
-      await expect(bag.getByText('Delivery fee')).toBeVisible();
+      await expect(bag.getByText('Delivery Charges')).toBeVisible();
       await expect(bag.getByText('Price details')).toBeVisible();
-      await expect(bag.getByText('Calculated at checkout')).toBeVisible();
+      await expect(bag.getByText('FREE').first()).toBeVisible();
       await expect(bag.getByText('Subtotal')).toBeVisible();
       await bag.getByRole('button', { name: 'Close selection bag' }).tap();
 

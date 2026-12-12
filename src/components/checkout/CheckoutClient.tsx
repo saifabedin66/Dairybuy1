@@ -559,13 +559,13 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
                   </li>
                 ))}
                 {preview.gift ? (
-                  <li className="flex items-start justify-between gap-3 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] p-3 text-sm">
+                  <li className="flex items-start justify-between gap-3 rounded-xl border border-[#86EFAC] bg-[#F0FDF4] p-3 text-sm">
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT</p>
-                      <p className="font-semibold text-[#141923]">Free Milk (Complimentary)</p>
-                      <p className="mt-0.5 text-xs text-[#9D174D]">{inr(0)} × 1 · You save {inr(preview.gift.savingsPaise)}</p>
+                      <p className="text-xs font-bold text-[#15803D]">FIRST ORDER GIFT</p>
+                      <p className="font-semibold text-[#15803D]">Complimentary first-order gift</p>
+                      <p className="mt-0.5 text-xs text-[#15803D]">{inr(0)} × 1 · You save {inr(preview.gift.savingsPaise)}</p>
                     </div>
-                    <p className="shrink-0 font-semibold tabular-nums text-[#9D174D]">FREE</p>
+                    <p className="shrink-0 font-semibold tabular-nums text-[#15803D]">FREE</p>
                   </li>
                 ) : null}
               </ul>
@@ -578,10 +578,18 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#4D596B]">Delivery fee</dt>
-                <dd className="font-semibold tabular-nums">
+                <dt className={preview.deliveryFeePaise === 0 ? "text-[#15803D]" : "text-[#4D596B]"}>Delivery Charges</dt>
+                <dd className={preview.deliveryFeePaise === 0 ? "font-bold text-[#15803D] tabular-nums" : "font-semibold tabular-nums"}>
                   {preview.deliveryFeePaise === 0 ? "FREE" : inr(preview.deliveryFeePaise)}
                 </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-[#15803D]">Platform Fee</dt>
+                <dd className="font-bold text-[#15803D]">FREE</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-[#15803D]">Packaging Fee</dt>
+                <dd className="font-bold text-[#15803D]">FREE</dd>
               </div>
               {useWallet && initialWalletBalance > 0 ? (
                 <div className="flex justify-between gap-4 border-t border-[#BAE6FD] pt-3">

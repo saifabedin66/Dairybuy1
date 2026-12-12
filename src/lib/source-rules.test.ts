@@ -52,11 +52,12 @@ describe("customer-facing copy rules", () => {
     expect(readFileSync(join(root, "src/components/milk/HomeMilkConfigurator.tsx"), "utf8")).toMatch(/FREE/i);
     const bag = readFileSync(join(root, "src/components/bag/BagDrawer.tsx"), "utf8");
     expect(bag).toContain("Price details");
-    expect(bag).toContain("Delivery fee");
-    expect(bag).toContain("Calculated at checkout");
+    expect(bag).toContain("Delivery Charges");
+    expect(bag).toContain("Platform Fee");
+    expect(bag).toContain("Packaging Fee");
     const checkout = readFileSync(join(root, "src/components/checkout/CheckoutClient.tsx"), "utf8");
     expect(checkout).toContain("Price details");
-    expect(checkout).toContain("Delivery fee");
+    expect(checkout).toContain("Delivery Charges");
   });
 
   it.each([/lacticious/i, /lactitius/i])("never uses the old brand %s", (pattern) => {
@@ -106,11 +107,12 @@ describe("fee and slots come from shared business config only", () => {
   it("shows itemized prices, free delivery and a subtotal in the bag", () => {
     const bag = readFileSync(join(root, "src/components/bag/BagDrawer.tsx"), "utf8");
     expect(bag).toContain("Subtotal");
-    expect(bag).toContain("Delivery fee");
+    expect(bag).toContain("Delivery Charges");
     expect(bag).toContain("Price details");
     expect(bag).toContain("item.unitPriceInr * item.quantity");
-    expect(bag).toContain("Delivery fee");
-    expect(bag).toContain("Calculated at checkout");
+    expect(bag).toContain("Delivery Charges");
+    expect(bag).toContain("Platform Fee");
+    expect(bag).toContain("Packaging Fee");
     expect(bag).toContain("Subtotal");
   });
 

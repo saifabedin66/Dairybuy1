@@ -4,7 +4,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 
 const mailpitApi = process.env['MAILPIT_API_URL'] ?? 'http://127.0.0.1:54324';
 const appOrigin = new URL(process.env['PLAYWRIGHT_BASE_URL'] ?? 'http://127.0.0.1:3000').origin;
-const password = 'Dairybuy-Checkout-E2E-Only-2026!';
+const password = `Dairybuy-Checkout-E2E-Only-2026-${randomUUID()}!`;
 const supabaseUrl = process.env['NEXT_PUBLIC_SUPABASE_URL']!;
 const serviceRoleKey = process.env['SUPABASE_SERVICE_ROLE_KEY']!;
 const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
@@ -122,6 +122,26 @@ function tomorrowInKolkata(): string {
 }
 
 test.describe('Dairybuy authenticated checkout validation against local Supabase', () => {
+  test('checkout price details disclose delivery, platform and packaging as free', async ({ page, request, context }) => {
+    await signupAndConfirm(page, request);
+    await createAddress(page, 'Dairybuy Fee E2E Customer');
+    await page.close();
+
+    const save = await context.request.put(`${appOrigin}/api/cart`, {
+      data: { items: [{ kind: 'catalogue', productVariantId: 'ghee-red-cow-200ml', quantity: 1 }] },
+    });
+    expect(save.status()).toBe(200);
+
+    const checkoutPage = await context.newPage();
+    await checkoutPage.goto('/checkout');
+    await expect(checkoutPage.getByRole('heading', { name: 'Complete your order' })).toBeVisible();
+    await expect(checkoutPage.getByText('Price details', { exact: true })).toBeVisible({ timeout: 20_000 });
+    for (const fee of ['Delivery Charges', 'Platform Fee', 'Packaging Fee']) {
+      await expect(checkoutPage.getByText(fee, { exact: true })).toBeVisible();
+    }
+    await expect(checkoutPage.getByText('FREE', { exact: true })).toHaveCount(3);
+  });
+
   test('enforces address ownership, DB slot and live pricing without mutating cart or creating orders', async ({ page, request }) => {
     // Create a genuine second customer and address first. Customer A must not be
     // able to use this address, even when its UUID is supplied by the browser.
@@ -339,8 +359,13 @@ test.describe('Dairybuy customer order journey', () => {
     await expect(checkoutPage.getByRole('heading', { name: 'Price details' })).toBeVisible();
     await expect(checkoutPage.getByText('Amount', { exact: true })).toHaveCount(1);
     await expect(checkoutPage.getByText('Products subtotal', { exact: true })).toBeVisible();
-    await expect(checkoutPage.getByText('Delivery fee', { exact: true })).toBeVisible();
-    await expect(checkoutPage.getByText('FREE', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByText('Delivery Charges', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByText('FREE', { exact: true })).toHaveCount(3);
+    await expect(checkoutPage.getByText('FREE', { exact: true }).nth(0)).toBeVisible();
+    await expect(checkoutPage.getByText('FREE', { exact: true }).nth(1)).toBeVisible();
+    await expect(checkoutPage.getByText('FREE', { exact: true }).nth(2)).toBeVisible();
+    await expect(checkoutPage.getByText('Platform Fee', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByText('Packaging Fee', { exact: true })).toBeVisible();
     await expect(checkoutPage.getByText('Total amount', { exact: true })).toBeVisible();
     await expect(checkoutPage.getByRole('button', { name: 'Place COD order' })).toBeEnabled();
 
