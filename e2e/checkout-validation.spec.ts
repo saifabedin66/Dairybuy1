@@ -360,7 +360,12 @@ test.describe('Dairybuy customer order journey', () => {
     await expect(checkoutPage.getByText('Amount', { exact: true })).toHaveCount(1);
     await expect(checkoutPage.getByText('Products subtotal', { exact: true })).toBeVisible();
     await expect(checkoutPage.getByText('Delivery Charges', { exact: true })).toBeVisible();
-    await expect(checkoutPage.getByText('FREE', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByText('FREE', { exact: true })).toHaveCount(3);
+    await expect(checkoutPage.getByText('FREE', { exact: true }).nth(0)).toBeVisible();
+    await expect(checkoutPage.getByText('FREE', { exact: true }).nth(1)).toBeVisible();
+    await expect(checkoutPage.getByText('FREE', { exact: true }).nth(2)).toBeVisible();
+    await expect(checkoutPage.getByText('Platform Fee', { exact: true })).toBeVisible();
+    await expect(checkoutPage.getByText('Packaging Fee', { exact: true })).toBeVisible();
     await expect(checkoutPage.getByText('Total amount', { exact: true })).toBeVisible();
     await expect(checkoutPage.getByRole('button', { name: 'Place COD order' })).toBeEnabled();
 
