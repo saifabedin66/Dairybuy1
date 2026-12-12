@@ -369,7 +369,7 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
           </div>
           <h2 className="text-xl font-bold text-[#141923]">1. Delivery address</h2>
           {addresses.length === 0 ? (
-            <div className="mt-4 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] p-4 text-sm text-[#9D174D]">
+            <div className="mt-4 rounded-xl border border-[#86EFAC] bg-[#F0FDF4] p-4 text-sm text-[#9D174D]">
               <p>You need a saved delivery address before checkout.</p>
               <a
                 className="mt-2 inline-block font-semibold text-[#0284C7] underline"
@@ -559,13 +559,13 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
                   </li>
                 ))}
                 {preview.gift ? (
-                  <li className="flex items-start justify-between gap-3 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] p-3 text-sm">
+                  <li className="flex items-start justify-between gap-3 rounded-xl border border-[#86EFAC] bg-[#F0FDF4] p-3 text-sm">
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-[#9D174D]">FIRST ORDER GIFT</p>
-                      <p className="font-semibold text-[#141923]">Complimentary first-order gift</p>
-                      <p className="mt-0.5 text-xs text-[#9D174D]">{inr(0)} × 1 · You save {inr(preview.gift.savingsPaise)}</p>
+                      <p className="text-xs font-bold text-[#15803D]">FIRST ORDER GIFT</p>
+                      <p className="font-semibold text-[#15803D]">Complimentary first-order gift</p>
+                      <p className="mt-0.5 text-xs text-[#15803D]">{inr(0)} × 1 · You save {inr(preview.gift.savingsPaise)}</p>
                     </div>
-                    <p className="shrink-0 font-semibold tabular-nums text-[#9D174D]">FREE</p>
+                    <p className="shrink-0 font-semibold tabular-nums text-[#15803D]">FREE</p>
                   </li>
                 ) : null}
               </ul>
@@ -628,7 +628,7 @@ export function CheckoutClient({ customer, initialWalletBalance = 0 }: { custome
         ) : null}
         {message ? (
           <p
-            className="mt-3 rounded-xl border border-[#FBCFE8] bg-[#FFF5F8] p-3 text-sm text-[#9D174D]"
+            className="mt-3 rounded-xl border border-[#86EFAC] bg-[#F0FDF4] p-3 text-sm text-[#9D174D]"
             role="alert"
           >
             {message}
