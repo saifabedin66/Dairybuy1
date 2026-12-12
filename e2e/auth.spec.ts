@@ -120,6 +120,10 @@ test.describe('Dairybuy Supabase authentication browser flows', () => {
     const guestBag = page.getByRole('dialog', { name: 'Selection Bag' });
     await expect(guestBag).toBeVisible();
     await expect(guestBag.locator('li').filter({ hasText: productName })).toBeVisible();
+    for (const fee of ['Delivery Charges', 'Platform Fee', 'Packaging Fee']) {
+      await expect(guestBag.getByText(fee, { exact: true })).toBeVisible();
+    }
+    await expect(guestBag.getByText('FREE', { exact: true })).toHaveCount(3);
     await guestBag.getByRole('button', { name: 'Close selection bag' }).click();
 
     await page.goto(`/signup?next=${encodeURIComponent('/checkout')}`);
